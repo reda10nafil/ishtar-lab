@@ -16,10 +16,18 @@ URL = f"http://{HOST}:{PORT}/ishtar-lab/#/home"
 IDENTIFIER = "redx-pannello-recuperato-2026-11-06"
 
 
+def indirizzo_canonico(host, percorso):
+    """Il ponte accetta solo l'host 127.0.0.1:4273: chi apre localhost:4273 viene reindirizzato lì."""
+    if str(host).lower() == f"localhost:{PORT}":
+        return f"http://{HOST}:{PORT}{percorso}"
+    return None
+
+
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript",
+        ".mjs": "text/javascript",
         ".css": "text/css",
         ".svg": "image/svg+xml",
         ".woff2": "font/woff2",
@@ -27,10 +35,22 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Redx-Recovery", IDENTIFIER)
-        self.send_header("Cache-Control", "no-cache")
+        percorso = urlsplit(getattr(self, "path", "") or "").path
+        # Le risposte del ponte portano i dati veri dei clienti: mai nella cache del browser, che resta su disco.
+        self.send_header("Cache-Control", "no-store" if percorso.startswith("/api/") else "no-cache")
+        # Nessun altro sito può mostrare il pannello in una cornice (clic nascosti su conversazioni, «Close», collegamenti).
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
     def do_GET(self):
+        canonico = indirizzo_canonico(self.headers.get("Host", ""), self.path)
+        if canonico:
+            self.send_response(302)
+            self.send_header("Location", canonico)
+            self.end_headers()
+            return
         if self.path.startswith("/api/"):
             handle_catalog(self)
             return
@@ -62,6 +82,7 @@ class Handler(SimpleHTTPRequestHandler):
         handle_catalog(self)
 
     def do_DELETE(self):
+        # Solo il ponte: elimina una risposta rapida della casella; ogni altro indirizzo risponde 404 in JSON.
         handle_catalog(self)
 
 

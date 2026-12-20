@@ -6,7 +6,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -16,6 +16,71 @@ ORIGIN = "http://127.0.0.1:4273"
 _lock = threading.Lock()
 _token = ""
 _until = 0
+
+CATALOGO = {"/api/catalogo": "/admin/ishtar/catalogo", "/api/foto": "/admin/uploads"}
+_ID = "[0-9A-Za-z]{8,64}"
+# Casella dei clienti (pagina Chats): metodi, percorso del pannello, destinazione nell'API, parametri ammessi.
+# Gli id si riconoscono dal prefisso: un percorso con «..», caratteri codificati o un id di un altro tipo non passa.
+CASELLA = [
+    ({"GET"}, re.compile(r"/api/conversazioni"), "/admin/conversazioni", {"stato", "canale", "q", "limit", "offset"}),
+    ({"GET"}, re.compile(rf"/api/conversazioni/(conv_{_ID})"), "/admin/conversazioni/{0}", set()),
+    ({"POST"}, re.compile(rf"/api/conversazioni/(conv_{_ID})/(messaggi|stato|letta|cliente)"), "/admin/conversazioni/{0}/{1}", set()),
+    ({"GET", "POST"}, re.compile(r"/api/risposte-rapide"), "/admin/risposte-rapide", set()),
+    ({"POST", "DELETE"}, re.compile(rf"/api/risposte-rapide/(rrap_{_ID})"), "/admin/risposte-rapide/{0}", set()),
+    ({"GET"}, re.compile(r"/api/clienti"), "/admin/clienti", {"q", "limit"}),
+    ({"GET"}, re.compile(rf"/api/clienti/(cus_{_ID})"), "/admin/clienti/{0}", set()),
+]
+LIMITE_CATALOGO = 25 * 1024 * 1024
+LIMITE_CASELLA = 64 * 1024
+LIMITE_MODULI = 1024 * 1024
+NON_RICONOSCIUTO = "Indirizzo del ponte non riconosciuto"
+
+
+class Rifiuto(Exception):
+    def __init__(self, codice, messaggio):
+        super().__init__(messaggio)
+        self.codice = codice
+
+
+def instrada(metodo, indirizzo):
+    """Destinazione nell'API e limite del corpo per un indirizzo previsto; Rifiuto per tutto il resto."""
+    parti = urlsplit(indirizzo)
+    if parti.path in CATALOGO:
+        if parti.query or metodo not in ("GET", "POST") or (parti.path == "/api/foto" and metodo != "POST"):
+            raise Rifiuto(404, NON_RICONOSCIUTO)
+        return CATALOGO[parti.path], LIMITE_CATALOGO
+    for metodi, modello, destinazione, ammessi in CASELLA:
+        trovato = modello.fullmatch(parti.path)
+        if not trovato:
+            continue
+        if metodo not in metodi or (parti.query and not ammessi):
+            raise Rifiuto(404, NON_RICONOSCIUTO)
+        # Parametri riletti e ricodificati: un «&» codificato resta dentro il suo valore, niente chiavi in più o ripetute.
+        parametri = parse_qs(parti.query, keep_blank_values=True)
+        if any(k not in ammessi or len(v) != 1 or len(v[0]) > 200 for k, v in parametri.items()):
+            raise Rifiuto(400, "Parametro non ammesso dal ponte")
+        query = urlencode({k: v[0] for k, v in parametri.items()})
+        return destinazione.format(*trovato.groups()) + (f"?{query}" if query else ""), LIMITE_CASELLA
+    if parti.path.startswith("/api/connectors"):
+        destinazione = destinazione_connettori(parti.path, metodo, bool(parti.query))
+        if destinazione:
+            return destinazione, LIMITE_MODULI
+        raise Rifiuto(404, NON_RICONOSCIUTO)
+    if parti.path.startswith("/api/m/"):
+        try:
+            coppie = parse_qsl(parti.query, keep_blank_values=True, max_num_fields=12)
+        except ValueError:
+            raise Rifiuto(400, "Parametri non consentiti") from None
+        parametri = dict(coppie)
+        if len(parametri) != len(coppie):
+            raise Rifiuto(400, "Parametri ripetuti non consentiti")
+        try:
+            destinazione = destinazione_modulo(parti.path, metodo, parametri)
+        except ValueError:
+            raise Rifiuto(400, "Parametri non consentiti") from None
+        if destinazione:
+            return destinazione, LIMITE_MODULI
+    raise Rifiuto(404, NON_RICONOSCIUTO)
 
 def env(path):
     return dict(line.strip().split("=", 1) for line in path.read_text(encoding="utf-8-sig").splitlines()
@@ -38,6 +103,30 @@ def token():
             _token = json.load(response)["token"]
         _until = time.time() + 1800
         return _token
+
+def risposta_json(handler, codice, corpo):
+    # Solo ASCII (accenti come \u00e0): qualunque testo arrivato dal backend resta codificabile.
+    dati = json.dumps(corpo).encode()
+    handler.send_response(codice)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(dati)))
+    handler.end_headers()
+    handler.wfile.write(dati)
+
+def errore(handler, codice, messaggio):
+    """Errori del ponte sempre in JSON: il pannello mostra il motivo invece di un codice generico."""
+    risposta_json(handler, codice, {"message": messaggio})
+
+def dimentica_token():
+    global _token, _until
+    with _lock:
+        _token, _until = "", 0
+
+def inoltra(metodo, destinazione, corpo, tipo):
+    request = Request(API + destinazione, data=corpo, method=metodo,
+                      headers={"Authorization": "Bearer " + token(), "Content-Type": tipo})
+    with urlopen(request, timeout=180) as response:
+        return response.status, response.read()
 
 # Moduli del pannello collegati alle API (/api/m/<percorso> -> /admin/<percorso>). L'elenco nasce dai file route.ts
 # esistenti nei soli gruppi qui sotto e dai metodi che esportano: nessun percorso inventato, nessun proxy generico.
@@ -112,14 +201,14 @@ def salva_stato_browser(handler):
     except ValueError:
         length = -1
     if not 0 < length <= 30 * 1024 * 1024 or not handler.headers.get("Content-Type", "").startswith("application/json"):
-        handler.send_error(400, "Copia del browser non valida")
+        errore(handler, 400, "Copia del browser non valida")
         return
     try:
         dati = json.loads(handler.rfile.read(length).decode("utf-8"))
         if not isinstance(dati, dict):
             raise ValueError
     except ValueError:
-        handler.send_error(400, "Copia del browser non valida")
+        errore(handler, 400, "Copia del browser non valida")
         return
     cartella = ROOT / "backup" / "browser"
     cartella.mkdir(parents=True, exist_ok=True)
@@ -135,121 +224,55 @@ def salva_stato_browser(handler):
 
 def handle(handler):
     if handler.headers.get("Host") != "127.0.0.1:4273" or handler.headers.get("Origin", ORIGIN) != ORIGIN or handler.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
-        handler.send_error(403, "Accesso solo dal pannello locale")
+        errore(handler, 403, "Accesso solo dal pannello locale")
         return
     if handler.headers.get("X-Ishtar-Local") != "1":
-        handler.send_error(403, "Aprire il catalogo dal pannello Ishtar Lab")
+        errore(handler, 403, "Aprire il catalogo dal pannello Ishtar Lab")
         return
     route = urlsplit(handler.path)
-    path = route.path
-    method = handler.command
-    target = None
-    query = parse_qsl(route.query, keep_blank_values=True, max_num_fields=8)
-    params = dict(query)
-    if len(params) != len(query):
-        handler.send_error(400, "Parametri ripetuti non consentiti")
-        return
-
     # Copia su disco dei dati salvati nel browser (lumelle:data e affini): resta in redx/backup/browser, fuori da Git.
-    if path == "/api/backup/stato-browser" and method == "POST" and not route.query:
+    if route.path == "/api/backup/stato-browser" and handler.command == "POST" and not route.query:
         salva_stato_browser(handler)
         return
-
-    # Solo API CRM e connettori noti e con i metodi previsti. L'ID non può contenere slash o segmenti di percorso.
-    identita = r"([A-Za-z0-9_-]{1,160})"
-    if path == "/api/catalogo" and method in ("GET", "POST") and not route.query:
-        target = "/admin/ishtar/catalogo"
-    elif path == "/api/foto" and method == "POST" and not route.query:
-        target = "/admin/uploads"
-    elif path == "/api/conversazioni" and method == "GET":
-        if set(params) - {"stato", "canale", "q", "limit", "offset"}:
-            handler.send_error(400, "Filtro non consentito")
-            return
-        if params.get("stato", "aperte") not in ("aperte", "chiuse"):
-            handler.send_error(400, "Stato non valido")
-            return
-        if params.get("canale", "") not in ("", "telegram", "email", "sito"):
-            handler.send_error(400, "Canale non valido")
-            return
-        try:
-            limit = int(params.get("limit", "50"))
-            offset = int(params.get("offset", "0"))
-        except ValueError:
-            handler.send_error(400, "Paginazione non valida")
-            return
-        if not 1 <= limit <= 200 or not 0 <= offset <= 1000000 or len(params.get("q", "")) > 200:
-            handler.send_error(400, "Filtro o paginazione fuori limite")
-            return
-        target = "/admin/conversazioni?" + urlencode(params)
-    elif path == "/api/clienti" and method == "GET":
-        if set(params) - {"q", "limit"} or len(params.get("q", "")) > 200:
-            handler.send_error(400, "Ricerca non valida")
-            return
-        try:
-            limit = int(params.get("limit", "8"))
-        except ValueError:
-            handler.send_error(400, "Limite non valido")
-            return
-        if not 1 <= limit <= 8:
-            handler.send_error(400, "Limite fuori intervallo")
-            return
-        target = "/admin/clienti?" + urlencode(params)
-    elif path == "/api/risposte-rapide" and method in ("GET", "POST") and not route.query:
-        target = "/admin/risposte-rapide"
-    elif path.startswith("/api/connectors"):
-        target = destinazione_connettori(path, method, bool(route.query))
-    else:
-        match = re.fullmatch(r"/api/conversazioni/" + identita + r"(?:/(letta|messaggi|stato|cliente))?", path)
-        if match:
-            conversation_id, action = match.groups()
-            if not route.query and ((action is None and method == "GET") or (action in ("letta", "messaggi", "stato", "cliente") and method == "POST")):
-                target = "/admin/conversazioni/" + conversation_id + ("/" + action if action else "")
-        else:
-            match = re.fullmatch(r"/api/clienti/" + identita, path)
-            if match and method == "GET" and not route.query:
-                target = "/admin/clienti/" + match.group(1)
-            else:
-                match = re.fullmatch(r"/api/risposte-rapide/" + identita, path)
-                if match and method in ("POST", "DELETE") and not route.query:
-                    target = "/admin/risposte-rapide/" + match.group(1)
-
-    if target is None:
-        try:
-            target = destinazione_modulo(path, method, params)
-        except ValueError:
-            handler.send_error(400, "Parametri non consentiti")
-            return
-    if target is None:
-        handler.send_error(404)
+    try:
+        destinazione, limite = instrada(handler.command, handler.path)
+    except Rifiuto as rifiuto:
+        errore(handler, rifiuto.codice, str(rifiuto))
         return
     try:
         length = int(handler.headers.get("Content-Length", "0"))
-        limite = 25 * 1024 * 1024 if path == "/api/foto" else 1024 * 1024
         if length < 0 or length > limite:
-            handler.send_error(413, "La richiesta supera il limite consentito")
+            errore(handler, 413, "Il caricamento supera 25 MB" if limite == LIMITE_CATALOGO else "Richiesta troppo grande per il ponte")
             return
-        body = handler.rfile.read(length) if method in ("POST", "PUT", "PATCH") else None
+        body = handler.rfile.read(length) if handler.command == "POST" else None
         content_type = handler.headers.get("Content-Type", "application/json")
-        if path != "/api/foto" and method in ("POST", "PUT", "PATCH") and not content_type.startswith("application/json"):
-            handler.send_error(415)
+        if handler.command == "POST" and destinazione != CATALOGO["/api/foto"] and not content_type.startswith("application/json"):
+            errore(handler, 415, "Il catalogo accetta solo dati JSON" if destinazione == CATALOGO["/api/catalogo"]
+                   else "La casella accetta solo dati JSON" if limite == LIMITE_CASELLA else "Il ponte accetta solo dati JSON")
             return
-        request = Request(API + target, data=body, method=method,
-                          headers={"Authorization": "Bearer " + token(), "Content-Type": content_type})
-        with urlopen(request, timeout=180) as response:
-            payload = response.read()
-            handler.send_response(response.status)
-            handler.send_header("Content-Type", response.headers.get("Content-Type", "application/json; charset=utf-8"))
-            handler.end_headers()
-            handler.wfile.write(payload)
+        try:
+            stato, payload = inoltra(handler.command, destinazione, body, content_type)
+        except HTTPError as scaduto:
+            # Accesso scaduto o revocato: si rinnova il token una sola volta e si ripete la richiesta (le risposte della
+            # casella hanno un id: ripetute non partono due volte).
+            if scaduto.code != 401:
+                raise
+            dimentica_token()
+            stato, payload = inoltra(handler.command, destinazione, body, content_type)
+        handler.send_response(stato)
+        handler.send_header("Content-Type", "application/json; charset=utf-8")
+        handler.end_headers()
+        handler.wfile.write(payload)
     except HTTPError as error:
-        handler.send_response(error.code)
-        handler.send_header("Content-Type", "application/json")
-        handler.end_headers()
-        handler.wfile.write(error.read())
+        dati = error.read()
+        try:
+            corpo = json.loads(dati or b"{}")
+            if not isinstance(corpo, dict) or not corpo.get("message"):
+                raise ValueError
+        except ValueError:
+            corpo = {"message": f"Il backend ha risposto con l'errore {error.code}"}
+        risposta_json(handler, error.code, corpo)
     except (URLError, TimeoutError, OSError):
-        handler.send_response(503)
-        handler.send_header("Content-Type", "application/json")
-        handler.end_headers()
-        handler.wfile.write(json.dumps({"message":"Backend Ishtar Lab non disponibile. Avviare Avvia Ishtar Lab.cmd e riprovare."}).encode())
+        errore(handler, 503, "Backend Ishtar Lab non disponibile. Avviare Ishtar Lab (Avvia Ishtar Lab.bat su Windows, ./avvia-ishtar-lab.sh su Linux/macOS) e riprovare.")
     except (ValueError, KeyError):
-        handler.send_error(503, "Configurazione locale non valida")
+        errore(handler, 503, "Configurazione locale non valida")

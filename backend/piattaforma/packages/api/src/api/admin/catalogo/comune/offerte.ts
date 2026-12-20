@@ -1,7 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { createInventoryLevelsWorkflow, deleteInventoryItemWorkflow, updateInventoryLevelsWorkflow } from "@medusajs/medusa/core-flows"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { deleteInventoryItemWorkflow } from "@medusajs/medusa/core-flows"
 import { createOffersWorkflow, createSellerStockLocationsWorkflow, deleteOffersWorkflow, updateOffersWorkflow } from "@mercurjs/core/workflows"
+import { sogliaDi } from "../../magazzino/lib/scorte"
 
 export const VALUTA = "eur"
 
@@ -20,6 +21,10 @@ export type Offerta = {
   scorte: number
   livelli: Livello[]
   voci_magazzino: string[]
+  /** Unità in arrivo nei depositi (incoming_quantity dei livelli): «In arrivo» del pannello. */
+  in_arrivo: number
+  /** Soglia di sicurezza del Magazzino (voce, poi azienda, poi 5): «Riordino» del pannello. */
+  soglia: number
   prezzo_cessione: number | null
   prezzo_consigliato: number | null
   proposta: Proposta | null
@@ -34,11 +39,15 @@ type RigaOfferta = {
   sku: string
   ean: string | null
   metadata: Record<string, unknown> | null
-  seller?: { id: string; name: string } | null
+  seller?: { id: string; name: string; metadata?: Record<string, unknown> | null } | null
   prices?: ({ id: string; amount: number; currency_code: string } | null)[]
   inventory_item_link?: {
     inventory_item_id: string
-    inventory_item?: { id: string; location_levels?: { location_id: string; stocked_quantity: number }[] } | null
+    inventory_item?: {
+      id: string
+      metadata?: Record<string, unknown> | null
+      location_levels?: { location_id: string; stocked_quantity: number; incoming_quantity?: number }[]
+    } | null
   }[]
 }
 
@@ -52,13 +61,16 @@ const CAMPI = [
   "metadata",
   "seller.id",
   "seller.name",
+  "seller.metadata",
   "prices.id",
   "prices.amount",
   "prices.currency_code",
   "inventory_item_link.inventory_item_id",
   "inventory_item_link.inventory_item.id",
+  "inventory_item_link.inventory_item.metadata",
   "inventory_item_link.inventory_item.location_levels.location_id",
   "inventory_item_link.inventory_item.location_levels.stocked_quantity",
+  "inventory_item_link.inventory_item.location_levels.incoming_quantity",
 ]
 
 const numero = (valore: unknown) => (typeof valore === "number" && Number.isFinite(valore) ? valore : null)
@@ -82,6 +94,8 @@ function normalizza(riga: RigaOfferta): Offerta {
     scorte: livelli.reduce((totale, l) => totale + l.quantita, 0),
     livelli,
     voci_magazzino: voci.map((v) => v.inventory_item_id),
+    in_arrivo: voci.reduce((totale, v) => totale + (v.inventory_item?.location_levels ?? []).reduce((s, l) => s + Number(l.incoming_quantity ?? 0), 0), 0),
+    soglia: sogliaDi(voci[0]?.inventory_item?.metadata, riga.seller?.metadata).soglia,
     prezzo_cessione: numero(metadata.prezzo_cessione),
     prezzo_consigliato: numero(metadata.prezzo_consigliato),
     proposta: (metadata.proposta_prezzi as Proposta | undefined) ?? null,
@@ -95,21 +109,37 @@ export async function leggiOfferte(scope: MedusaContainer, filtri: Record<string
   return (data as RigaOfferta[]).map(normalizza)
 }
 
-/** Le aziende invitate non hanno ancora un deposito: il primo nasce quando serve una quantità. */
-export async function depositoAzienda(scope: MedusaContainer, aziendaId: string) {
+/** Deposito dell'azienda, se c'è, e nome con cui crearlo: sola lettura, la creazione avviene dentro il workflow. */
+export async function depositoEsistente(scope: MedusaContainer, aziendaId: string) {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "seller", fields: ["id", "name", "stock_locations.id"], filters: { id: aziendaId } })
   const azienda = data[0] as { name: string; stock_locations?: ({ id: string } | null)[] } | undefined
-  const esistente = azienda?.stock_locations?.find(Boolean)?.id
-  if (esistente) return esistente
-  const { result } = await createSellerStockLocationsWorkflow(scope).run({
-    input: { seller_id: aziendaId, locations: [{ name: `${azienda?.name ?? "Company"} warehouse` }] },
-  })
-  return result[0].id
+  return { deposito: azienda?.stock_locations?.find(Boolean)?.id ?? null, nome_deposito: `${azienda?.name ?? "Company"} warehouse` }
+}
+
+type Lucchetti = { execute: <T>(chiavi: string[], lavoro: () => Promise<T>, opzioni?: { timeout?: number }) => Promise<T> }
+
+/**
+ * Le aziende invitate non hanno ancora un deposito: il primo nasce quando serve una quantità. Lettura e creazione sotto
+ * il lucchetto del deposito dell'azienda, lo stesso della creazione dei prodotti: due salvataggi insieme non ne creano due.
+ */
+export async function depositoAzienda(scope: MedusaContainer, aziendaId: string) {
+  const lucchetti = scope.resolve(Modules.LOCKING) as unknown as Lucchetti
+  return lucchetti.execute([`deposito:${aziendaId}`], async () => {
+    const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({ entity: "seller", fields: ["id", "name", "stock_locations.id"], filters: { id: aziendaId } })
+    const azienda = data[0] as { name: string; stock_locations?: ({ id: string } | null)[] } | undefined
+    const esistente = azienda?.stock_locations?.find(Boolean)?.id
+    if (esistente) return esistente
+    const { result } = await createSellerStockLocationsWorkflow(scope).run({
+      input: { seller_id: aziendaId, locations: [{ name: `${azienda?.name ?? "Company"} warehouse` }] },
+    })
+    return result[0].id as string
+  }, { timeout: 30 })
 }
 
 /** Il profilo di spedizione è obbligatorio: si riusa quello dell'azienda, poi quello del negozio. */
-async function profiloSpedizione(scope: MedusaContainer, aziendaId: string) {
+export async function profiloSpedizione(scope: MedusaContainer, aziendaId: string) {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const unaSola = { take: 1, skip: 0 }
   const leggi = (filtri: Record<string, unknown>) => query.graph({ entity: "offer", fields: ["shipping_profile_id"], filters: filtri, pagination: unaSola })
@@ -130,7 +160,7 @@ export type NuovaOfferta = {
   quantita?: number | null
 }
 
-const metadatiPrezzi = (o: Pick<NuovaOfferta, "prezzo_cessione" | "prezzo_consigliato">) =>
+export const metadatiPrezzi = (o: Pick<NuovaOfferta, "prezzo_cessione" | "prezzo_consigliato">) =>
   Object.fromEntries(Object.entries({ prezzo_cessione: o.prezzo_cessione, prezzo_consigliato: o.prezzo_consigliato }).filter(([, valore]) => valore !== null && valore !== undefined))
 
 export async function creaOfferte(scope: MedusaContainer, aziendaId: string, creataDa: string, righe: NuovaOfferta[]) {
@@ -165,7 +195,7 @@ export async function creaOfferte(scope: MedusaContainer, aziendaId: string, cre
 }
 
 /** Sostituisce solo il prezzo in euro: gli altri prezzi dell'offerta restano com'erano. */
-function prezziAggiornati(offerta: Offerta, prezzo: number | null) {
+export function prezziAggiornati(offerta: Offerta, prezzo: number | null) {
   const inEuro = offerta.prezzi.find((p) => p.currency_code === VALUTA)
   const altri = offerta.prezzi.filter((p) => p.currency_code !== VALUTA).map(({ id, amount, currency_code }) => ({ id, amount, currency_code }))
   if (prezzo === null) return altri
@@ -186,23 +216,6 @@ export async function aggiornaOfferta(scope: MedusaContainer, offerta: Offerta, 
       ],
       updated_by: autore,
     },
-  })
-}
-
-/** Imposta la quantità nel deposito dell'offerta, creando il livello se manca. */
-export async function impostaScorte(scope: MedusaContainer, offerta: Offerta, quantita: number) {
-  const [livello] = offerta.livelli
-  if (livello) {
-    await updateInventoryLevelsWorkflow(scope).run({
-      input: { updates: [{ inventory_item_id: livello.voce_id, location_id: livello.deposito_id, stocked_quantity: quantita }] },
-    })
-    return
-  }
-  const [voce] = offerta.voci_magazzino
-  if (!voce) return
-  const deposito = await depositoAzienda(scope, offerta.azienda.id)
-  await createInventoryLevelsWorkflow(scope).run({
-    input: { inventory_levels: [{ inventory_item_id: voce, location_id: deposito, stocked_quantity: quantita }] },
   })
 }
 

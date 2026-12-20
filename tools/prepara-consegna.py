@@ -18,20 +18,41 @@ ROOT_FILES = {"README.md", "GUIDA-COLLABORATORE.md", "AGENTS.md", "PROJECT.md", 
               "avvia_pannello.py", "catalog_bridge.py"}
 PROOFS = {"qa-catalogo-operativo.json", "pagine-ripristinate.json", "avvio-bat.json",
           "integrita-design.json", "csv.test.mjs", "dashboard-ripristinata.jpg",
-          "consegna-github.json"}
+          "consegna-github.json", "avvio-linux-2026-11-12.json",
+          "importa.test.mjs", "sincronizza.test.mjs", "correzioni-dati-csv-2026-11-12.json",
+          "collegamento.test.mjs", "test_ponte.py", "affidabilita-salvataggi-2026-11-12.json",
+          "accesso-locale.test.mjs", "sicurezza-riservatezza-2026-11-12.json",
+          "salvataggi-atomici-2026-11-12.json", "conflitti-movimenti-2026-11-13.json",
+          "scorte-console-magazzino-2026-11-13.json",
+          "crm-tappa1-2026-11-13.json", "crm-tappa2-2026-11-13.json", "crm-tappa3-2026-11-13.json", "chat-casella.test.mjs",
+          "chat-api.test.mjs", "chat-controllo.test.mjs", "crm-tappa4-2026-11-14.json", "chat-sito-widget.test.mjs"}
+# Chat del sito: il widget costruito si consegna (la cartella dist è altrove saltata), così come la migrazione e le prove
+# SQL della casella (gli altri .sql sono dump); lo stato locale della CLI di Supabase no.
+WIDGET_COSTRUITO = "chat-sito/widget/dist/ishtar-chat.js"
+SQL_CASELLA = {("chat-sito", "casella", "supabase", "migrations"), ("chat-sito", "casella", "supabase", "tests")}
+
+def visitare(base, d):
+    """Cartella da visitare durante la copia: saltate quelle di SKIP_DIRS, tranne la dist del widget della chat del sito."""
+    percorso = Path(base) / d
+    if percorso.is_symlink():
+        return False
+    return d not in SKIP_DIRS or percorso.relative_to(ROOT).as_posix() == "chat-sito/widget/dist"
 
 def permitted(p):
     rel = p.relative_to(ROOT)
     parts = rel.parts
     name = p.name
-    if any(x in SKIP_DIRS for x in parts) or p.is_symlink():
+    widget_costruito = rel.as_posix() == WIDGET_COSTRUITO
+    if (any(x in SKIP_DIRS for x in parts) and not widget_costruito) or p.is_symlink():
         return False
     if name.startswith(".env") or "credenzial" in name.lower():
         return False
-    if p.suffix.lower() in {".log", ".zip", ".sql", ".dump", ".pem", ".key", ".pfx", ".p12", ".pyc"}:
+    if p.suffix.lower() == ".sql" and tuple(parts[:4]) in SQL_CASELLA:
+        pass
+    elif p.suffix.lower() in {".log", ".zip", ".sql", ".dump", ".pem", ".key", ".pfx", ".p12", ".pyc"}:
         return False
     if len(parts) == 1:
-        return name in ROOT_FILES or p.suffix.lower() in {".bat", ".cmd"}
+        return name in ROOT_FILES or p.suffix.lower() in {".bat", ".cmd", ".sh"}
     top = parts[0]
     if top == "backend":
         return True
@@ -47,6 +68,8 @@ def permitted(p):
         return not name.startswith("workspace") and "cache" not in parts
     if top == "verifiche":
         return name in PROOFS
+    if top == "chat-sito":
+        return not any(x in {".branches", ".temp"} for x in parts)
     return False
 
 def main():
@@ -55,9 +78,9 @@ def main():
         raise SystemExit("Cartella di consegna già popolata: aggiornare i file mirati senza cancellazioni automatiche.")
     copied = []
     for base, dirs, files in os.walk(ROOT, followlinks=False):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and d not in {
+        dirs[:] = [d for d in dirs if visitare(base, d) and d not in {
             "consegne", "consegne-private", "Recupero-pannello-2026-11-06", "dati", "outputs"
-        } and not (Path(base) / d).is_symlink()]
+        }]
         for name in files:
             source = Path(base) / name
             if not permitted(source):
@@ -67,11 +90,12 @@ def main():
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, dest)
             copied.append(rel.as_posix())
-    # Il tag locale dell'archivio è sostituito nella sola consegna dal medesimo digest pubblico.
+    # Il tag locale dell'archivio è sostituito nella sola consegna da un riferimento pubblico scaricabile.
+    # L'ID locale d30c5e04... non è un digest del registro (Docker Hub risponde 404): usare tag + digest.
     compose = DEST / "backend/infra/compose.yaml"
     text = compose.read_text("utf-8")
     text = text.replace("rustfs/rustfs:local-d30c5e04efc4",
-                        "rustfs/rustfs@sha256:d30c5e04efc48cea32dfcf9550ccc5a01840564bc99c113d1a04471d43d4872f")
+                        "rustfs/rustfs:1.0.5@sha256:b81d16a90ee25bd9511280127ca1471788c6e874cf0f0da759645f46b2dc1d74")
     compose.write_text(text, encoding="utf-8")
     # Dataset espressamente demo: nessun link remoto, fornitore o nome della sorgente privata.
     demo = DEST / "frontend/catalogo/inventario-demo.csv"

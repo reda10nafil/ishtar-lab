@@ -43,7 +43,7 @@ Browser -> Python 127.0.0.1:4273 -> catalog_bridge.py -> API Node Medusa/Mercur 
 
 Docker avvia PostgreSQL, Redis, RustFS e Mailpit. **L'API applicativa non ha un container in questo Compose: gira sul computer tramite Node.** Avere Docker acceso senza avviare l'API non basta. Pubblicare i sorgenti su GitHub non avvia un server remoto e non mette a disposizione il database del titolare. Anche tutti i riferimenti `127.0.0.1` del clone indicano il computer del collaboratore.
 
-Il catalogo della prima app usa `/api/catalogo` e `/api/foto` sul server Python, inoltrati rispettivamente a `/admin/ishtar/catalogo` e `/admin/uploads`. Il ponte legge `.env` e credenziali solo sul server e richiede intestazione locale e origine ammessa. Non esporlo su Internet e non trasformarlo in un proxy generico. Il login visivo della demo non è il login dell'API.
+Il catalogo della prima app usa `/api/catalogo` e `/api/foto` sul server Python, inoltrati rispettivamente a `/admin/ishtar/catalogo` e `/admin/uploads`. La pagina «Chats» usa `/api/conversazioni`, `/api/risposte-rapide` e `/api/clienti`, inoltrati alle rotte omonime sotto `/admin`: solo i percorsi elencati in `catalog_bridge.py`, con gli id riconosciuti dal prefisso (`conv_`, `rrap_`, `cus_`) e i soli parametri previsti. Il ponte legge `.env` e credenziali solo sul server e richiede intestazione locale e origine ammessa. Non esporlo su Internet e non trasformarlo in un proxy generico. Il login visivo della demo non è il login dell'API.
 
 ## Prima app: ambiente Windows nuovo
 
@@ -87,6 +87,8 @@ Le foto mostrano un ambiente Linux del collaboratore. I BAT e PowerShell sono pe
 Per il porting riutilizzare Compose e i sorgenti TypeScript; adattare lancio/stop e rilevamento processi, comando `python3`, assenza di Docker Desktop e installazione/versione Bun. Il solo comando `python3 avvia_pannello.py` avvia il frontend, non i servizi o l'API. Il backend può essere studiato e avviato in primo piano dal workspace API tramite la CLI locale Medusa dopo configurazione e migrazioni; progettare il gestore Linux senza assumere che `runtime.mjs stop` funzioni già. Verificare la sequenza su un DB di prova e documentarla nella PR, invece di dare per riuscito il bootstrap.
 
 Nel Compose **pubblicato della prima app** RustFS è già riferito tramite digest pubblico, mentre il Compose operativo sul PC del titolare e quello storico di versione 2 hanno il tag locale `rustfs/rustfs:local-d30c5e04efc4`. Il digest della consegna è `rustfs/rustfs@sha256:d30c5e04efc48cea32dfcf9550ccc5a01840564bc99c113d1a04471d43d4872f`. È una sostituzione già effettuata nella sola consegna principale; disponibilità odierna, architettura e download su Linux vanno controllati. Non è stato rieseguito un pull in questa sessione e la seconda copia resta fedele alla sorgente.
+
+**Aggiornamento del 12 novembre, proposta di satria64 (PR #2, in attesa di revisione):** launcher `prepara-ishtar-lab.sh`, `avvia-ishtar-lab.sh` e `ferma-ishtar-lab.sh`, runtime con `backend/infra/processi.mjs` (riconoscimento e arresto dei soli processi della copia su Linux e macOS) e preparazione riprendibile e protetta, provati a macchina pulita su Ubuntu 26.04 (`verifiche/avvio-linux-2026-11-12.json`). Il riferimento `rustfs/rustfs@sha256:d30c5e04…` è l'ID locale dell'immagine, non un digest del registro: il pull risponde 404 su qualunque PC nuovo. La proposta usa `rustfs/rustfs:1.0.5@sha256:b81d16a9…`.
 
 ## Cosa è integrato e cosa deve fare il collaboratore
 

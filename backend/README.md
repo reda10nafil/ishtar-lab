@@ -6,6 +6,8 @@ Il pannello scelto è quello in `../frontend/`, con monogramma Ishtar e nome Ish
 
 Dalla cartella redx aprire **Avvia Ishtar Lab.cmd**. Per fermare solo API e servizi di questa copia: **Ferma backend Ishtar Lab.cmd**. I dati dei nuovi volumi vengono conservati. Il pannello può essere aperto separatamente da **Apri pannello recuperato.cmd**.
 
+Su Linux e macOS, dalla radice: `./avvia-ishtar-lab.sh` e `./ferma-ishtar-lab.sh`; l'arresto ferma anche il pannello avviato dallo script.
+
 | Servizio | Indirizzo/porta locale |
 | --- | --- |
 | Primo pannello Ishtar Lab | http://127.0.0.1:4273/ishtar-lab/#/home |
@@ -22,6 +24,10 @@ Progetto Docker `ishtar-lab-redx`, rete `ishtar_lab_redx_private`, volumi `ishta
 ## Preparazione e manutenzione
 
 Ambiente già preparato e verificato il 6 novembre 2026. Per ricreare soltanto i file di configurazione della copia: `node infra/configura-ambiente.mjs` (conserva le chiavi della stessa istanza). Per inizializzare tabelle, proprietario e bucket: `node infra/runtime.mjs init`, senza dati demo. Per migrazioni: `node infra/migra.mjs`; generazione: `node infra/migra.mjs genera nome-modulo`. Per stato: `node infra/runtime.mjs status`.
+
+Dopo gli aggiornamenti del 12 e 13 novembre (proposte di satria64, rami `sicurezza-riservatezza` e `conflitti-movimenti`) eseguire una volta, da `piattaforma/packages/api`: `npx medusa exec ./src/scripts/pulisci-metadati-ishtar.ts controlla` per contare i prodotti con il costo d'acquisto o altri dati duplicati nei metadati e quelli con «In arrivo» o «Riordino» da spostare nel magazzino, poi lo stesso comando senza `controlla`. Lo script usa lo stesso lucchetto dei salvataggi del pannello e si può rieseguire senza effetti.
+
+Dopo l'aggiornamento della casella dei clienti (CRM, tappa 1, proposta di satria64): `node infra/migra.mjs` crea le tabelle del modulo `conversazioni`. Per collegare Telegram si crea con @BotFather il bot del negozio per i clienti (non un bot usato per altro) e se ne inserisce il token nella console › Connettori › Telegram: l'API legge i messaggi nuovi ogni minuto (job `ricevi-telegram`) e le risposte partono da `POST /admin/conversazioni/:id/messaggi`. Se sul bot è impostato un webhook di un altro sistema, il connettore va in errore finché il webhook non viene tolto. `TELEGRAM_API_BASE` serve solo alle prove con un server finto.
 
 Le credenziali locali sono in `.credenziali-locali.env`; non sono riportate nei documenti. Le configurazioni private sono ignorate da Git. Dipendenze locali installate dal lockfile, con script automatici di installazione disabilitati. I normali comandi dev/start dei workspace API e piattaforma sono indirizzati al gestore della copia.
 
