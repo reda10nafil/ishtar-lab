@@ -646,4 +646,6 @@ Sessione avviata dalla sessione del 20 dicembre, secondo `piani di implementazio
 
 **Problema trovato:** `python tools/backup_ishtar.py ripristina` fallisce sull'istanza viva (`pg_restore --clean` non riesce a togliere il vincolo ereditato `cat_seller_pkey`). La `verifica` non lo vede perché ripristina in un database vuoto. Finché non è corretto, ripristinare in un database nuovo, confrontare e scambiare i nomi (procedura usata il 21/12).
 
+**Ponte e avvio uniti:** nel ramo `catalog_bridge.py` e `avvia_pannello.py` sono la fusione del lavoro del collaboratore (intestazioni di sicurezza, errori in JSON, rinnovo del token) con le nostre rotte. Sono provati solo con i test (`verifiche/test_ponte*.py`, compreso il nuovo `test_ponte_rotte_pannello.py`), non nel pannello vero: la copia operativa usa ancora le versioni precedenti. Il piano «Sicurezza Cloudflare» resta fuori dal ramo pubblico finché il titolare non decide (descrive un punto della chat del sito da chiudere prima di andare online).
+
 **Non fatto:** push e pull request (servono il sì del titolare: il repository è pubblico). Il file compilato `kit-BLRx7j0_.js` del ramo è quello della copia operativa: non è stato letto per il blocco della privacy (contiene l'indirizzo email già pubblico); le prove del collaboratore sulla pagina Chats passano.
