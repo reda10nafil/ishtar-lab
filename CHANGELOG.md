@@ -372,3 +372,11 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - Corretto un doppio scarico in `ordini/lib/evasione.ts` (`conStorico`): con le righe riservate, preparazione, riapertura e resi sommavano di nuovo una variazione già fatta da Medusa.
 - Verifiche: backend 500 test e typecheck, pannello 123, ponte 7, copia del repository 148; prova dal vivo delle collezioni (API e pannello) e di una vendita più annullo in cassa, con giacenza riportata a 0. Backup `backup/20261220-224050` verificato prima delle modifiche.
 - Non fatto: pulsanti di annullo e resi nella scheda ordine, GitHub; la correzione di `conStorico` è provata con test e lettura del codice, non con un ordine online riservato sul database.
+
+## 2026-12-21 — Annullo e resi dalla scheda ordine, storico misto, ramo GitHub
+
+- Scheda ordine: «Annulla ordine» / «Annulla vendita» con conferma e «Crea reso», iniettati con le classi originali, solo in modalità dati reali e negli stati validi (`moduli/azioni-ordine.mjs`, `azioni-ordine.js`, `salvaOra` in `moduli.js`). Il reso usa l'id della riga quando lo stesso prodotto è su due righe.
+- Storico scorte: evasione mista divisa in parte già applicata (solo storico) e resto (movimento vero), con test e prova sul database.
+- GitHub: ramo `feat/annullo-resi-storico-dati-reali` in `_pr-github/ishtar-lab`, unito con il main del collaboratore; push e PR in attesa del sì del titolare.
+- Verifiche: backend 505 e typecheck, pannello 138, ponte 7; ramo unito: backend 505, typecheck, 279 + 26 test. Prove dal vivo nel pannello e sul database, dati ripuliti.
+- Trovato: `backup_ishtar.py ripristina` fallisce sull'istanza viva (vincolo ereditato `cat_seller_pkey`); usata la procedura con database nuovo e scambio dei nomi.

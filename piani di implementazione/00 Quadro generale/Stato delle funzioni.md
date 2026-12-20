@@ -7,6 +7,10 @@ tags: [ishtar-lab]
 
 # Stato delle funzioni
 
+## Aggiornamento 21 dicembre 2026
+
+Pulsanti di annullo e resi nella scheda ordine (solo dati reali, stati validi, conferma prima dell'annullo); storico delle scorte corretto per l'evasione mista. Ramo GitHub pronto in locale, in attesa del sì del titolare per push e pull request.
+
 ## Aggiornamento 20 dicembre 2026
 
 Collezioni salvate nel database dal pannello (nome, descrizione, prodotti, visibilità; un prodotto in una sola collezione; eliminazione solo via API). Vendite e annulli della cassa compaiono nello storico dei movimenti. Corretto il doppio scarico di evasioni e resi con riserva (provato con test, non con un ordine online riservato). Dettagli in CHANGELOG.md.
@@ -45,7 +49,7 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Movimenti, riserve, depositi | Vendite in cassa nel registro movimenti (20/12) | Vendita e annullo compaiono in /admin/magazzino/movimenti con prima/dopo (provato: vendita #5). Nessuna pagina del pannello mostra ancora lo storico. |
 | Dashboard e analisi vendite | Calcolate dagli ordini reali (21/11) | Con gli ordini dal database la home e le analisi del pannello mostrano vendite vere (provato: vendita in cassa di 24 € visibile in «Sales · last 7 days» e nella barra laterale). Il riquadro «Right now / on the shop» è ancora simulato: serve una fonte visite (Plausible o GA4). |
 | Visite, conversioni e funnel | Demo / integrazione proposta | Nessuna acquisizione dal sito accertata |
-| Ordini, resi e cassa | Collegati (21/11); cassa provata | Rotte portate dalla v2. Vendita in cassa salvata nel DB con scorte scalate e ripristinate all'annullo (prova via API e via stato del pannello). Bozze, conferma, evasione, incasso e resi tradotti ma non provati con dati reali: servono clienti con indirizzo e prodotti pubblicati. Nessun pagamento online. |
+| Ordini, resi e cassa | Collegati (21/11); annullo e resi dalla scheda ordine (21/12) | Rotte portate dalla v2. Vendita in cassa salvata nel DB con scorte scalate e ripristinate all'annullo. Dal 21/12 la scheda ordine ha «Annulla ordine» / «Annulla vendita» con conferma e «Crea reso» (solo dati reali e stati validi), provati con dati di prova poi tolti: annullo, preparazione, spedizione, reso approvato e ricevuto con scorte giuste. Evasione mista (riga riservata e no) divisa in due movimenti, provata sul database. Bozze e incasso non provati con dati reali. Nessun pagamento online. |
 | Clienti e segmenti | Operativo verificato (21/11) | Pagina Clienti legge e scrive /admin/clienti: creazione e newsletter provate nel browser. Segmenti calcolati dalla pagina sugli ordini caricati. |
 | Anagrafica clienti reale | Collegata, vuota | Il database parte vuoto: import contatti (INT-05) ancora da fare. La città si salva solo con un indirizzo. |
 | Commercianti/fornitori | Ingrosso collegato (21/11) | Rivenditori e trattative su /admin/ingrosso; finestra «Aggiungi rivenditore» quando l'elenco è vuoto; creazione trattativa provata. Ordini B2B e listini non ancora nel pannello. |

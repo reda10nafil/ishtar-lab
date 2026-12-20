@@ -1,5 +1,7 @@
 # Passaggio di consegne — 20 dicembre 2026
 
+> **Esito (21 dicembre 2026):** punti 1 e 2 fatti e provati (pulsanti nella scheda ordine, evasione mista divisa in due movimenti). Punto 3: ramo `feat/annullo-resi-storico-dati-reali` pronto in locale in `_pr-github/ishtar-lab`, unito con il main del collaboratore; push e pull request in attesa del sì del titolare. Dettagli in PROJECT.md (sezione del 21 dicembre).
+
 Per la sessione che riprende il punto 6 dei piani. Leggere prima PROJECT.md (sezione del 20 dicembre), CHANGELOG.md e `_memoria/redx - Prossimi passi.md`.
 
 ## Stato
