@@ -14,6 +14,7 @@ import { rotteMarketing } from "./rotte/marketing"
 import { rotteImpostazioni } from "./rotte/impostazioni"
 import { rotteAssistenza } from "./rotte/assistenza"
 import { rotteAvvisi } from "./rotte/avvisi"
+import { rotteConversazioni } from "./rotte/conversazioni"
 import { permesso } from "./rotte/permesso"
 
 /** Le rotte di Ishtar Lab dichiarano qui il permesso richiesto: il limite vive sul server. */
@@ -26,6 +27,9 @@ export default defineMiddlewares({
 
     { matcher: "/admin/connectors", method: ["GET"], middlewares: [permesso("connettori", "view")] },
     { matcher: "/admin/connectors/*", middlewares: [permesso("connettori", "manage")] },
+    // L'import crea prodotti e clienti: servono anche quei permessi, oltre a quello sui connettori.
+    { matcher: "/admin/connectors/:id/importa", method: ["POST"], middlewares: [permesso("products", "manage"), permesso("customers", "edit")] },
+    { matcher: "/admin/connectors/:id/importa/*", method: ["POST"], middlewares: [permesso("products", "manage"), permesso("customers", "edit")] },
 
     { matcher: "/admin/team", method: ["GET"], middlewares: [permesso("users", "view")] },
     { matcher: "/admin/team", method: ["POST"], middlewares: [permesso("users", "edit")] },
@@ -48,5 +52,6 @@ export default defineMiddlewares({
     ...rotteImpostazioni,
     ...rotteAssistenza,
     ...rotteAvvisi,
+    ...rotteConversazioni,
   ],
 })

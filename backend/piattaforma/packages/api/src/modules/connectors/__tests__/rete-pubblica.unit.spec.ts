@@ -1,4 +1,4 @@
-import { lookupPubblico, indirizzoPubblico, leggiHttpsPubblico } from '../rete-pubblica'
+import { lookupPubblico, indirizzoPubblico, leggiHttpsPubblico, richiestaHttpsPubblica } from '../rete-pubblica'
 import {eseguiProva} from '../prova'
 import https from 'node:https'
 import {EventEmitter} from 'node:events'
@@ -39,5 +39,55 @@ describe('WooCommerce: indirizzi e DNS',()=>{
   it('verifica nuovamente anche un sito privato già salvato, senza usare fetch non protetto',async()=>{
     const unsafe=jest.fn();const spy=jest.spyOn(https,'request');const result=await eseguiProva(woo,{site:'https://127.0.0.1',consumer_key:'key',consumer_secret:'secret'},undefined,unsafe as any)
     expect(result.ok).toBe(false);expect(unsafe).not.toHaveBeenCalled();expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('richiesta HTTPS pubblica: paginazione e POST senza indebolire i controlli', () => {
+  afterEach(() => jest.restoreAllMocks())
+  function rispondi(status:number, intestazioni:Record<string,string>={}, corpo='[]'){
+    const scritti:string[]=[]
+    const spy=jest.spyOn(https,'request').mockImplementation(((_url:unknown,_options:unknown,done:(r:any)=>void)=>{
+      const req=new EventEmitter() as any;req.end=()=>{};req.destroy=()=>{};req.write=(d:string)=>{scritti.push(d)}
+      queueMicrotask(()=>{const res=new EventEmitter() as any;res.statusCode=status;res.headers=intestazioni;res.destroy=()=>{};done(res);res.emit('data',Buffer.from(corpo));res.emit('end')});return req
+    }) as any)
+    return {spy,scritti}
+  }
+  it('aggiunge i parametri del codice e passa solo le intestazioni di paginazione',async()=>{
+    const {spy}=rispondi(200,{'x-wp-totalpages':'3','set-cookie':'s=1','link':'<https://shop.example/x?page=2>; rel="next"'})
+    const r=await richiestaHttpsPubblica('https://shop.example/wp-json/wc/v3/products',{parametri:{per_page:100,page:2}})
+    const [url]=spy.mock.calls[0] as any[]
+    expect(url.search).toBe('?per_page=100&page=2')
+    expect(r.headers.get('x-wp-totalpages')).toBe('3')
+    expect(r.headers.get('link')).toContain('rel="next"')
+    expect(r.headers.get('set-cookie')).toBeNull()
+  })
+  it('rifiuta ancora query, credenziali e frammenti scritti nell\'indirizzo',async()=>{
+    const {spy}=rispondi(200)
+    for(const indirizzo of ['https://shop.example/?a=1','https://u:p@shop.example/','https://shop.example/#x','http://shop.example/']){
+      await expect(richiestaHttpsPubblica(indirizzo,{parametri:{page:1}})).rejects.toThrow('Invalid public HTTPS destination')
+    }
+    expect(spy).not.toHaveBeenCalled()
+  })
+  it('rifiuta IP interni anche in POST, senza aprire la connessione',async()=>{
+    const {spy}=rispondi(200)
+    await expect(richiestaHttpsPubblica('https://127.0.0.1/token',{metodo:'POST',corpo:'a=b'})).rejects.toThrow('Invalid public HTTPS destination')
+    await expect(richiestaHttpsPubblica('https://[::1]/token',{metodo:'POST',corpo:'a=b'})).rejects.toThrow('Invalid public HTTPS destination')
+    expect(spy).not.toHaveBeenCalled()
+  })
+  it('POST: scrive il corpo, rifiuta i redirect e il corpo con GET',async()=>{
+    const {spy,scritti}=rispondi(200,{},'{"access_token":"t"}')
+    const r=await richiestaHttpsPubblica('https://auth.example/token',{metodo:'POST',corpo:'grant_type=client_credentials'})
+    expect(await r.json()).toEqual({access_token:'t'});expect(scritti).toEqual(['grant_type=client_credentials'])
+    const [,opzioni]=spy.mock.calls[0] as any[];expect(opzioni.method).toBe('POST');expect(opzioni.lookup).toEqual(expect.any(Function));expect(opzioni.agent).toBe(false)
+    jest.restoreAllMocks();rispondi(301)
+    await expect(richiestaHttpsPubblica('https://auth.example/token',{metodo:'POST',corpo:'x'})).rejects.toThrow('Redirect refused')
+    await expect(richiestaHttpsPubblica('https://auth.example/token',{corpo:'x'})).rejects.toThrow('Body only with POST')
+  })
+  it('limita la dimensione della risposta',async()=>{
+    rispondi(200,{},'x'.repeat(2000))
+    await expect(richiestaHttpsPubblica('https://shop.example/',{limite:1000})).rejects.toThrow('Response too large')
+  })
+  it('un nome che risolve in loopback viene bloccato nel lookup della connessione vera',async()=>{
+    await expect(richiestaHttpsPubblica('https://localhost:1/')).rejects.toThrow('Destination is not public')
   })
 })

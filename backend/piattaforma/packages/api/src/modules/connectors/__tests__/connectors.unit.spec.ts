@@ -22,6 +22,13 @@ describe("cifratura delle credenziali", () => {
     expect(() => decifra(dato, "cd".repeat(32))).toThrow()
   })
 
+  it("rifiuta un controllo di integrità accorciato", () => {
+    // AES-GCM con tag di 4 byte: una falsificazione riesce una volta su 2^32 invece che su 2^128.
+    const [versione, iv, tag, dati] = cifra("segreto", CHIAVE).split(".")
+    const corto = Buffer.from(tag, "base64url").subarray(0, 4).toString("base64url")
+    expect(() => decifra([versione, iv, corto, dati].join("."), CHIAVE)).toThrow()
+  })
+
   it("rifiuta una chiave non valida", () => {
     expect(() => cifra("segreto", "corta")).toThrow(/CONNECTORS_KEY/)
   })
@@ -33,9 +40,12 @@ describe("catalogo", () => {
     expect(new Set(ids).size).toBe(ids.length)
     for (const s of CATALOGO) {
       expect(s.nome && s.descrizione && s.documentazione).toBeTruthy()
-      expect(s.campi.length).toBeGreaterThan(0)
+      expect(s.campi.length + (s.campiApp?.length ?? 0)).toBeGreaterThan(0)
+      expect(s.guida.collega.length).toBeGreaterThan(0)
+      expect(s.uso).toBeTruthy()
+      if (s.oauth) expect(s.campiApp?.length).toBeGreaterThan(0)
       if (s.accesso === "login") expect(s.oauth).toBeDefined()
-      else expect(s.prova).toBeDefined()
+      else expect(s.prova ?? s.provaPersonalizzata).toBeDefined()
     }
   })
 
@@ -47,7 +57,7 @@ describe("catalogo", () => {
 
   it("segnala i campi obbligatori mancanti", () => {
     const stripe = trovaServizio("stripe")!
-    expect(valoriValidi(stripe, {})).toMatch(/Secret key/)
+    expect(valoriValidi(stripe, {})).toMatch(/Chiave con limitazioni/)
     expect(valoriValidi(stripe, { secret_key: "sk_test_123" })).toBeNull()
   })
 
@@ -73,9 +83,10 @@ describe("prova di collegamento", () => {
     Promise.resolve(new Response(JSON.stringify(corpo), { status }))
 
   it("riconosce una chiave valida e indica l'account", async () => {
-    const fetchFinto = jest.fn(() => risposta(200, { settings: { dashboard: { display_name: "Multi Outfit" } } }))
-    const esito = await eseguiProva(trovaServizio("stripe")!, { secret_key: "sk_test_1" }, undefined, fetchFinto as typeof fetch)
-    expect(esito).toEqual({ ok: true, account: "Multi Outfit" })
+    const fetchFinto = jest.fn(() => risposta(200, { object: "balance", livemode: false }))
+    const esito = await eseguiProva(trovaServizio("stripe")!, { secret_key: "rk_test_1" }, undefined, fetchFinto as typeof fetch)
+    expect(esito).toEqual({ ok: true, account: "modalità di test" })
+    expect(String((fetchFinto.mock.calls[0] as any[])[0])).toBe("https://api.stripe.com/v1/balance")
   })
 
   it("spiega il rifiuto senza mostrare la chiave", async () => {

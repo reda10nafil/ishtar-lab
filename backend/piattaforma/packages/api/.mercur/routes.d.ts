@@ -509,6 +509,12 @@ export type Routes = {
                 subscribe: typeof import("@medusajs/medusa/api/admin/workflows-executions/[workflow_id]/subscribe/route");
             };
         };
+        analisi: {
+            panoramica: typeof import("../src/api/admin/analisi/panoramica/route");
+            report: typeof import("../src/api/admin/analisi/report/route");
+            traffico: typeof import("../src/api/admin/analisi/traffico/route");
+            vendite: typeof import("../src/api/admin/analisi/vendite/route");
+        };
         assistenza: {
             richieste: typeof import("../src/api/admin/assistenza/richieste/route") & {
                 $id: typeof import("../src/api/admin/assistenza/richieste/[id]/route") & {
@@ -527,8 +533,20 @@ export type Routes = {
                 movimenti: typeof import("../src/api/admin/carte-regalo/[id]/movimenti/route");
             };
         };
+        cassa: typeof import("../src/api/admin/cassa/route") & {
+            anteprima: typeof import("../src/api/admin/cassa/anteprima/route");
+            clienti: typeof import("../src/api/admin/cassa/clienti/route");
+            vendite: typeof import("../src/api/admin/cassa/vendite/route") & {
+                $id: {
+                    annulla: typeof import("../src/api/admin/cassa/vendite/[id]/annulla/route");
+                };
+            };
+        };
         catalogo: {
             blocco: typeof import("../src/api/admin/catalogo/blocco/route");
+            collezioni: typeof import("../src/api/admin/catalogo/collezioni/route") & {
+                $id: typeof import("../src/api/admin/catalogo/collezioni/[id]/route");
+            };
             prodotti: typeof import("../src/api/admin/catalogo/prodotti/route") & {
                 $id: typeof import("../src/api/admin/catalogo/prodotti/[id]/route") & {
                     varianti: typeof import("../src/api/admin/catalogo/prodotti/[id]/varianti/route") & {
@@ -553,12 +571,35 @@ export type Routes = {
         };
         connectors: typeof import("../src/api/admin/connectors/route") & {
             $id: typeof import("../src/api/admin/connectors/[id]/route") & {
+                app: typeof import("../src/api/admin/connectors/[id]/app/route");
+                collega: typeof import("../src/api/admin/connectors/[id]/collega/route");
+                importa: typeof import("../src/api/admin/connectors/[id]/importa/route") & {
+                    $lotto: typeof import("../src/api/admin/connectors/[id]/importa/[lotto]/route");
+                };
                 login: typeof import("../src/api/admin/connectors/[id]/login/route");
                 test: typeof import("../src/api/admin/connectors/[id]/test/route");
             };
         };
+        conversazioni: typeof import("../src/api/admin/conversazioni/route") & {
+            $id: typeof import("../src/api/admin/conversazioni/[id]/route") & {
+                cliente: typeof import("../src/api/admin/conversazioni/[id]/cliente/route");
+                letta: typeof import("../src/api/admin/conversazioni/[id]/letta/route");
+                messaggi: typeof import("../src/api/admin/conversazioni/[id]/messaggi/route");
+                stato: typeof import("../src/api/admin/conversazioni/[id]/stato/route");
+            };
+        };
         custom: typeof import("../src/api/admin/custom/route");
+        evasioni: typeof import("../src/api/admin/evasioni/route") & {
+            $ordine: {
+                $azienda: {
+                    $azione: typeof import("../src/api/admin/evasioni/[ordine]/[azienda]/[azione]/route");
+                };
+            };
+        };
         impostazioni: typeof import("../src/api/admin/impostazioni/route") & {
+            app: typeof import("../src/api/admin/impostazioni/app/route") & {
+                $id: typeof import("../src/api/admin/impostazioni/app/[id]/route");
+            };
             esporta: typeof import("../src/api/admin/impostazioni/esporta/route") & {
                 $tipo: typeof import("../src/api/admin/impostazioni/esporta/[tipo]/route");
             };
@@ -599,6 +640,46 @@ export type Routes = {
             scorteBasse: typeof import("../src/api/admin/magazzino/scorte-basse/route");
             soglie: typeof import("../src/api/admin/magazzino/soglie/route");
         };
+        marketing: {
+            automazioni: typeof import("../src/api/admin/marketing/automazioni/route") & {
+                $chiave: typeof import("../src/api/admin/marketing/automazioni/[chiave]/route");
+            };
+            campagne: typeof import("../src/api/admin/marketing/campagne/route") & {
+                $id: typeof import("../src/api/admin/marketing/campagne/[id]/route") & {
+                    duplica: typeof import("../src/api/admin/marketing/campagne/[id]/duplica/route");
+                    invia: typeof import("../src/api/admin/marketing/campagne/[id]/invia/route");
+                    programma: typeof import("../src/api/admin/marketing/campagne/[id]/programma/route");
+                };
+            };
+            disiscrizione: typeof import("../src/api/admin/marketing/disiscrizione/route");
+        };
+        negozioOnline: typeof import("../src/api/admin/negozio-online/route") & {
+            pagine: typeof import("../src/api/admin/negozio-online/pagine/route") & {
+                $id: typeof import("../src/api/admin/negozio-online/pagine/[id]/route");
+            };
+            vetrina: typeof import("../src/api/admin/negozio-online/vetrina/route");
+        };
+        ordini: typeof import("../src/api/admin/ordini/route") & {
+            $id: typeof import("../src/api/admin/ordini/[id]/route") & {
+                annulla: typeof import("../src/api/admin/ordini/[id]/annulla/route");
+                avanza: typeof import("../src/api/admin/ordini/[id]/avanza/route");
+                incassa: typeof import("../src/api/admin/ordini/[id]/incassa/route");
+                note: typeof import("../src/api/admin/ordini/[id]/note/route");
+            };
+            blocco: typeof import("../src/api/admin/ordini/blocco/route");
+            bozze: typeof import("../src/api/admin/ordini/bozze/route") & {
+                $id: {
+                    conferma: typeof import("../src/api/admin/ordini/bozze/[id]/conferma/route");
+                };
+                opzioni: typeof import("../src/api/admin/ordini/bozze/opzioni/route");
+            };
+            resi: typeof import("../src/api/admin/ordini/resi/route") & {
+                $id: {
+                    $azione: typeof import("../src/api/admin/ordini/resi/[id]/[azione]/route");
+                };
+            };
+            riepilogo: typeof import("../src/api/admin/ordini/riepilogo/route");
+        };
         outfit: typeof import("../src/api/admin/outfit/route") & {
             $id: typeof import("../src/api/admin/outfit/[id]/route") & {
                 stato: typeof import("../src/api/admin/outfit/[id]/stato/route");
@@ -609,6 +690,9 @@ export type Routes = {
             me: typeof import("../src/api/admin/permessi/me/route");
         };
         registro: typeof import("../src/api/admin/registro/route");
+        risposteRapide: typeof import("../src/api/admin/risposte-rapide/route") & {
+            $id: typeof import("../src/api/admin/risposte-rapide/[id]/route");
+        };
         sconti: {
             codici: typeof import("../src/api/admin/sconti/codici/route") & {
                 $id: typeof import("../src/api/admin/sconti/codici/[id]/route") & {

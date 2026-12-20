@@ -1,8 +1,12 @@
 # Recupero del primo pannello
 
-Aggiornato: 12 novembre 2026 (Europe/Berlin).
+Aggiornato: 21 novembre 2026 (Europe/Berlin).
 
-**Ultimo stato:** consegna al collaboratore ampliata con la seconda app in `versione 2/`, sorgenti backend e tre nuove guide nel vault. Prima app conservata, nessuna correzione applicativa applicata in questa consegna. Stato di pubblicazione e verifiche nel rapporto `verifiche/consegna-versione2-2026-11-12.json`; leggere l'ultimo aggiornamento in fondo. Il tentativo locale di audit dell'8 novembre non è iniziato; l'analisi esterna fotografata è distinta.
+**Connettori (21 novembre, notte):** app sviluppatore inserita una volta e conservata cifrata; pagina App e connettori con «Accedi con…», collegamento automatico (Shopify) o chiave guidata, e campi tecnici in «Avanzate». Import in sola lettura con anteprima da Shopify, WooCommerce e API personalizzata; Ishtar Lab prevale. Verificato con server finti, sul database con un negozio finto e dal vivo con un'API pubblica di test; non ancora con gli account del titolare. Dettagli nella sezione in fondo e in `piani di implementazione/02 Roadmap/Connettori - accesso semplice e import dai negozi.md`.
+
+**Ultimo stato (21 novembre, sera):** backend v1 completato con le rotte commerciali della versione 2 (ordini, cassa, resi, bozze, evasioni, analisi, marketing, negozio online) e prerequisiti di vendita (regione Italia EUR, IVA 22%, ritiro in negozio). Il pannello originale ha la modalità «dati reali» (indicatore in basso a destra): 17 elenchi leggono e scrivono nel database tramite `frontend/ishtar-lab/moduli/` e il ponte `/api/m/…`. Backup con verifica di ripristino in `tools/backup_ishtar.py`. Connettori: solo Telegram, casella email e chat del sito hanno flussi; gli altri verificano le credenziali. Prossimi passi in `piani di implementazione/02 Roadmap/Dalla A alla Z - completare Ishtar Lab.md`.
+
+**Stato precedente (21 novembre):** backend locale aggiornato al main GitHub `c7020bfc433c573d55f87d981e73f5c6bbcf53d8` (dopo l'unione della PR #12). Docker, API su `127.0.0.1:9273` e primo pannello su `127.0.0.1:4273` sono in esecuzione. CRM Chats e nuova pagina App e connettori sono visibili nella prima UI; la pagina legge 20 servizi dal backend e permette configurazione, test credenziali, OAuth, disconnessione, ricerca e filtri. Nessun account è stato collegato o credenziale inserita. Le operazioni di sincronizzazione/pubblicazione dipendono da implementazioni successive: vedi `piani di implementazione/02 Roadmap/Piano collegamento end-to-end.md`. Il pannello Chats è accessibile tramite ponte same-origin limitato. Database migrato e pulizia metadati eseguita dopo backup locale; dettagli e limiti in fondo a questo documento. La copia contiene overlay locali rispetto al repository upstream: non ripulire né sovrascrivere senza confrontare stato Git e stash di sicurezza.
 
 ## Obiettivo e ambito
 
@@ -283,3 +287,192 @@ Risorse condivise: AGENTS.md/RISORSE.md della raccolta consultati; REA e prompts
 La consegna per GitHub usa la copia pulita consegne/Ishtar-Lab. Esito effettivo, commit, verifiche e pacchetto sono registrati localmente in verifiche/consegna-versione2-2026-11-12.json. I manifest dei pacchetti precedenti restano storici; non vanno riscritti come se descrivessero la nuova revisione. Nessun invito, messaggio diretto o accesso a credenziali del titolare viene effettuato.
 
 Prossimo passo: il collaboratore salva il proprio lavoro, legge Consegna tecnica al collaboratore e confronta la base usata nell'analisi con la nuova consegna; poi ambiente separato, rapporto completo, verifica dei problemi e PR con test/migrazioni/rollback. Nessuna delle 107 attività è chiusa dalla copia.
+
+### Pubblicazione della consegna completa verificata — 12 novembre 2026
+
+Repository pubblico aggiornato al commit 77ad2d519373ecc5332b914f10e6440b2d66a589. Release v0.2.0-handoff-20261112 pubblicata: https://github.com/reda10nafil/ishtar-lab/releases/tag/v0.2.0-handoff-20261112 . ZIP: https://github.com/reda10nafil/ishtar-lab/releases/download/v0.2.0-handoff-20261112/Ishtar-Lab-Completo-2026-11-12.zip . Download anonimo riuscito, SHA-256 534586aa1aa51dc3e89d95b318edbb2cfad600e349cb50b9387aaa5d8a0a3ecc, 3346244 byte, 1.325 file; confrontati tutti i 1.324 hash del manifest e i 685 hash della sorgente versione 2. La copia Git in consegne/Ishtar-Lab è allineata al remoto; gli snapshot della release non vengono riscritti con questa conferma successiva.
+
+Controlli conclusi: sintassi 529 TS/TSX, 44 JS/MJS e 3 PS1 senza errori; sette test puri della prima app superati, 32 note Markdown nel vault e nessun collegamento mancante tra le nuove guide. Nessun servizio avviato o DB modificato, nessun invito/credenziale/foto privata pubblicato. Bootstrap Linux e typecheck/build completi della seconda app non eseguiti. Rapporto locale verifiche/consegna-versione2-2026-11-12.json. Prossimo passo del collaboratore: leggere la guida, salvare il suo lavoro, configurare ambiente separato e verificare i problemi prima di proporre modifiche.
+
+## 12 novembre 2026 — Primo avvio locale isolato della versione 2
+
+Su richiesta dell'utente di vedere la seconda app, installate 1.372 dipendenze dal lockfile con lifecycle script disabilitati. Preparata nuova istanza `ishtar-lab-v2-redx`, configurazioni e credenziali nuove esclusivamente locali; nessun env o DB copiato dall'originale. Compose locale in `versione 2/.runtime/compose.locale.yaml`, volumi `ishtar_lab_v2_redx_postgres`, `ishtar_lab_v2_redx_redis`, `ishtar_lab_v2_redx_storage` e rete dedicata. Nessuna modifica dei vecchi servizi.
+
+Porte v2: console 5383, API 9383, PostgreSQL 55830, Redis 56830, S3 59830/59831, email 58830/SMTP 51830. Migrazioni nel nuovo DB `ishtar_lab_v2_redx` completate, creato soltanto proprietario locale e bucket privato `ishtar-v2-assets`. Nessun seed storico o prodotto demo importato; conteggio prodotti 0. Un tentativo di applicare la vecchia policy S3 pubblica è stato respinto dal controllo automatico; inizializzatore sostituito con creazione del solo bucket privato. La lettura pubblica delle foto non è attivata.
+
+API e console avviate come processi separati e nascosti, con PID/log in .runtime. Vite usa `piattaforma/apps/console/vite.locale.config.ts`, l'env locale punta a 9383; il file originale vite.config.ts è conservato. Aggiunto script proprietario `src/scripts/prepara-proprietario-v2.ts` con guard sull'identità nuova. Nessuna sostituzione del codice applicativo del primo pannello.
+
+Avvio successivo sulla copia già configurata: doppio clic su `Avvia Ishtar Lab versione 2.bat` nella radice redx, oppure `powershell -NoProfile -ExecutionPolicy Bypass -File avvia-locale-v2.ps1` dalla cartella versione 2. Non usare avvia.ps1/ferma.ps1 storici. Questo launcher locale non è un bootstrap completo per un altro PC né un aggiornamento della release GitHub.
+
+Verificato: console e API v2 HTTP 200, accesso proprietario riuscito, dashboard Overview visibile nel browser su http://127.0.0.1:5383/ e prodotti 0. Primo pannello 4273 e API 9273 ancora HTTP 200. Nessuna modifica commerciale o account/provider reale. Rapporto locale `verifiche/avvio-versione2-2026-11-12.json` nella radice redx.
+
+Limiti: nessun flusso commerciale completo provato. I log originali della v2 segnalano cache in memoria/fallback redisUrl anche se i provider Redis dedicati si collegano: non dichiarare risolta questa configurazione. Foto private richiedono un flusso di lettura autorizzato prima dell'uso reale. Per ora l'utente sta visionando un archivio nuovo vuoto. Nuovi file/configurazioni di avvio e memoria locale non caricati su GitHub in questa richiesta.
+
+## 12 novembre 2026 — Permesso scritto al collaboratore satria64
+
+Su istruzione esplicita del titolare pubblicata e riletta sulla issue #1 l'autorizzazione a satria64 per correggere i problemi individuati (RustFS, avvio Linux/macOS, preparazione/documentazione, dati demo e CSV), con fork pubblico e pull request da revisionare prima dell'integrazione. Commento dall'account reda10nafil: https://github.com/reda10nafil/ishtar-lab/issues/1#issuecomment-6822964299 .
+
+Condizione esplicita: licenza Ishtar, titolarita di Reda Zahloul e avvisi/licenze terzi invariati. Comunicata la possibilita di valutare in futuro il suo nome nella licenza come riconoscimento del contributo; nessuna modifica della licenza o della titolarita attuata ora. Testo esatto e stato in licensing/AUTORIZZAZIONE-satria64-2026-11-12.md. Nessun invito, accesso di scrittura, merge o approvazione PR effettuato.
+
+## 21 novembre 2026 — Aggiornamento locale al main e avvio completo
+
+Su richiesta dell'utente confrontato il repository locale `backend/` con `reda10nafil/ishtar-lab`. Main avanzato dallo snapshot consegnato `77ad2d5` al commit remoto `c7020bfc433c573d55f87d981e73f5c6bbcf53d8` (PR #12 inclusa). Il messaggio Telegram documenta le PR #9–#12: CRM Telegram e pagina Chats, collegamento email, widget chat sito su Supabase; oltre agli aggiornamenti precedenti di inventario/magazzino. Il repository upstream è in `backend/backend/` e gli adattamenti locali/runtime sono conservati nei percorsi di overlay già presenti. Prima del riallineamento è stato creato il branch di recupero `codex/pre-update-2026-11-21` e uno stash `pre-update local overlay 2026-11-21`; non eliminare lo stash né assumere che il working tree sia pulito.
+
+Aggiornato il runtime locale dipendenze con `bun install --frozen-lockfile --ignore-scripts`; lifecycle scripts disabilitati. Eseguite le migrazioni (`node infra/runtime.mjs migrate`): incluse le tabelle conversazioni. Verificata prima in modalità `controlla` e poi eseguita la pulizia richiesta nel messaggio Telegram; il controllo riportava 82 prodotti, backup DB conservato in `.codex-update/ishtar-pre-clean.dump`, esito finale: 82 record metadati ripuliti. Nessun prodotto demo ricaricato o sostituito.
+
+Avviati in Docker soltanto i servizi isolati `ishtar-lab-redx`: PostgreSQL 55730, Redis 56730, storage 59730/59731, Mailpit 51730/58730; stato healthy/Up al controllo. Avviata l'API locale su `http://127.0.0.1:9273` e il primo pannello su `http://127.0.0.1:4273/ishtar-lab/#/home`, aperto in Chrome. Per rendere disponibile il CRM dal pannello originale è stato esteso `catalog_bridge.py` con un allowlist di rotte CRM, metodi, filtri, limiti e dimensioni body; non è un proxy generico. La home è stata osservata nel browser e le richieste iniziali catalogo/conversazioni hanno risposto 200 secondo il log del pannello. La verifica visiva della pagina Chats resta da completare se non appare nel browser.
+
+Limiti: non eseguiti test di repository/build completi in questa sessione. Non sono stati collegati bot Telegram, casella email, progetto Supabase/Turnstile o dominio: il CRM è predisposto nel codice ma senza connettori live non riceve messaggi esterni. Non sono state inviate risposte. Backend e pannello sono lasciati avviati. Per riavvio usare le istruzioni del runtime isolato sopra, non i launcher storici.
+
+Verifica conclusiva del 21 novembre: health API risponde HTTP 200 dal contesto autorizzato; log backend conferma richieste ripetute `GET /admin/conversazioni` e `GET /admin/risposte-rapide` con HTTP 200 mentre la pagina Chats era aperta. La pagina Chats è stata verificata visivamente: nessuna conversazione esistente; nessun messaggio inviato. Il timeout iniziale dei controlli HTTP dal contesto non autorizzato era una limitazione d'accesso locale, non un guasto persistente dell'API.
+
+## 21 novembre 2026 — Connettori v2 nella prima UI
+
+Integrata nella pagina originale `#/apps` la sezione Apps & connectors della console v2, mantenendo navigazione e stile della v1. La pagina usa le API connettori esistenti: 20 servizi restituiti dall'API, nove categorie, viste Collegate/Esplora, ricerca, dettagli, campi dinamici, segreti mascherati e cifrati server-side, salvataggio, test, OAuth, documentazione e disconnessione. Riutilizzati 18 marchi della console v2 con fonti conservate in `frontend/ishtar-lab/connettori/loghi/FONTI.md`.
+
+Esteso `catalog_bridge.py` con allowlist limitata a `GET /api/connectors`, `POST/DELETE /api/connectors/:id`, `POST /api/connectors/:id/test` e `/login`. Il callback OAuth legge l'impostazione locale `CONNECTORS_RETURN_URL`, salvata nel `.env` ignorato da Git; la configurazione precedente è in `backend/.runtime/backup-configurazione/`. Nessun segreto è riportato nella memoria. Pannello e API riavviati dopo aver verificato che i processi sulle porte 4273 e 9273 appartenessero alle istanze redx.
+
+Verifiche: sintassi Python/JavaScript, GET del ponte HTTP 200 con 20 servizi e controllo browser della pagina e del modale Instagram, inclusi campi e redirect OAuth. Nessuna credenziale inserita, OAuth avviato o collegamento/disconnessione/test verso account reali. Salvare o testare l'accesso non realizza da sé import ordini, pubblicazione social, fatturazione o report GSC/GA4; i flussi di utilizzo restano nel backlog.
+
+Verifica conclusiva del 21 novembre: health API risponde HTTP 200 dal contesto autorizzato; log backend conferma richieste ripetute `GET /admin/conversazioni` e `GET /admin/risposte-rapide` con HTTP 200 mentre la pagina Chats era aperta. La pagina Chats è stata verificata visivamente: nessuna conversazione esistente; nessun messaggio inviato. Il timeout iniziale dei controlli HTTP dal contesto non autorizzato era una limitazione d'accesso locale, non un guasto persistente dell'API.
+
+## 21 novembre 2026 — Ricognizione dei collegamenti mancanti e roadmap end-to-end
+
+Su richiesta dell'utente letti il vault dei piani, lo stato effettivo di backend/UI e il catalogo connettori aggiornato. Creato `piani di implementazione/02 Roadmap/Piano collegamento end-to-end.md` come piano trasversale: spiega la distanza fra demo e uso reale, il flusso dei dati e otto fasi da backup e fonti autorevoli fino a sito, clienti/commercianti, CRM, GSC/GA4/Merchant Center, vendita, report e marketing. I criteri provider correnti sono collegati a documentazione ufficiale; ricontrollarli quando si implementa.
+
+Aggiornati indice del vault, stato funzioni, architettura, roadmap per fasi, piani Siti/Analisi/Clienti, backlog Markdown/CSV e AGENTS. Il backlog resta esplicito: 107 interventi originari + 16 INT trasversali (123 totali); i nuovi riferimenti nei piani di categoria rimandano agli stessi INT e non duplicano conteggi.
+
+Diagnosi: catalogo e Chats hanno collegamenti locali; Chats non ha canali reali configurati e la casella è vuota. Clienti, contatti/commercianti, dashboard, analytics, ordini/cassa, vetrina e marketing del primo pannello sono in parte demo; test di credenziali non significa sync. Nessuna piattaforma/domino del negozio, sorgente contatti, sistema autorevole o account GSC/GA4/Merchant Center è stato specificato. Pannello/API sono localhost, dunque webhook/callback pubblici non raggiungono l'istanza attuale. Non sono stati eseguiti import, collegamenti account, invii, test automatici o modifiche al codice applicativo in questo lavoro documentale.
+
+Prossimo passo concreto: chiudere INT-01 (backup e ripristino) e INT-02 (fonti autorevoli), poi decidere piattaforma/dominio del sito e se usare Ishtar solo in locale o su hosting HTTPS. Senza queste scelte non si avvia un sync reale in sicurezza. Credenziali e dati clienti non vanno messi nelle note.
+
+## 21 novembre 2026 — Audit mirato Cloudflare v1
+
+**Stato:** revisione mirata statica e piano implementativo in `piani di implementazione/01 Piani per categoria/Sicurezza Cloudflare.md`. Cloudflare compare nel codice solo per Turnstile della chat del sito; non risultano integrazioni applicative di DNS/proxy, Tunnel, WAF, Access, Pages o Workers. Il launcher della v1 è documentato su loopback. Il progetto Supabase/Cloudflare del negozio e il suo dominio non sono collegati né verificati.
+
+Rilievo condizionale da chiudere prima della chat live: il widget omette il captcha se manca la site key, perciò la registrazione anonima si può chiamare direttamente senza widget. La difesa vincolante deve essere la CAPTCHA protection Turnstile configurata lato Supabase con secret live, da provare in staging. La Supabase locale usa una chiave Turnstile test che accetta sempre, solo per prove; non riutilizzarla in produzione. Ulteriori controlli e aree non osservabili sono elencati nel piano.
+
+La scansione automatica Deep Scan Codex Security è fallita prima dell'analisi: workbench in timeout dopo 300 secondi. Non dichiarare audit completo o esito automatico senza rilievi. Nessun codice, servizio o account esterno modificato; nessuna prova attiva eseguita. Prossimo passo per il deployment: staging con verifica diretta Siteverify/Auth, poi revisione read-only di dashboard Cloudflare, Supabase, hostname e CSP del sito.
+
+## 21 novembre 2026 (sera) — Completamento della v1: dati reali nei moduli
+
+Richiesta dell'utente: implementare tutto ciò che manca secondo i piani, poi recap e consigli dalla A alla Z.
+
+**Fatto e verificato:**
+- Backup e ripristino: `tools/backup_ishtar.py` (crea/verifica/elenco/ripristina). La verifica ripristina DB e archivio foto in copie temporanee e le confronta: superata (249 tabelle, 4.987 righe, 82 prodotti, foto servita). Copia dei dati del browser in `backup/browser/` dal ponte (`POST /api/backup/stato-browser`), una al giorno e su richiesta. `backup/` è ignorato da Git e contiene dati privati.
+- Backend: rotte della versione 2 portate in `backend/piattaforma/packages/api/src/api/admin/{ordini,cassa,analisi,marketing,negozio-online,evasioni,impostazioni/app,catalogo/collezioni}` + moduli `marketing` e `negozio-online` con migrazioni. Adattate ai salvataggi atomici della v1 (scorte delle evasioni con il workflow `ishtar-scorte`). Typecheck pulito. Copia del codice precedente in `backup/codice/`. Script `src/scripts/prepara-vendita-ishtar.ts` eseguito.
+- Pannello: motore `moduli/` (motore.mjs, moduli.js, elenco.mjs, guardie.js, moduli.css) + adattatori clienti, ordini/bozze/resi, sconti/carte regalo, ingrosso, marketing, negozio, sistema. In modalità reale il server è la fonte, le modifiche rifiutate tornano al valore salvato, gli id provvisori delle pagine sono legati agli id del database (`ishtar:alias-id`). Copia della demo in `ishtar:snapshot-demo` (17 elenchi) per tornare alla demo.
+- Ponte: `/api/m/<percorso>` generato dai soli `route.ts` esistenti di 18 gruppi e dai loro metodi (94 rotte), parametri in elenco; test `verifiche/test_ponte_moduli.py`.
+- Patch minime del bundle, per la sola robustezza: orologio reale in modalità dati reali (kit), fallback per i record demo «lucia» e «coast» (channels). Copie precedenti in `backup/codice/` (il kit originale è anche in `backend/frontend/`).
+- Prove: 21 pagine senza errori; creazioni e modifiche dalle pagine originali per clienti, sconti, rivenditori e trattative; vendita in cassa salvata con scorte e dashboard aggiornate; pulizia dei dati di prova. Test: 113 (pannello) + 148 (copia repository) + 4 (ponte) superati.
+
+**Limiti da non dimenticare:**
+- Collezioni ancora nel browser: non esistono rotte di scrittura.
+- Riquadro visite «Right now» simulato.
+- Vendite non nel registro movimenti.
+- Carte regalo non sospendibili: spegnerle le annulla, con conferma.
+- Bozze, evasione, incasso e resi tradotti ma non provati con dati reali: servono clienti con indirizzo e prodotti pubblicati. Gli 82 DEMO sono in bozza, quindi la cassa non li vende.
+- Il clic finale della cassa non si è potuto completare nel browser integrato (finestra non disegnata): provato creando l'ordine come fa la pagina.
+
+**Non fatto:**
+- Generazione testi con il connettore Claude: serve aggiungere l'SDK al backend, da concordare.
+- Sincronizzazioni con sito, Google e Meta: mancano scelte e account del titolare.
+- Allineamento del repository GitHub con queste modifiche.
+
+**Prossimo passo:** leggere `piani di implementazione/02 Roadmap/Dalla A alla Z - completare Ishtar Lab.md`. Prima azione: backup su disco esterno; poi le decisioni del titolare (sito, fonti dati, hosting, account).
+
+### Aggiornamento finale (21 novembre, sera)
+
+- **Backend:** portati i subscriber di marketing; automazione «benvenuto» spenta.
+- **Prove ripetute con il database vuoto:**
+  - 35 pagine aperte senza errori;
+  - andata e ritorno tra demo e dati reali;
+  - vendita in cassa con il calcolo del pannello.
+- **Correzione:** il primo numero d'ordine non è più «-Infinity».
+- **Memoria del progetto:** vault in `_memoria/`, con VAULT-INDEX, Mappa, Continuità, Prossimi passi, Procedure e diario. Il checkpoint di sessione funziona con `--cwd C:/Users/reda_/Desktop/redx`, perché redx è registrato come progetto esterno.
+- **Leggere all'avvio:** AGENTS.md, PROJECT.md, CHANGELOG.md, `_memoria/VAULT-INDEX.md` e l'ultimo diario.
+
+## 21 novembre 2026 (notte) — Connettori semplici e import dai negozi
+
+Richiesta del titolare: Shopify, WooCommerce ed e-commerce privato via API; connettori il più semplici possibile, con «Accedi con…» dove si può, per tutti i servizi.
+
+**Decisioni del titolare:** Ishtar solo su questo PC ora, online in HTTPS più avanti; app sviluppatore create una volta con la guida; il sito privato ha API REST documentate (documentazione non ancora ricevuta); **Ishtar Lab prevale** su prodotti, prezzi e scorte.
+
+**Ricerca su fonti ufficiali:** tabella per fornitore nella nota del vault; fonti complete in `piani di implementazione/99 Fonti/Connettori 2026-11-21/`. In locale funzionano i login di Google, TikTok (desktop), Pinterest e Fatture in Cloud (su localhost) e X (solo 127.0.0.1). Meta, LinkedIn e il login Shopify vogliono HTTPS. Shopify in locale usa il token automatico (client credentials, 24 ore, rinnovo da solo). WooCommerce `/wc-auth` non può funzionare in locale: chiave guidata.
+
+**Fatto:**
+- Backend:
+  - tabella `connector_app` per l'app sviluppatore (cifrata, resta scollegando l'account; in alternativa `CONNECTORS_APP_<ID>_CLIENT_ID/_SECRET` nel `.env`);
+  - modi di accesso calcolati dal server (login, automatico, solo online, chiave), guida e «uso» per ogni servizio;
+  - Shopify con client credentials e, online, login con HMAC verificato;
+  - correzioni dalla ricerca (TikTok PKCE esadecimale, ritorno localhost, token JSON di Fatture in Cloud, Plausible v2, Sendcloud v3, Stripe con chiave ristretta, Resend «solo invio»).
+- Modulo `importazioni` con le tabelle `collegamento_esterno`, `lotto_importazione` e `ordine_esterno`:
+  - lettori Shopify (GraphQL 2026-10), WooCommerce (REST v3) e API personalizzata (autenticazione, percorsi, paginazione e mappatura configurabili);
+  - anteprima e applicazione a pezzi, ripetibile senza doppioni.
+- `rete-pubblica.ts` esteso con parametri di pagina, POST e intestazioni di paginazione: i controlli su HTTPS, IP pubblici, redirect e dimensione restano tutti.
+- Rotte nuove: `/admin/connectors/:id/app`, `/collega`, `/importa`, `/importa/:lotto`. L'import richiede anche i permessi sui prodotti e sui clienti. Il ponte le inoltra con un allowlist e ha nuovi test.
+- Pannello: `connettori/connettori.js` riscritto sul componente esistente, viste in `connettori/viste.mjs`, stili con i token originali. Il bordo vetro dei dialoghi lunghi non scorre più col contenuto.
+
+**Regole dell'import:**
+- una variante esterna diventa un prodotto del pannello in bozza;
+- una variante senza SKU riceve uno SKU generato;
+- se un prodotto esiste già (SKU o legame), si collega e basta: le differenze si mostrano, i valori di Ishtar non si toccano;
+- i clienti entrano con newsletter spenta, quindi senza email di benvenuto;
+- gli ordini restano record esterni, che non toccano scorte né dashboard.
+
+**Verifiche:**
+- Backup `backup/20261121-203818` creato e verificato prima delle migrazioni.
+- Test: backend 468, copia repository 148, pannello 118, ponte 7; typecheck pulito.
+- Prova sul database con un negozio finto: 11 controlli superati e pulizia completa (`verifiche/import-finto-2026-11-21.json`).
+- Rotte provate dal ponte e pagina controllata nel browser, anche a larghezza telefono.
+
+**Non fatto o non provato:**
+- Nessun account reale collegato: Shopify, WooCommerce e il sito privato aspettano le credenziali del titolare.
+- Ordini importati non ancora visibili nella pagina Ordini.
+- Nessuna sincronizzazione automatica né scrittura verso i siti.
+- `db:migrate` ha eseguito anche due script Medusa in attesa, `create-super-admin-role` e `migrate-rbac-role-assignments`: dopo, accesso e ponte hanno funzionato.
+
+**Rifiniture dopo la revisione:**
+- Il token automatico di Shopify si rinnova solo quando serve (verifica e import): un'interruzione di rete non segna più il connettore «da sistemare». Un token ottenuto col login non viene sostituito.
+- `confermato: false` (avviso «da verificare al primo collegamento») per Shopify, Stripe, WhatsApp, TikTok e API personalizzata.
+- Campi GraphQL di Shopify controllati sulla documentazione 2026-10. Gli errori GraphQL vanno nel log del server, solo codici e messaggi dello schema.
+- Test del giro completo di login: Fatture in Cloud con ritorno su localhost e stato monouso; Shopify con firma HMAC errata.
+- `http://localhost:9273/health` raggiungibile dal browser.
+- Codegen delle rotte (`.mercur/routes.d.ts`) aggiornato.
+- `infra/prova-connettori.mjs` adattato al nuovo `/app`, ma non eseguito (richiede `CONNECTORS_DEMO_URL`).
+- Limite noto: la console di supporto (`apps/console`, non usata) cerca ancora `client_id` tra i campi del collegamento.
+
+**Verifica senza account (21/11, notte, su richiesta del titolare: collegherà Shopify e il sito più avanti):**
+- **API personalizzata, prova reale** con un'API pubblica di test (DummyJSON, dati finti, nessun account), dal pannello attraverso ponte, backend e protezione di rete:
+  - «Salva e verifica» riuscito;
+  - anteprima di 194 prodotti, 208 clienti e 208 ordini in 8 secondi;
+  - applicazione via HTTP di 3 elementi per tipo: 9 creati senza errori, seconda anteprima tutta «già collegata»;
+  - pulizia completa: catalogo di nuovo a 82, nessun cliente di prova, connettore scollegato.
+  - Rapporto: `verifiche/prova-reale-api-2026-11-21.json`.
+- **Shopify:** le tre query e la prova del collegamento sono validate con il parser GraphQL contro uno schema ricavato dalla documentazione 2026-10 (un campo inventato viene scoperto). Il flusso del token e la lettura sono provati con fetch finte.
+- **WooCommerce:** lettura provata con un server finto HTTP vero; la parte di rete è la stessa provata dal vivo con l'API personalizzata.
+- **Migliorie nate dalla prova:**
+  - nomi dei parametri dell'offset configurabili (es. skip e limit);
+  - campo con l'elenco trovato da solo (products, users, carts…);
+  - nuovo script `src/scripts/pulisci-import-fonte.ts <fonte> [conferma]`, che toglie solo ciò che un import ha creato.
+- Test backend: 474.
+
+**Prossimo passo:** il titolare segue la guida Shopify nella pagina App e connettori e preme «Collega», poi «Importa» per la prima anteprima reale. Per il sito privato serve la documentazione delle API.
+
+
+## 20 dicembre 2026 — Collezioni nel database e storico della cassa
+
+Richiesta del titolare: lavorare sul punto 6 dei piani («e sulle altre cose»), chiedere al consulente le risposte mancanti invece che a lui, avviare l'«applicazione desktop». Non esiste un'app desktop vera: è stato avviato Ishtar Lab con `Avvia Ishtar Lab.bat`, che ha acceso anche Docker Desktop da spento (avvio a freddo provato solo in parte).
+
+**Fatto:**
+- Backup `backup/20261220-224050` creato e verificato (258 tabelle, 82 prodotti).
+- Collezioni nel database: rotte di creazione, modifica ed eliminazione in `src/api/admin/catalogo/collezioni/`, permessi `product_collections` e voci del registro. Adattatore `collezioni` in `moduli/sistema.mjs` ora scrivibile e registrato in `elenco.mjs`. In Medusa un prodotto sta in una sola collezione: il server rifiuta il secondo con un messaggio chiaro.
+- Runtime del pannello (`moduli/moduli.js`, `motore.mjs`): la rilettura dopo un salvataggio non copre ciò che l'utente ha scritto nel frattempo; un adattatore può rimandare con `RIMANDA`; `unoAllaVolta` spostato nel motore.
+- Cassa: `cassa/lib/storico.ts` registra vendite e annulli nello storico del Magazzino come movimenti «già applicati» del workflow `ishtar-scorte` (flag `gia_applicato` in `workflows/catalogo/movimenti.ts`). Lo storico non può far fallire una vendita incassata.
+- Corretto il doppio scarico di `conStorico` per ordini con riserva (`ordini/lib/storico-scorte.ts`).
+
+**Verifiche:** test backend 500, pannello 123, ponte 7, copia del repository 148; typecheck pulito. Collezioni provate via ponte (creazione, conflitto, titolo vuoto, eliminazione con e senza prodotti) e nel pannello vero: nome svuotato e riscritto, prodotti, visibilità, riletti dal database e dopo un vero ricaricamento. Dal pannello una collezione sparita dallo stato non viene cancellata: l'eliminazione resta solo nell'API, per un pulsante futuro. Vendita #5 in cassa: giacenza 2 → 1 → 2 con le due voci di storico, nessun avviso nei log; giacenza riportata a 0.
+
+**Residui delle prove (dati demo locali):** ordine di cassa #5 annullato; voci di storico «Sale #5» e due rettifiche +2/−2 sul Portamonete Dolly; voci del registro delle collezioni di prova. Nessuna collezione rimasta.
+
+**Non fatto:** pulsanti di annullo e resi nella scheda ordine (iniezione nel DOM con le classi originali) e aggiornamento GitHub con ramo e pull request: rimandati a una sessione nuova (`piani di implementazione/02 Roadmap/Passaggio di consegne 2026-12-20.md`). Nessuna pagina del pannello mostra ancora `/magazzino/movimenti`. La correzione di `conStorico` non è stata provata con un ordine online riservato sul database.

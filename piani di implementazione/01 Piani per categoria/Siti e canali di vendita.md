@@ -1,17 +1,17 @@
 ---
 title: "Siti e canali di vendita"
-updated: 2026-11-07
+updated: 2026-11-21
 type: documentazione-progetto
 tags: [ishtar-lab, piano, web]
 ---
 
 # Siti e canali di vendita
 
-## Stato reale al 7 novembre 2026
+## Stato riscontrato al 21 novembre 2026
 
-La vetrina è una schermata/anteprima dimostrativa, non un editor o un negozio pubblicato. Il backend ha catalogo connettori, OAuth e prove di collegamento; non è accertata una sincronizzazione reale. Un test di accesso riuscito non equivale a gestione del sito.
+La vetrina è una schermata/anteprima dimostrativa, non un editor o un negozio pubblicato. Il backend ha catalogo connettori, OAuth e prove di collegamento; non è accertata una sincronizzazione reale. Un test di accesso riuscito non equivale a gestione del sito. Piattaforma e dominio dell'utente non sono ancora stati indicati. L'ambiente attuale è solo locale: non riceve callback/webhook esterni.
 
-Evidenze: assets/channels-DYxXzfFW.js; modules/connectors/catalogo.ts e service.ts; catalog_bridge.py.
+Evidenze: assets/channels-DYxXzfFW.js; `backend/piattaforma/packages/api/src/modules/connectors/catalogo.ts` e `service.ts`; `catalog_bridge.py`. Piano operativo trasversale: [[Piano collegamento end-to-end]].
 
 ## Interventi proposti
 
@@ -36,3 +36,5 @@ Prima stabilità dei dati, fonti autorevoli e confine DEMO/reale; poi collegamen
 Ogni intervento si chiude con dati di test, verifica della persistenza, gestione di errore e riavvio, aggiornamento di PROJECT.md/CHANGELOG.md e della riga del [[Backlog completo]]. I criteri descrivono la proposta, non controlli già eseguiti.
 
 Collegamenti: [[Stato delle funzioni]] · [[Roadmap per fasi]] · [[Decisioni e criteri di consegna]].
+
+Le attività di dominio/hosting, webhook e Google sono raccolte senza duplicati in INT-03, INT-07, INT-11, INT-12 e INT-13 del [[Piano collegamento end-to-end]]. Search Console non è Merchant Center e non è Google Analytics: account, scope, property/data source e finalità vanno distinti. Il pulsante Google OAuth esistente non equivale a un connettore GSC pronto.

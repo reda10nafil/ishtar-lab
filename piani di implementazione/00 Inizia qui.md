@@ -1,27 +1,32 @@
 ---
 title: "Ishtar Lab - Inizia qui"
-updated: 2026-11-12
+updated: 2026-11-21
 type: documentazione-progetto
 tags: [ishtar-lab, indice]
 ---
 
 # Ishtar Lab - Inizia qui
 
-**Consegna al collaboratore del 12 novembre:** partire da [[Consegna tecnica al collaboratore]], poi [[Versione 2 - origine e differenze]] e [[Segnalazioni ricevute e verifiche]]. Il backend principale è incluso nel repository; `versione 2/` contiene l'altra applicazione con sorgenti e backend propri. L'avvio Linux resta da adattare. Le foto dell'analisi esterna non costituiscono un rapporto verificato qui.
+**Connettori (21 novembre, notte):** accesso semplificato e import dai negozi in [[Connettori - accesso semplice e import dai negozi]].
 
-Questo vault raccoglie **a cosa serve Ishtar Lab, come è costruito, cosa funziona davvero e cosa manca**. Fotografia documentale del 7 novembre 2026; non viene modificata l'interfaccia né attivata alcuna funzione futura.
+**Stato aggiornato al 21 novembre:** backend locale allineato al main GitHub `c7020bf` (PR #12 incluse), migrazioni eseguite, CRM Chats e pagina App e connettori della v2 aperti nella UI locale. Il ponte restituisce 20 connettori. Nessun account è collegato; la sezione gestisce credenziali e prove ma non equivale a sincronizzare vendite o pubblicare contenuti. Docker/API/pannello avviati. Connessioni reali a sito, account Google, clienti e commercianti ancora da configurare; Home e molti moduli restano demo. Per capire come passare da demo ad attività collegata iniziare da [[Piano collegamento end-to-end]].
+
+Questo vault raccoglie **a cosa serve Ishtar Lab, come è costruito, cosa funziona davvero e cosa manca**. Lo stato delle funzioni è aggiornato con le verifiche locali del 21 novembre e con gli aggiornamenti CRM confluiti nel main il 14 novembre. Le note mantengono anche verifiche storiche datate: non equivalgono a un collaudo completo ripetuto oggi.
 
 > [!important] Punto di partenza
 > Il catalogo/inventario è collegato al database locale. Dashboard, ordini, clienti, marketing e visite conservano dati dimostrativi. Vedere una pagina o un grafico non significa che sia collegato al sito.
 
 ## Percorso di lettura
 
+0. [[Dalla A alla Z - completare Ishtar Lab]] — stato al 21/11 sera e passi consigliati in ordine.
 1. [[Usi e vantaggi]] — impieghi concreti, benefici e limiti.
 2. [[Stato delle funzioni]] — operativo, parziale, demo e non verificato.
-3. [[Architettura e dati]] — componenti, cartelle e dove restano i dati.
-4. [[Roadmap per fasi]] — ordine ragionato dei prossimi interventi.
-5. [[Backlog completo]] — tutte le attività ordinate per priorità.
-6. [[Licenza - guida pratica]] — uso personale per terzi, nome e restituzione del codice.
+3. [[Piano collegamento end-to-end]] — sito, contatti, commercianti, CRM, Google e processo completo.
+4. [[Architettura e dati]] — componenti, cartelle e dove restano i dati.
+5. [[Roadmap per fasi]] — ordine ragionato dei prossimi interventi.
+6. [[Backlog completo]] — attività di categoria e integrazione ordinate per priorità.
+7. [[Licenza - guida pratica]] — uso personale per terzi, nome e restituzione del codice.
+8. [[Sicurezza Cloudflare]] — audit mirato Turnstile, gap da verificare e piano per il deployment.
 
 ## Categorie dei piani
 - [[Catalogo e varianti]]

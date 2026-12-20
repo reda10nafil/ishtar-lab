@@ -1,0 +1,274 @@
+// Modalità «dati reali»: i moduli del pannello originale leggono e scrivono nel database Ishtar Lab tramite il ponte
+// locale (/api/m/…). Le pagine restano quelle originali: qui si sostituiscono solo i dati e si traducono le azioni in
+// chiamate alle API. In modalità «demo» il pannello mostra i dati dimostrativi del browser come prima.
+import { wt as stato, it as cambia, F as avvisoKit } from '../assets/kit-BLRx7j0_.js';
+import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto } from './motore.mjs';
+import ADATTATORI from './elenco.mjs';
+import { installaGuardie } from './guardie.js';
+import { installaAzioniOrdine } from './azioni-ordine.js';
+
+const ALIAS = 'ishtar:alias-id';
+
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export async function api(path, method = 'GET', body) {
+  let r;
+  try {
+    r = await fetch(path, { method, headers: { 'X-Ishtar-Local': '1', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+  } catch { throw Object.assign(Error('Server Ishtar Lab non raggiungibile'), { stato: 0 }); }
+  const testo = await r.text();
+  let dati = {};
+  // Le pagine d'errore del ponte sono HTML: se ne tiene solo il messaggio.
+  try { dati = testo ? JSON.parse(testo) : {}; } catch { dati = { message: /<p>Message: ([^<]*)/.exec(testo)?.[1] || `Errore ${r.status}` }; }
+  if (!r.ok) throw Object.assign(Error(dati.message || `Richiesta non riuscita (${r.status})`), { stato: r.status, dati });
+  return dati;
+}
+
+const leggi = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const scrivi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* spazio del browser non disponibile */ } };
+
+class ModuliReali {
+  constructor() {
+    this.server = new Map();   // chiave → ultima copia letta dal server (forma del pannello)
+    this.reali = new Set();    // chiavi attualmente sostituite dai dati del database
+    this.applicando = false;
+    this.inCorso = null;
+    this.errore = '';
+  }
+  get adattatori() { return ADATTATORI; }
+  get modalita() { return leggi(MODALITA) === 'demo' ? 'demo' : 'reale'; }
+
+  avviso(testo, errore = false) { setTimeout(() => avvisoKit(testo, errore ? { warn: true } : {}), 0); }
+
+  // Copia dei dati dimostrativi prima di sostituirli: serve per tornare alla demo. Ogni elenco entra nella copia la
+  // prima volta che diventa reale (prima di quel momento lo stato contiene ancora i suoi dati demo); poi non cambia più.
+  salvaDemo(chiavi) {
+    let foto = {};
+    try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { foto = {}; }
+    let aggiunte = 0;
+    for (const k of chiavi) if (foto[k] === undefined && stato[k] !== undefined && !this.reali.has(k)) { foto[k] = copia(stato[k]); aggiunte++; }
+    if (aggiunte) scrivi(FOTO_DEMO, JSON.stringify(foto));
+  }
+
+  // Dati del server nello stato del pannello. Un record creato da una pagina conserva nel pannello l'id provvisorio che
+  // la pagina gli ha dato (le schede aperte lo tengono in memoria): l'alias lo lega all'id del database, che si usa
+  // soltanto nelle chiamate alle API. Una creazione rifiutata chiude prima la scheda provvisoria tornando all'elenco.
+  applica(valori, falliti = []) {
+    let indirizzo = location.hash;
+    for (const id of falliti) if (indirizzo.includes(`/${id}`)) indirizzo = indirizzo.slice(0, indirizzo.indexOf(`/${id}`));
+    if (indirizzo !== location.hash) {
+      const prima = location.href;
+      history.replaceState(history.state, '', indirizzo);
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: prima, newURL: location.href }));
+      setTimeout(() => this.applica(valori), 60);
+      return;
+    }
+    this.applicando = true;
+    try { cambia(s => { for (const [k, v] of Object.entries(valori)) s[k] = copia(v); window.IshtarRepairRefs?.(s); }); }
+    finally { this.applicando = false; }
+  }
+
+  // Alias id pannello → id database, conservati nel browser: una scheda riaperta dopo un ricaricamento li ritrova.
+  get alias() {
+    if (!this._alias) { try { this._alias = new Map(JSON.parse(leggi(ALIAS) || '[]')); } catch { this._alias = new Map(); } }
+    return this._alias;
+  }
+  aggiungiAlias(locale, remoto) {
+    if (!locale || !remoto || locale === remoto) return;
+    this.alias.set(String(locale), String(remoto));
+    scrivi(ALIAS, JSON.stringify([...this.alias].slice(-500)));
+  }
+  verso(v, locale) {
+    if (!this.alias.size) return v;
+    let t = JSON.stringify(v);
+    for (const [l, r] of this.alias) t = locale ? t.split(JSON.stringify(r)).join(JSON.stringify(l)) : t.split(JSON.stringify(l)).join(JSON.stringify(r));
+    return JSON.parse(t);
+  }
+  // API usata dagli adattatori per scrivere: id del pannello sostituiti con quelli del database in percorso e corpo.
+  apiServer = (path, method, body) => {
+    const [percorso, query] = path.split('?');
+    const p = percorso.split('/').map(seg => { const d = decodeURIComponent(seg); return this.alias.has(d) ? encodeURIComponent(this.alias.get(d)) : seg; }).join('/');
+    return api(p + (query !== undefined ? '?' + query : ''), method, body === undefined ? undefined : this.verso(body, false));
+  };
+
+  // Copia su disco (redx/backup/browser) di tutto ciò che il pannello salva nel browser: demo, preferenze, alias.
+  async copiaBrowser() {
+    const dati = { salvato: new Date().toISOString(), chiavi: {} };
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (/^(lumelle|ishtar):/.test(k)) dati.chiavi[k] = localStorage.getItem(k);
+    }
+    const esito = await api('/api/backup/stato-browser', 'POST', dati);
+    scrivi('ishtar:ultima-copia-browser', String(Date.now()));
+    return esito.salvato;
+  }
+
+  async avvia() {
+    this.chip();
+    // Una copia al giorno, in silenzio: protegge i dati dimostrativi e le preferenze del browser.
+    if (Date.now() - Number(leggi('ishtar:ultima-copia-browser') || 0) > 864e5) this.copiaBrowser().catch(() => {});
+    if (this.modalita !== 'reale') return;
+    await this.carica(ADATTATORI);
+  }
+
+  // Legge dal server gli elenchi indicati; un gruppo diventa reale solo quando tutti i suoi elenchi sono stati letti.
+  // Dopo un salvataggio, un elenco che la pagina ha cambiato nel frattempo (inviati ≠ stato) non si copre con la
+  // rilettura: diventa la nuova copia del server e le modifiche della pagina partono con l'invio successivo.
+  async carica(adattatori, falliti, inviati) {
+    const esiti = await Promise.allSettled(adattatori.map(async a => [a.chiave, this.verso(await a.carica(api), true)]));
+    const letti = new Map();
+    const errori = [];
+    esiti.forEach((e, i) => { if (e.status === 'fulfilled') letti.set(e.value[0], e.value[1]); else errori.push(`${adattatori[i].etichetta || adattatori[i].chiave}: ${e.reason?.message}`); });
+    const giaReali = new Set([...this.reali].filter(k => !adattatori.some(a => a.chiave === k)));
+    const pronte = chiaviPronte(ADATTATORI, new Set([...letti.keys(), ...giaReali]));
+    const valori = {};
+    const nuove = [...letti.keys()].filter(k => pronte.has(k));
+    const intanto = cambiateIntanto(nuove, inviati, stato);
+    this.salvaDemo(nuove);
+    for (const k of nuove) {
+      this.server.set(k, copia(letti.get(k)));
+      this.reali.add(k);
+      if (intanto.has(k)) this.ancora = true; else valori[k] = letti.get(k);
+    }
+    if (Object.keys(valori).length) this.applica(valori, falliti);
+    this.errore = errori.length ? `Alcuni moduli mostrano ancora i dati demo: ${errori.join(' · ')}` : '';
+    this.chip();
+    if (errori.length && !this.avvisato) { this.avvisato = true; this.avviso(this.errore, true); }
+    return new Set([...Object.keys(valori), ...intanto]);
+  }
+
+  // Una pagina ha cambiato lo stato: si inviano al server le differenze dei soli elenchi reali.
+  cambiato() {
+    if (this.applicando || this.modalita !== 'reale' || !this.reali.size) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.invia(), 300);
+  }
+
+  async invia() {
+    if (this.inCorso) { this.ancora = true; return; }
+    this.inCorso = (async () => {
+      const toccati = [];
+      const inviati = new Map();
+      for (const a of ADATTATORI) {
+        if (!this.reali.has(a.chiave)) continue;
+        const prima = this.server.get(a.chiave), dopo = copia(stato[a.chiave]);
+        if (a.tipo === 'oggetto') {
+          if (!uguali(prima, dopo)) { toccati.push([a, [{ tipo: 'aggiorna', prima, dopo }]]); inviati.set(a.chiave, dopo); }
+          continue;
+        }
+        const passi = piano(differenzeElenco(prima, dopo));
+        if (passi.length) { toccati.push([a, passi]); inviati.set(a.chiave, dopo); }
+      }
+      if (!toccati.length) return;
+      const daRileggere = new Set(), falliti = [];
+      const contesto = { api: this.apiServer, stato, avviso: t => this.avviso(t), server: this.server, idServer: id => this.alias.get(String(id)) ?? id };
+      for (const [a, passi] of toccati) {
+        // Un elenco i cui passi sono tutti rimandati (RIMANDA) non si rilegge: la pagina tiene il valore che sta scrivendo.
+        let rimandati = 0;
+        for (const p of passi) {
+          try {
+            if (p.tipo === 'crea') { if (a.crea) this.aggiungiAlias(p.dopo.id, await a.crea(p.dopo, contesto)); else throw new NonSupportato(`Non si possono aggiungere ${a.etichetta || a.chiave} da qui nei dati reali.`); }
+            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(`Modifica di ${a.etichetta || a.chiave} non disponibile nei dati reali.`); if (await a.aggiorna(p.prima, p.dopo, contesto) === RIMANDA) rimandati++; }
+            else if (p.tipo === 'elimina') { if (a.elimina) await a.elimina(p.prima, contesto); else throw new NonSupportato(`Eliminazione di ${a.etichetta || a.chiave} non disponibile nei dati reali.`); }
+          } catch (e) {
+            if (p.tipo === 'crea') falliti.push(String(p.dopo.id));
+            const testo = e instanceof NonSupportato ? e.message : `Non salvato (${a.etichetta || a.chiave}): ${e.message}`;
+            this.avviso(`${testo} Ripristinati i valori del database.`, true);
+          }
+        }
+        if (rimandati === passi.length) continue;
+        daRileggere.add(a);
+        for (const nome of a.rileggi || []) { const d = ADATTATORI.find(x => x.chiave === nome); if (d && this.reali.has(nome)) daRileggere.add(d); }
+      }
+      if (!daRileggere.size) return;
+      const riletti = await this.carica([...daRileggere], falliti, inviati);
+      // Scritture riuscite ma rilettura non riuscita: la copia del server diventa lo stato attuale, così la stessa
+      // modifica non parte una seconda volta; la rilettura si ripete fra poco.
+      const mancanti = [...daRileggere].filter(a => this.reali.has(a.chiave) && !riletti.has(a.chiave));
+      if (mancanti.length) {
+        for (const a of mancanti) this.server.set(a.chiave, copia(stato[a.chiave]));
+        clearTimeout(this.timerRilettura);
+        this.timerRilettura = setTimeout(() => this.carica(mancanti).catch(() => {}), 5000);
+      }
+      // Ordini, cassa e resi cambiano le scorte sul server: il catalogo si rilegge.
+      if ([...daRileggere].some(a => a.scorte)) window.IshtarCatalog?.leggi?.().catch(() => {});
+    })();
+    try { await this.inCorso; } finally {
+      this.inCorso = null;
+      if (this.ancora) { this.ancora = false; this.invia(); }
+    }
+  }
+
+  // Salvataggio immediato, per i pulsanti che devono dire l'esito (azioni-ordine.js): attende il giro già in corso, poi
+  // invia le differenze. Gli errori li segnala invia() con il suo avviso e il valore del database torna nello stato.
+  async salvaOra() {
+    clearTimeout(this.timer);
+    while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
+    await this.invia();
+    while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
+  }
+
+  // Passaggio fra dati reali e dimostrativi. Tornando alla demo si rimettono i dati del browser salvati prima.
+  async imposta(modalita) {
+    scrivi(MODALITA, modalita);
+    if (modalita === 'demo') {
+      let foto = {};
+      try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { foto = {}; }
+      const valori = {};
+      for (const k of this.reali) if (foto[k] !== undefined) valori[k] = foto[k];
+      this.reali.clear(); this.server.clear();
+      if (Object.keys(valori).length) this.applica(valori);
+      this.chip();
+      this.avviso('Il pannello mostra i dati dimostrativi del browser. Le modifiche non vengono salvate nel database.');
+    } else {
+      await this.carica(ADATTATORI);
+      this.avviso('Il pannello usa i dati reali del database Ishtar Lab.');
+    }
+  }
+
+  chip() {
+    let el = document.querySelector('.il-modalita');
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'chip glass il-modalita';
+      el.onclick = () => this.finestra();
+      document.body.append(el);
+    }
+    const reale = this.modalita === 'reale';
+    el.dataset.modo = reale ? (this.errore ? 'parziale' : 'reale') : 'demo';
+    el.textContent = reale ? (this.errore ? 'Dati reali · parziale' : 'Dati reali') : 'Dati demo';
+    el.title = reale ? (this.errore || 'Ordini, clienti e gli altri moduli collegati leggono e salvano nel database.') : 'I moduli mostrano dati dimostrativi del browser.';
+  }
+
+  finestra() {
+    document.querySelector('.il-modalita-dialog')?.remove();
+    const reale = this.modalita === 'reale';
+    const d = document.createElement('dialog');
+    d.className = 'il-dialog modal glass il-modalita-dialog';
+    d.setAttribute('aria-label', 'Origine dei dati');
+    const elenco = ADATTATORI.map(a => `<li>${h(a.etichetta || a.chiave)}: ${this.reali.has(a.chiave) ? 'database' : 'demo del browser'}</li>`).join('');
+    d.innerHTML = `<header><h2>Origine dei dati</h2><button type="button" class="il-close btn" aria-label="Chiudi">×</button></header>
+      <div class="il-dialog-body"><p>${reale ? 'Ora il pannello usa i <b>dati reali</b> del database: ciò che crei o modifichi viene salvato. Gli elenchi vuoti si riempiono con ordini, clienti e altri dati veri.' : 'Ora il pannello mostra i <b>dati dimostrativi</b> salvati nel browser: utili per provare, ma non vengono salvati nel database.'}</p>
+      ${this.errore ? `<p class="il-form-error" role="alert">${h(this.errore)}</p>` : ''}
+      <details><summary>Moduli</summary><ul>${elenco}</ul><p class="il-help">Il catalogo prodotti è sempre collegato al database.</p></details>
+      <footer><button type="button" class="btn" data-copia>Salva copia dei dati del browser</button><button type="button" class="btn btn--primary" data-passa>${reale ? 'Mostra i dati demo' : 'Usa i dati reali'}</button></footer></div>`;
+    document.body.append(d);
+    d.querySelector('.il-close').onclick = () => { d.close(); d.remove(); };
+    d.querySelector('[data-copia]').onclick = async e => { e.target.disabled = true; try { const nome = await this.copiaBrowser(); this.avviso(`Copia salvata in backup/browser/${nome}`); } catch (err) { this.avviso(`Copia non salvata: ${err.message}`, true); } finally { e.target.disabled = false; } };
+    // L'orologio del pannello (data di oggi o 30 ottobre della demo) si fissa all'avvio: dopo il cambio si ricarica.
+    d.querySelector('[data-passa]').onclick = async e => { e.target.disabled = true; await this.imposta(reale ? 'demo' : 'reale'); d.close(); d.remove(); setTimeout(() => location.reload(), 900); };
+    d.showModal();
+  }
+}
+
+if (!window.IshtarModuli) {
+  const moduli = new ModuliReali();
+  window.IshtarModuli = moduli;
+  installaGuardie(moduli);
+  installaAzioniOrdine(moduli);
+  window.addEventListener('ishtar:legacy-change', () => moduli.cambiato());
+  window.addEventListener('beforeunload', e => { if (moduli.inCorso) { e.preventDefault(); e.returnValue = ''; } });
+  const via = () => moduli.avvia().catch(e => moduli.avviso(`Dati reali non caricati: ${e.message}`, true));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();
+}

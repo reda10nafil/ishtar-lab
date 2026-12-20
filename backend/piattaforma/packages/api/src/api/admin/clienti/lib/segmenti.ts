@@ -66,3 +66,9 @@ export const SEGMENTI_DESCRITTI: { chiave: Segmento; nome: string }[] = [
   { chiave: "nuovi", nome: "New customers" },
   { chiave: "inattivi", nome: "Gone quiet" },
 ]
+
+
+/** Data da cui una persona è cliente: la creazione della scheda (la v1 non registra il primo ordine nelle statistiche). */
+export function clienteDal(creatoIl: string | Date, _dati?: unknown): string {
+  return new Date(creatoIl).toISOString()
+}
