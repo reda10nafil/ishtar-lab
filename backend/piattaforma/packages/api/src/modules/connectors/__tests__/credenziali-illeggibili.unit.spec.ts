@@ -17,10 +17,11 @@ const valoriCompleti = Object.fromEntries(servizio.campi.map((c) => [c.chiave, `
 const altro = CATALOGO.find((s) => s.accesso === "chiave" && s.id !== servizio.id)!
 
 /** Il servizio vero, con i soli accessi al database sostituiti. */
-function finto(conti: Array<{ id: string; provider: string; secret: string; status: string }>) {
+function finto(conti: Array<{ id: string; provider: string; secret: string; status: string }>, app: Array<{ id: string; provider: string; secret: string }> = []) {
   const scritti: Array<Record<string, unknown>> = []
   const io: any = Object.assign(Object.create(ConnectorsModuleService.prototype), {
     listConnectorAccounts: async (filtro: { provider?: string }) => conti.filter((c) => !filtro.provider || c.provider === filtro.provider),
+    listConnectorApps: async (filtro: { provider?: string }) => app.filter((a) => !filtro.provider || a.provider === filtro.provider),
     updateConnectorAccounts: async (dati: Record<string, unknown>) => { scritti.push(dati) },
     createConnectorAccounts: async (dati: Record<string, unknown>) => { scritti.push(dati) },
     verifica: async () => ({ ok: true }),
@@ -61,8 +62,9 @@ describe("credenziali salvate non più leggibili", () => {
 
   it("il rinnovo orario degli accessi prosegue oltre una credenziale illeggibile e la segnala", async () => {
     const rotto = { id: "conto-r", provider: servizioLogin.id, secret: cifra(JSON.stringify({ valori: {}, token: tokenScaduto }), ALTRA_CHIAVE), status: "collegato" }
-    const sano = { id: "conto-s", provider: altroLogin.id, secret: cifra(JSON.stringify({ valori: { client_id: "c", client_secret: "s" }, token: tokenScaduto }), CHIAVE), status: "collegato" }
-    const { io, scritti } = finto([rotto, sano])
+    const sano = { id: "conto-s", provider: altroLogin.id, secret: cifra(JSON.stringify({ valori: {}, token: tokenScaduto }), CHIAVE), status: "collegato" }
+    const appSana = { id: "app-s", provider: altroLogin.id, secret: cifra(JSON.stringify({ valori: { client_id: "c", client_secret: "s" } }), CHIAVE) }
+    const { io, scritti } = finto([rotto, sano], [appSana])
     await expect(io.rinnovaScadenze()).resolves.toBe(1)
     expect(scritti.find((s) => s.id === "conto-r")).toMatchObject({ status: "errore", last_error: expect.stringMatching(/can't be read/) })
     expect(scritti.find((s) => s.id === "conto-s")).toMatchObject({ last_error: null })

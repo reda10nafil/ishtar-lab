@@ -6,7 +6,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -32,6 +32,7 @@ CASELLA = [
 ]
 LIMITE_CATALOGO = 25 * 1024 * 1024
 LIMITE_CASELLA = 64 * 1024
+LIMITE_MODULI = 1024 * 1024
 NON_RICONOSCIUTO = "Indirizzo del ponte non riconosciuto"
 
 
@@ -60,6 +61,25 @@ def instrada(metodo, indirizzo):
             raise Rifiuto(400, "Parametro non ammesso dal ponte")
         query = urlencode({k: v[0] for k, v in parametri.items()})
         return destinazione.format(*trovato.groups()) + (f"?{query}" if query else ""), LIMITE_CASELLA
+    if parti.path.startswith("/api/connectors"):
+        destinazione = destinazione_connettori(parti.path, metodo, bool(parti.query))
+        if destinazione:
+            return destinazione, LIMITE_MODULI
+        raise Rifiuto(404, NON_RICONOSCIUTO)
+    if parti.path.startswith("/api/m/"):
+        try:
+            coppie = parse_qsl(parti.query, keep_blank_values=True, max_num_fields=12)
+        except ValueError:
+            raise Rifiuto(400, "Parametri non consentiti") from None
+        parametri = dict(coppie)
+        if len(parametri) != len(coppie):
+            raise Rifiuto(400, "Parametri ripetuti non consentiti")
+        try:
+            destinazione = destinazione_modulo(parti.path, metodo, parametri)
+        except ValueError:
+            raise Rifiuto(400, "Parametri non consentiti") from None
+        if destinazione:
+            return destinazione, LIMITE_MODULI
     raise Rifiuto(404, NON_RICONOSCIUTO)
 
 def env(path):
@@ -108,12 +128,111 @@ def inoltra(metodo, destinazione, corpo, tipo):
     with urlopen(request, timeout=180) as response:
         return response.status, response.read()
 
+# Moduli del pannello collegati alle API (/api/m/<percorso> -> /admin/<percorso>). L'elenco nasce dai file route.ts
+# esistenti nei soli gruppi qui sotto e dai metodi che esportano: nessun percorso inventato, nessun proxy generico.
+GRUPPI_MODULI = ("clienti", "sconti", "carte-regalo", "ingrosso", "team", "impostazioni", "avvisi", "registro",
+                 "assistenza", "magazzino", "ordini", "cassa", "analisi", "marketing", "negozio-online", "evasioni",
+                 "catalogo/collezioni", "permessi/me")
+PARAMETRI_MODULI = {"q", "limit", "offset", "stato", "canale", "tipo", "azienda", "segmento", "periodo", "da", "a",
+                    "fase", "ordine", "ordina", "citta", "gruppo", "tutte", "cliente", "giorni", "mese", "anno", "pagina", "filtro", "vista"}
+_ROTTE_MODULI = None
+
+
+def rotte_moduli():
+    global _ROTTE_MODULI
+    if _ROTTE_MODULI is None:
+        base = ROOT / "backend/piattaforma/packages/api/src/api/admin"
+        rotte = []
+        for gruppo in GRUPPI_MODULI:
+            for file in sorted((base / gruppo).rglob("route.ts")):
+                relativo = file.parent.relative_to(base).as_posix()
+                testo = file.read_text(encoding="utf-8")
+                metodi = {m for m in ("GET", "POST", "DELETE") if re.search(r"export\s+(async\s+)?(function|const)\s+" + m + r"\b", testo)}
+                if not metodi:
+                    continue
+                modello = "/".join(r"([A-Za-z0-9_-]{1,80})" if p.startswith("[") else re.escape(p) for p in relativo.split("/"))
+                rotte.append((metodi, re.compile(modello), relativo))
+        # I percorsi fissi prima di quelli con parametri: /ordini/bozze non deve finire in /ordini/[id].
+        rotte.sort(key=lambda r: r[2].count("["))
+        _ROTTE_MODULI = rotte
+    return _ROTTE_MODULI
+
+
+# Connettori: solo queste azioni, con questi metodi. «importa/<lotto>» applica un'anteprima già preparata.
+AZIONI_CONNETTORI = {None: ("POST", "DELETE"), "test": ("POST",), "login": ("POST",), "collega": ("POST",),
+                     "app": ("POST", "DELETE"), "importa": ("GET", "POST")}
+
+
+def destinazione_connettori(path, method, con_query):
+    """Percorso dell'API per una rotta connettori del pannello, oppure None. Niente query, id senza barre o punti."""
+    if con_query:
+        return None
+    if path == "/api/connectors":
+        return "/admin/connectors" if method == "GET" else None
+    match = re.fullmatch(r"/api/connectors/([A-Za-z0-9_-]{1,160})(?:/(test|login|collega|app|importa)(?:/([A-Za-z0-9_-]{1,80}))?)?", path)
+    if not match:
+        return None
+    connettore, azione, lotto = match.groups()
+    if lotto is not None:
+        return f"/admin/connectors/{connettore}/importa/{lotto}" if azione == "importa" and method == "POST" else None
+    if method not in AZIONI_CONNETTORI[azione]:
+        return None
+    return f"/admin/connectors/{connettore}" + (f"/{azione}" if azione else "")
+
+
+def destinazione_modulo(path, method, params):
+    if not path.startswith("/api/m/"):
+        return None
+    resto = path[len("/api/m/"):]
+    if ".." in resto or "//" in resto or "%" in resto:
+        return None
+    for metodi, modello, _ in rotte_moduli():
+        if modello.fullmatch(resto) and method in metodi:
+            if set(params) - PARAMETRI_MODULI or len(params) > 12 or any(len(v) > 200 for v in params.values()):
+                raise ValueError("parametri")
+            return "/admin/" + resto + ("?" + urlencode(params) if params else "")
+    return None
+
+
+def salva_stato_browser(handler):
+    """Salva il JSON inviato dal pannello con data e ora; tiene le ultime 30 copie."""
+    try:
+        length = int(handler.headers.get("Content-Length", "0"))
+    except ValueError:
+        length = -1
+    if not 0 < length <= 30 * 1024 * 1024 or not handler.headers.get("Content-Type", "").startswith("application/json"):
+        errore(handler, 400, "Copia del browser non valida")
+        return
+    try:
+        dati = json.loads(handler.rfile.read(length).decode("utf-8"))
+        if not isinstance(dati, dict):
+            raise ValueError
+    except ValueError:
+        errore(handler, 400, "Copia del browser non valida")
+        return
+    cartella = ROOT / "backup" / "browser"
+    cartella.mkdir(parents=True, exist_ok=True)
+    nome = time.strftime("stato-browser-%Y%m%d-%H%M%S.json")
+    (cartella / nome).write_text(json.dumps(dati, ensure_ascii=False), encoding="utf-8")
+    for vecchio in sorted(cartella.glob("stato-browser-*.json"))[:-30]:
+        vecchio.unlink()
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/json")
+    handler.end_headers()
+    handler.wfile.write(json.dumps({"salvato": nome}).encode())
+
+
 def handle(handler):
     if handler.headers.get("Host") != "127.0.0.1:4273" or handler.headers.get("Origin", ORIGIN) != ORIGIN or handler.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
         errore(handler, 403, "Accesso solo dal pannello locale")
         return
     if handler.headers.get("X-Ishtar-Local") != "1":
         errore(handler, 403, "Aprire il catalogo dal pannello Ishtar Lab")
+        return
+    route = urlsplit(handler.path)
+    # Copia su disco dei dati salvati nel browser (lumelle:data e affini): resta in redx/backup/browser, fuori da Git.
+    if route.path == "/api/backup/stato-browser" and handler.command == "POST" and not route.query:
+        salva_stato_browser(handler)
         return
     try:
         destinazione, limite = instrada(handler.command, handler.path)
@@ -128,7 +247,8 @@ def handle(handler):
         body = handler.rfile.read(length) if handler.command == "POST" else None
         content_type = handler.headers.get("Content-Type", "application/json")
         if handler.command == "POST" and destinazione != CATALOGO["/api/foto"] and not content_type.startswith("application/json"):
-            errore(handler, 415, "Il catalogo accetta solo dati JSON" if destinazione == CATALOGO["/api/catalogo"] else "La casella accetta solo dati JSON")
+            errore(handler, 415, "Il catalogo accetta solo dati JSON" if destinazione == CATALOGO["/api/catalogo"]
+                   else "La casella accetta solo dati JSON" if limite == LIMITE_CASELLA else "Il ponte accetta solo dati JSON")
             return
         try:
             stato, payload = inoltra(handler.command, destinazione, body, content_type)

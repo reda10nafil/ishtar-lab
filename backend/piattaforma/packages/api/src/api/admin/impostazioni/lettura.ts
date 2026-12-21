@@ -21,7 +21,8 @@ export type DatiNegozio = {
   obiettivo_giornaliero: number | null
 }
 export type RegoleSpedizione = { giorni_max_evasione: number | null }
-export type Impostazioni = { negozio: DatiNegozio; spedizioni: RegoleSpedizione }
+export type StatoApp = { installata: boolean; attiva: boolean }
+export type Impostazioni = { negozio: DatiNegozio; spedizioni: RegoleSpedizione; app: Record<string, StatoApp> }
 
 type ValutaStore = { currency_code: string; is_default: boolean }
 export type Store = { id: string; name: string; metadata: Record<string, unknown> | null; supported_currencies: ValutaStore[] }
@@ -37,6 +38,7 @@ const PREDEFINITE: Impostazioni = {
     obiettivo_giornaliero: null,
   },
   spedizioni: { giorni_max_evasione: null },
+  app: {},
 }
 
 export async function leggiStore(scope: MedusaContainer): Promise<Store> {
@@ -63,6 +65,7 @@ export function impostazioniDi(store: Store): Impostazioni {
       indirizzo: { ...PREDEFINITE.negozio.indirizzo, ...salvate.negozio?.indirizzo },
     },
     spedizioni: { ...PREDEFINITE.spedizioni, ...salvate.spedizioni },
+    app: { ...salvate.app },
   }
 }
 

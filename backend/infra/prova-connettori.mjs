@@ -36,27 +36,28 @@ check('Un\'azienda non vede i connettori', azienda.status === 401 || azienda.sta
 const scritturaAzienda = await call('/admin/connectors/demo', member, { method: 'POST', body: JSON.stringify({ valori: {} }) });
 check('Un\'azienda non modifica i connettori', scritturaAzienda.status === 401 || scritturaAzienda.status === 403, `HTTP ${scritturaAzienda.status}`);
 
-await call('/admin/connectors/demo', admin, { method: 'DELETE' });
+await call('/admin/connectors/demo/app', admin, { method: 'DELETE' });
 const elenco = await call('/admin/connectors', admin);
 check('Catalogo disponibile', elenco.status === 200 && elenco.body.connettori.length >= 18, `${elenco.body.connettori?.length} servizi`);
 
-const incompleto = await call('/admin/connectors/demo', admin, { method: 'POST', body: JSON.stringify({ valori: { client_id: 'app-di-prova' } }) });
+const incompleto = await call('/admin/connectors/demo/app', admin, { method: 'POST', body: JSON.stringify({ valori: { client_id: 'app-di-prova' } }) });
 check('Campi mancanti rifiutati', incompleto.status === 400, String(incompleto.body.message));
-const dominio = await call('/admin/connectors/shopify', admin, { method: 'POST', body: JSON.stringify({ valori: { shop: 'http://169.254.169.254/', client_id: 'a', client_secret: 'b' } }) });
+const dominio = await call('/admin/connectors/shopify', admin, { method: 'POST', body: JSON.stringify({ valori: { shop: 'http://169.254.169.254/' } }) });
 check('Dominio Shopify malevolo rifiutato', dominio.status === 400, String(dominio.body.message));
 const interno = await call('/admin/connectors/woocommerce', admin, { method: 'POST', body: JSON.stringify({ valori: { site: 'https://127.0.0.1', consumer_key: 'a', consumer_secret: 'b' } }) });
 check('Sito interno rifiutato', interno.status === 400, String(interno.body.message));
 const sconosciuto = await call('/admin/connectors/inesistente', admin, { method: 'POST', body: JSON.stringify({ valori: {} }) });
 check('Servizio inesistente rifiutato', sconosciuto.status === 404, `HTTP ${sconosciuto.status}`);
 
-const salva = await call('/admin/connectors/demo', admin, { method: 'POST', body: JSON.stringify({ valori: { client_id: 'app-di-prova', client_secret: SEGRETO, estraneo: 'x' } }) });
+// L'app sviluppatore si salva una volta su /app (21/11/2026): resta anche scollegando l'account.
+const salva = await call('/admin/connectors/demo/app', admin, { method: 'POST', body: JSON.stringify({ valori: { client_id: 'app-di-prova', client_secret: SEGRETO, estraneo: 'x' } }) });
 check('Dati applicazione salvati', salva.status === 200, `HTTP ${salva.status}`);
 const dopoSalva = await scheda(admin, 'demo');
-check('Lo stato attende il login', dopoSalva.stato === 'da_collegare', dopoSalva.stato);
+check("L'app è pronta per il login", dopoSalva.app?.configurata === true && dopoSalva.modo === 'login', `${dopoSalva.app?.configurata}, ${dopoSalva.modo}`);
 const risposta = JSON.stringify(await call('/admin/connectors', admin));
 check('Il segreto non esce mai dall\'API', !risposta.includes(SEGRETO));
-check('Il campo segreto risulta impostato', dopoSalva.campi.find((c) => c.chiave === 'client_secret').impostato === true);
-const riga = sql("select secret from connector_account where provider='demo'");
+check('Il campo segreto risulta impostato', dopoSalva.app.campi.find((c) => c.chiave === 'client_secret').impostato === true);
+const riga = sql("select secret from connector_app where provider='demo'");
 check('Il database non contiene il segreto in chiaro', riga.startsWith('v1.') && !riga.includes(SEGRETO) && !riga.includes('app-di-prova'));
 
 const avvio = await call('/admin/connectors/demo/login', admin, { method: 'POST' });
@@ -75,10 +76,10 @@ const falso = await fetch(`${API}/connectors/oauth/callback?code=x&state=falso`,
 check('Stato falsificato rifiutato', (falso.headers.get('location') ?? '').includes('errore=login'));
 const verifica = await call('/admin/connectors/demo/test', admin, { method: 'POST' });
 check('Prova del collegamento riuscita', verifica.body.esito?.ok === true && verifica.body.esito.account === 'account-di-prova');
-const https = await call('/admin/connectors/instagram', admin, { method: 'POST', body: JSON.stringify({ valori: { client_id: 'a', client_secret: 'b' } }) });
+const https = await call('/admin/connectors/instagram/app', admin, { method: 'POST', body: JSON.stringify({ valori: { client_id: 'a', client_secret: 'b' } }) });
 const loginIg = await call('/admin/connectors/instagram/login', admin, { method: 'POST' });
 check('Instagram chiede HTTPS con un messaggio chiaro', https.status === 200 && loginIg.status >= 400 && /HTTPS/.test(loginIg.body.message), String(loginIg.body.message));
-await call('/admin/connectors/instagram', admin, { method: 'DELETE' });
+await call('/admin/connectors/instagram/app', admin, { method: 'DELETE' });
 
 const chiaveFalsa = 'sk_test_chiave_finta_per_collaudo';
 const stripe = await call('/admin/connectors/stripe', admin, { method: 'POST', body: JSON.stringify({ valori: { secret_key: chiaveFalsa } }) });
@@ -90,6 +91,9 @@ await call('/admin/connectors/stripe', admin, { method: 'DELETE' });
 const scollega = await call('/admin/connectors/demo', admin, { method: 'DELETE' });
 check('Scollegamento riuscito', scollega.status === 200 && (await scheda(admin, 'demo')).stato === 'non_collegato');
 check('Credenziali rimosse dal database', sql("select count(*) from connector_account where provider='demo'") === '0');
+check("L'app sviluppatore resta dopo lo scollegamento", (await scheda(admin, 'demo')).app?.configurata === true);
+await call('/admin/connectors/demo/app', admin, { method: 'DELETE' });
+check('App rimossa su richiesta', sql("select count(*) from connector_app where provider='demo' and deleted_at is null") === '0');
 
 const ok = results.every(Boolean);
 console.log(ok ? `ESITO: connettori operativi (${results.length} controlli)` : 'ESITO: PROBLEMI');

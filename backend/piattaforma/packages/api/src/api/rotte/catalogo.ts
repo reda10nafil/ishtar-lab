@@ -18,6 +18,9 @@ aggiungiRegole([
   ["POST", new RegExp(`^/admin/collections/${ID}$`), "Collection changed"],
   ["POST", new RegExp(`^/admin/collections/${ID}/products$`), "Collection products changed"],
   ["DELETE", new RegExp(`^/admin/collections/${ID}$`), "Collection deleted"],
+  ["POST", /^\/admin\/catalogo\/collezioni$/, "Collection created"],
+  ["POST", new RegExp(`^/admin/catalogo/collezioni/${ID}$`), "Collection changed"],
+  ["DELETE", new RegExp(`^/admin/catalogo/collezioni/${ID}$`), "Collection deleted"],
   ["POST", /^\/vendor\/catalogo\/prodotti$/, "Product created"],
   ["POST", new RegExp(`^/vendor/catalogo/prodotti/${ID}$`), "Product change proposed"],
 ])
@@ -88,6 +91,10 @@ export const rotteCatalogo: RottaProtetta[] = [
   regola("/admin/catalogo/blocco", "POST", "products", "edit"),
   regola("/admin/catalogo/proposte", "GET", "products.review", "edit"),
   regola("/admin/catalogo/proposte", "POST", "products.review", "edit"),
+  regola("/admin/catalogo/collezioni", "GET", "product_collections", "view"),
+  regola("/admin/catalogo/collezioni", "POST", "product_collections", "edit"),
+  regola("/admin/catalogo/collezioni/:id", "POST", "product_collections", "edit"),
+  regola("/admin/catalogo/collezioni/:id", "DELETE", "product_collections", "manage"),
 
   regola("/vendor/catalogo/prodotti", "GET", "products", "view"),
   regola("/vendor/catalogo/prodotti", "POST", "products", "edit"),

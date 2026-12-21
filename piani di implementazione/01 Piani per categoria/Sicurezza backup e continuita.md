@@ -36,7 +36,7 @@ Prima stabilità dei dati, fonti autorevoli e confine DEMO/reale; poi collegamen
 
 Ogni intervento si chiude con dati di test, verifica della persistenza, gestione di errore e riavvio, aggiornamento di PROJECT.md/CHANGELOG.md e della riga del [[Backlog completo]]. I criteri descrivono la proposta, non controlli già eseguiti.
 
-Collegamenti: [[Stato delle funzioni]] · [[Roadmap per fasi]] · [[Decisioni e criteri di consegna]].
+Collegamenti: [[Stato delle funzioni]] · [[Roadmap per fasi]] · [[Decisioni e criteri di consegna]] · [[Sicurezza Cloudflare]].
 
 ## Stato audit verificato il 12 novembre 2026
 

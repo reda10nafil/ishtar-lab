@@ -70,6 +70,12 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Location", target)
             self.end_headers()
             return
+        if path == "/connettori":
+            query = urlsplit(self.path).query
+            self.send_response(302)
+            self.send_header("Location", "/ishtar-lab/#/apps" + ("?" + query if query else ""))
+            self.end_headers()
+            return
         super().do_GET()
 
     def do_POST(self):

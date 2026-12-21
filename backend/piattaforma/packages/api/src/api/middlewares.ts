@@ -27,6 +27,9 @@ export default defineMiddlewares({
 
     { matcher: "/admin/connectors", method: ["GET"], middlewares: [permesso("connettori", "view")] },
     { matcher: "/admin/connectors/*", middlewares: [permesso("connettori", "manage")] },
+    // L'import crea prodotti e clienti: servono anche quei permessi, oltre a quello sui connettori.
+    { matcher: "/admin/connectors/:id/importa", method: ["POST"], middlewares: [permesso("products", "manage"), permesso("customers", "edit")] },
+    { matcher: "/admin/connectors/:id/importa/*", method: ["POST"], middlewares: [permesso("products", "manage"), permesso("customers", "edit")] },
 
     { matcher: "/admin/team", method: ["GET"], middlewares: [permesso("users", "view")] },
     { matcher: "/admin/team", method: ["POST"], middlewares: [permesso("users", "edit")] },

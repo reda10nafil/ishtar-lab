@@ -93,6 +93,40 @@ describe("movimenti di scorte del pannello", () => {
     const annullato = annullaMovimenti(fatto, fatto.nuovi)
     expect(annullato).toEqual({ giacenza: 10, in_arrivo: 2, storico: [], applicati: [] })
   })
+  it("movimento già applicato da Medusa (vendita in cassa): solo nello storico, la giacenza non cambia", () => {
+    const esito = applicaMovimenti({ ...vuoto, giacenza: 8 }, { movimenti: [{ id: "ven-1", differenza: -2, in_arrivo: 0, motivo: "vendita", nota: "Sale #12 on the till", gia_applicato: true }] }, chi, quando)
+    expect(esito.giacenza).toBe(8)
+    expect(esito.storico[0]).toEqual({ id: "ven-1", quando, chi, tipo: "correzione", prima: 10, dopo: 8, differenza: -2, motivo: "vendita", nota: "Sale #12 on the till" })
+    expect(esito.nuovi).toEqual([{ id: "ven-1", differenza: 0, in_arrivo: 0 }])
+    expect(esito.cambiato).toBe(true)
+  })
+  it("movimento già applicato inviato di nuovo: una sola voce nello storico", () => {
+    const m = { id: "ven-1", differenza: -2, in_arrivo: 0, motivo: "vendita", gia_applicato: true }
+    const due = applicaMovimenti(applicaMovimenti(vuoto, { movimenti: [m] }, chi, quando), { movimenti: [m] }, chi, quando)
+    expect(due.storico).toHaveLength(1)
+    expect(due.cambiato).toBe(false)
+  })
+  it("movimento già applicato con giacenza negativa (Medusa la permette): registrato, non rifiutato", () => {
+    const esito = applicaMovimenti({ ...vuoto, giacenza: -1 }, { movimenti: [{ id: "ven-2", differenza: -3, in_arrivo: 0, motivo: "vendita", gia_applicato: true }] }, chi, quando)
+    expect(esito.giacenza).toBe(-1)
+    expect(esito.storico[0]).toMatchObject({ prima: 2, dopo: -1 })
+  })
+  it("annullamento di un movimento già applicato: toglie la voce dallo storico, la giacenza resta", () => {
+    const fatto = applicaMovimenti({ ...vuoto, giacenza: 8 }, { movimenti: [{ id: "ven-3", differenza: -2, in_arrivo: 0, motivo: "vendita", gia_applicato: true }] }, chi, quando)
+    expect(annullaMovimenti(fatto, fatto.nuovi)).toEqual({ giacenza: 8, in_arrivo: 0, storico: [], applicati: [] })
+  })
+  it("evasione mista (una riga riservata, una no): parte già applicata solo nello storico, resto scalato davvero", () => {
+    // Medusa ha già scalato 1 (da 10 a 9); restano da scalare 2.
+    const esito = applicaMovimenti({ ...vuoto, giacenza: 9 }, {
+      movimenti: [
+        { id: "ev-1", differenza: -1, in_arrivo: 0, motivo: "altro", nota: "Order #7 packed", gia_applicato: true },
+        { id: "ev-2", differenza: -2, in_arrivo: 0, motivo: "altro", nota: "Order #7 packed", gia_applicato: false },
+      ],
+    }, chi, quando)
+    expect(esito.giacenza).toBe(7)
+    expect(esito.storico.map((v) => [v.id, v.prima, v.dopo, v.differenza])).toEqual([["ev-2", 9, 7, -2], ["ev-1", 10, 9, -1]])
+    expect(esito.nuovi).toEqual([{ id: "ev-1", differenza: 0, in_arrivo: 0 }, { id: "ev-2", differenza: -2, in_arrivo: 0 }])
+  })
   it("storico e movimenti ricordati hanno un limite (i più recenti restano)", () => {
     const molti = Array.from({ length: MOVIMENTI_RICORDATI + 5 }, (_, i) => ({ id: `m-${i}`, differenza: 1, in_arrivo: 0, motivo: "rettifica" as const }))
     const esito = applicaMovimenti(vuoto, { movimenti: molti }, chi, quando)
