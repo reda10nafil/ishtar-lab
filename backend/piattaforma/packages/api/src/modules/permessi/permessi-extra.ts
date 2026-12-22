@@ -5,6 +5,8 @@ defineMercurPermissions([
   { key: "outfit", group: "outfit", surface: ["admin", "vendor"], rights: ["view", "edit", "manage"], label: "Outfits" },
   { key: "sconti", group: "sconti", surface: ["admin", "vendor"], rights: ["view", "edit", "manage"], label: "Discounts" },
   { key: "margini", group: "finanza", surface: ["admin"], rights: ["view"], label: "Margins" },
+  { key: "spese", group: "finanza", surface: ["admin"], rights: ["view", "edit"], label: "Expenses" },
+  { key: "fatture", group: "finanza", surface: ["admin"], rights: ["view", "edit"], label: "Invoices" },
   { key: "evasioni", group: "logistica", surface: ["admin", "vendor"], rights: ["view", "edit", "manage"], label: "Fulfilment requests" },
   { key: "magazzino", group: "logistica", surface: ["admin", "vendor"], rights: ["view", "edit", "manage"], label: "Inventory" },
   { key: "analisi", group: "analisi", surface: ["admin"], rights: ["view"], label: "Analytics" },

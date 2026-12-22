@@ -5,6 +5,8 @@
 // sanno mostrare. Le azioni delle pagine cambiano lo stato come prima: qui si confronta lo stato con l'ultima copia
 // letta dal server e si ricavano creazioni, modifiche ed eliminazioni da inviare alle API. Il server resta la fonte:
 // dopo ogni invio si rilegge, e una modifica rifiutata torna al valore salvato.
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs.
+import { t } from '../lingua/lingua.mjs';
 
 export const MODALITA = 'ishtar:modalita-dati';
 export const FOTO_DEMO = 'ishtar:snapshot-demo';
@@ -85,5 +87,5 @@ export function cambiateIntanto(chiavi, inviati, stato) {
 export function unoAllaVolta(ctx, chiave, cosa) {
   const rimasti = new Set((ctx.stato?.[chiave] || []).map(x => String(x.id)));
   const tolti = (ctx.server?.get?.(chiave) || []).filter(x => !rimasti.has(String(x.id)));
-  if (tolti.length > 1) throw new NonSupportato(`Più ${cosa} spariti insieme dal pannello: nessuno è stato eliminato o annullato.`);
+  if (tolti.length > 1) throw new NonSupportato(t('Più {cosa} spariti insieme dal pannello: nessuno è stato eliminato o annullato.', { cosa }));
 }

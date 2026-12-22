@@ -596,6 +596,11 @@ export type Routes = {
                 };
             };
         };
+        fatture: typeof import("../src/api/admin/fatture/route") & {
+            $id: typeof import("../src/api/admin/fatture/[id]/route") & {
+                stato: typeof import("../src/api/admin/fatture/[id]/stato/route");
+            };
+        };
         impostazioni: typeof import("../src/api/admin/impostazioni/route") & {
             app: typeof import("../src/api/admin/impostazioni/app/route") & {
                 $id: typeof import("../src/api/admin/impostazioni/app/[id]/route");
@@ -689,6 +694,12 @@ export type Routes = {
         permessi: {
             me: typeof import("../src/api/admin/permessi/me/route");
         };
+        recensioni: typeof import("../src/api/admin/recensioni/route") & {
+            $id: {
+                risposta: typeof import("../src/api/admin/recensioni/[id]/risposta/route");
+                stato: typeof import("../src/api/admin/recensioni/[id]/stato/route");
+            };
+        };
         registro: typeof import("../src/api/admin/registro/route");
         risposteRapide: typeof import("../src/api/admin/risposte-rapide/route") & {
             $id: typeof import("../src/api/admin/risposte-rapide/[id]/route");
@@ -706,6 +717,9 @@ export type Routes = {
                     rifiuta: typeof import("../src/api/admin/sconti/proposte/[id]/rifiuta/route");
                 };
             };
+        };
+        spese: typeof import("../src/api/admin/spese/route") & {
+            $id: typeof import("../src/api/admin/spese/[id]/route");
         };
         team: typeof import("../src/api/admin/team/route") & {
             $id: typeof import("../src/api/admin/team/[id]/route");

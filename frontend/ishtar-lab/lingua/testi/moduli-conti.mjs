@@ -1,0 +1,328 @@
+// Testi dell'area «moduli-conti» (lingue, fase 2). Formato in lingua/LEGGIMI.md:
+// EN: frase italiana (chiave di t()) → inglese. IT: frase inglese (chiave di tr()) → italiano.
+// REGOLE: [espressione ancorata senza flag g, sostituzione] per frasi inglesi con numeri o nomi dentro.
+// File: moduli/finanza.js, finanza.mjs, spese.mjs (Finances: Profit & loss, Payouts, Expenses), fatture.js, fatture.mjs
+// (Invoices). Lessico: Incassato = Collected, Da incassare = Outstanding, Saldo = Balance, Entrate/uscite = money in/out,
+// Rivenditore = Stockist, Bozza = Draft, Annullata = Cancelled.
+export const EN = {
+  // ── Comuni (pulsanti, colonne, finestre) ──
+  'Annulla': 'Cancel',
+  'Modifica': 'Edit',
+  'Elimina': 'Delete',
+  'Chiudi': 'Close',
+  'Chiudi finestra': 'Close window',
+  'Apri': 'Open',
+  'Stampa': 'Print',
+  'Mostra tutte': 'Show all',
+  'Tutte': 'All',
+  'Azioni': 'Actions',
+  'Importo': 'Amount',
+  'Data': 'Date',
+  'Categoria': 'Category',
+  'Numero': 'Number',
+  'Stato': 'Status',
+  'Descrizione': 'Description',
+  'Prezzo': 'Price',
+  'Totale': 'Total',
+  'Sì': 'Yes',
+  'totale {importo}': 'total {importo}',
+  '{n} giorno': '{n} day',
+  '{n} giorni': '{n} days',
+  '{n} ordine': '{n} order',
+  '{n} ordini': '{n} orders',
+  'La nota può avere al massimo 500 caratteri.': 'The note can be at most 500 characters.',
+
+  // ── Pagine e voci del menu nominate nei testi (glossario) ──
+  'Conto economico': 'Profit & loss',
+  'Accrediti': 'Payouts',
+  'Spese': 'Expenses',
+  'Finanze': 'Finances',
+  'App': 'Apps',
+  'Impostazioni': 'Settings',
+  'Canali di vendita': 'Sales channels',
+  'Ingrosso': 'Wholesale',
+
+  // ── Nomi degli elenchi del database (adattatori e avvisi) ──
+  'ordini': 'orders',
+  'resi': 'returns',
+  'spese': 'expenses',
+  'fatture': 'invoices',
+
+  // ── Finances: stato dei dati e accrediti ──
+  'Conti non ancora disponibili': 'Figures not available yet',
+  'Mancano dal database: {elenco}. I conti compaiono appena la lettura riesce; se resta così, controlla che il server sia acceso e che il tuo ruolo possa vedere le spese.':
+    'Missing from the database: {elenco}. The figures appear as soon as they can be read; if this stays, check that the server is running and that your role can see expenses.',
+  'Nessun sistema di pagamento collegato': 'No payment provider connected',
+  'Gli accrediti sono i bonifici che un sistema di pagamento con carta manda alla tua banca, al netto delle sue commissioni. Collegane uno in {pagina} (Stripe, per esempio) e ogni accredito comparirà qui con le sue vendite e commissioni. Fino ad allora, le commissioni delle carte contano solo quando le registri come spese.':
+    'Payouts are the transfers a card payment provider sends to your bank, minus its fees. Connect one in {pagina} (Stripe, for example) and each payout will show here with its sales and fees. Until then, card fees count only when you record them as expenses.',
+  'Apri {pagina}': 'Open {pagina}',
+  'Le spese non sono ancora state lette dal database: nulla è stato salvato. Riprova fra poco.':
+    'Expenses haven’t been read from the database yet: nothing was saved. Try again shortly.',
+
+  // ── Finances: indicatori ──
+  'Incassato': 'Collected',
+  'Saldo': 'Balance',
+  'Da incassare': 'Outstanding',
+  'come nel periodo prima': 'same as the period before',
+  '{importo} nel periodo prima': '{importo} in the period before',
+  '{n} ordine pagato': '{n} paid order',
+  '{n} ordini pagati': '{n} paid orders',
+  'rimborsi {importo}': 'refunds {importo}',
+  '{n} spesa': '{n} expense',
+  '{n} spese': '{n} expenses',
+  '{n} senza ricevuta': '{n} without a receipt',
+  '{percento}% degli incassi': '{percento}% of takings',
+  '{n} ordine non pagato': '{n} unpaid order',
+  '{n} ordini non pagati': '{n} unpaid orders',
+  'fuori dal saldo': 'not in the balance',
+  'nessun ordine in attesa di pagamento': 'no orders awaiting payment',
+
+  // ── Finances: conto economico del periodo ──
+  'Questo mese': 'This month',
+  'Ultimi 3 mesi': 'Last 3 months',
+  'Ultimi 12 mesi': 'Last 12 months',
+  'importi IVA inclusa': 'amounts include VAT',
+  'Periodo': 'Period',
+  'Conto economico di {periodo}': 'Profit & loss for {periodo}',
+  'Voce': 'Item',
+  'Vendite del periodo': 'Sales in the period',
+  'Non ancora pagate': 'Not paid yet',
+  'Rimborsi': 'Refunds',
+  '{n} rimborso fatto nel periodo': '{n} refund made in the period',
+  '{n} rimborsi fatti nel periodo': '{n} refunds made in the period',
+  'Incassi trattenuti': 'Net takings',
+  'Saldo (entrate − uscite)': 'Balance (money in − money out)',
+  'È un saldo di cassa, non un utile: niente ammortamenti né imposte.': 'This is a cash balance, not a profit: no depreciation or taxes.',
+  'IVA scritta sulle spese: {importo}.': 'VAT recorded on expenses: {importo}.',
+  'Il costo d’acquisto dei prodotti non viene sottratto da solo: la merce comprata va registrata fra le spese.':
+    'The purchase cost of products isn’t taken off automatically: record the stock you buy as an expense.',
+  'Incassi e rimborsi vengono dai pagamenti registrati nel database, nel giorno in cui sono avvenuti; le commissioni dei pagamenti non sono collegate: entrano solo se le registri come spese.':
+    'Takings and refunds come from the payments recorded in the database, on the day they happened; payment fees aren’t connected: they count only if you record them as expenses.',
+  'Nella demo gli incassi sono gli ordini pagati, nel giorno dell’ordine; le commissioni dei pagamenti non sono collegate: entrano solo se le registri come spese.':
+    'In the demo, takings are the paid orders, on the order date; payment fees aren’t connected: they count only if you record them as expenses.',
+
+  // ── Finances: entrate e uscite per mese ──
+  'Entrate e uscite per mese': 'Money in and out by month',
+  'Incassi trattenuti e spese degli ultimi dodici mesi': 'Net takings and expenses over the last twelve months',
+  'Entrate trattenute': 'Net takings',
+  '{mese}: entrate {entrate}, uscite {uscite}, saldo {saldo}': '{mese}: money in {entrate}, money out {uscite}, balance {saldo}',
+  '{mese}: entrate {entrate} · uscite {uscite} · saldo {saldo}': '{mese}: money in {entrate} · money out {uscite} · balance {saldo}',
+
+  // ── Expenses: registro e filtri ──
+  'Registro spese': 'Expense log',
+  'Tutte le date, dalla più recente. La ricevuta è un promemoria: nessun file viene caricato.': 'All dates, newest first. The receipt is a reminder: no file is uploaded.',
+  'Tutte le categorie': 'All categories',
+  'Ricevuta': 'Receipt',
+  'Senza ricevuta': 'No receipt',
+  'Fornitore': 'Supplier',
+  'Cerca per fornitore': 'Search by supplier',
+  'Nessuna spesa registrata': 'No expenses recorded',
+  'Affitto, merce, spedizioni, stipendi: registrale qui e il conto economico le sottrae dagli incassi.':
+    'Rent, stock, shipping, wages: record them here and the profit & loss takes them off your takings.',
+  'Registra spesa': 'Record expense',
+  'Nessuna spesa con questi filtri': 'No expenses match these filters',
+  'Prova un’altra categoria o togli la ricerca.': 'Try another category or clear the search.',
+  'Manca': 'Missing',
+  'IVA {importo}': 'VAT {importo}',
+
+  // ── Expenses: finestra e conferme ──
+  'Modifica spesa': 'Edit expense',
+  'Importo (€, IVA inclusa)': 'Amount (€, VAT included)',
+  'di cui IVA (€, facoltativa)': 'of which VAT (€, optional)',
+  'Nota (facoltativa)': 'Note (optional)',
+  'Ho la ricevuta o la fattura': 'I have the receipt or invoice',
+  'Registra': 'Record',
+  'Salva modifiche': 'Save changes',
+  'Spesa registrata.': 'Expense recorded.',
+  'Spesa aggiornata.': 'Expense updated.',
+  'Eliminare la spesa?': 'Delete this expense?',
+  'Sparisce dal registro e dal conto economico. Dal pannello non si può annullare.': 'It disappears from the log and from the profit & loss. This can’t be undone from the panel.',
+  'Spesa eliminata.': 'Expense deleted.',
+
+  // ── Categorie di spesa (gli id restano quelli del server) ──
+  'Merce da rivendere': 'Stock for resale',
+  'Affitto': 'Rent',
+  'Personale': 'Staff',
+  'Spedizioni': 'Shipping',
+  'Imballaggi': 'Packaging',
+  'Pubblicità': 'Advertising',
+  'Software': 'Software',
+  'Banca e pagamenti': 'Bank and payment fees',
+  'Utenze': 'Utilities',
+  'Consulenze': 'Professional services',
+  'Altro': 'Other',
+
+  // ── Expenses: controlli ──
+  'Scrivi la data della spesa.': 'Enter the date of the expense.',
+  'Scrivi il fornitore.': 'Enter the supplier.',
+  'Il nome del fornitore è troppo lungo.': 'The supplier name is too long.',
+  'Scegli una categoria della spesa.': 'Choose a category for the expense.',
+  "L'importo deve essere più di zero, con al massimo due decimali.": 'The amount must be more than zero, with at most two decimals.',
+  "L'IVA non può superare l'importo.": 'The VAT can’t be more than the amount.',
+  'Questa modifica della spesa non si può salvare.': 'This change to the expense can’t be saved.',
+
+  // ── Invoices: filtri e stati ──
+  'Bozze': 'Drafts',
+  'Inviate': 'Sent',
+  'Scadute': 'Overdue',
+  'Pagate': 'Paid',
+  'Annullate': 'Cancelled',
+  'Bozza': 'Draft',
+  'Inviata': 'Sent',
+  'Scaduta': 'Overdue',
+  'Pagata': 'Paid',
+  'Annullata': 'Cancelled',
+  'N. {numero}': 'No. {numero}',
+
+  // ── Invoices: indicatori ──
+  'Fatture non ancora disponibili': 'Invoices not available yet',
+  'Le fatture non sono ancora state lette dal database. Compaiono appena la lettura riesce; se resta così, controlla che il server sia acceso e che il tuo ruolo possa vedere le fatture.':
+    'Invoices haven’t been read from the database yet. They appear as soon as they can be read; if this stays, check that the server is running and that your role can see invoices.',
+  '{n} fattura aperta': '{n} open invoice',
+  '{n} fatture aperte': '{n} open invoices',
+  'nessuna fattura aperta': 'no open invoices',
+  '{n} fattura in ritardo': '{n} late invoice',
+  '{n} fatture in ritardo': '{n} late invoices',
+  'nessun ritardo': 'nothing late',
+  'Incassato in 30 giorni': 'Collected in 30 days',
+  '{n} fattura pagata': '{n} paid invoice',
+  '{n} fatture pagate': '{n} paid invoices',
+  'Giorni medi di incasso': 'Average days to get paid',
+  'dall’emissione al pagamento': 'from issue to payment',
+  '{n} bozza': '{n} draft',
+  '{n} bozze': '{n} drafts',
+
+  // ── Invoices: registro ──
+  '{n} giorno di ritardo': '{n} day late',
+  '{n} giorni di ritardo': '{n} days late',
+  'scade oggi': 'due today',
+  'fra {n} giorno': 'in {n} day',
+  'fra {n} giorni': 'in {n} days',
+  'Segna inviata': 'Mark sent',
+  'Segna pagata': 'Mark paid',
+  '{n} fattura': '{n} invoice',
+  '{n} fatture': '{n} invoices',
+  '{n} annullata esclusa': '{n} cancelled, not counted',
+  '{n} annullate escluse': '{n} cancelled, not counted',
+  'Stato della fattura': 'Invoice status',
+  'Rivenditore o numero': 'Stockist or number',
+  'Cerca per rivenditore o numero': 'Search by stockist or number',
+  'Nessuna fattura': 'No invoices',
+  'Fattura ai rivenditori la merce consegnata all’ingrosso: qui segui cosa devono e cosa è in ritardo.':
+    'Invoice stockists for the wholesale goods you deliver: here you can follow what they owe and what is late.',
+  'Nuova fattura': 'New invoice',
+  'Nessuna fattura con questi filtri': 'No invoices match these filters',
+  'Prova un altro stato o togli la ricerca.': 'Try another status or clear the search.',
+  'rivenditore': 'stockist',
+  'Rivenditore': 'Stockist',
+  'Emessa': 'Issued',
+  'Scadenza': 'Due',
+  'Fatture ai rivenditori': 'Invoices to stockists',
+  'Registro dei crediti dell’ingrosso: non è un documento fiscale.': 'A record of what wholesale stockists owe you: not a tax document.',
+
+  // ── Invoices: conti dei rivenditori ──
+  '{importo} scaduti': '{importo} overdue',
+  'Nessun credito aperto': 'Nothing owed',
+  'Quando una fattura è inviata e non pagata, il rivenditore compare qui con quanto deve.': 'When an invoice is sent and not paid, the stockist shows up here with what they owe.',
+  'Conti dei rivenditori': 'Stockist balances',
+  'Fatture inviate e non ancora pagate': 'Invoices sent and not paid yet',
+  'Le fatture non entrano nel conto economico di {pagina}: lì contano i pagamenti registrati negli ordini.':
+    'Invoices don’t count in the {pagina} profit & loss: only payments recorded on orders count there.',
+
+  // ── Invoices: documento stampabile ──
+  'P. IVA {numero}': 'VAT no. {numero}',
+  'Alla c.a. di {nome}': 'Attn: {nome}',
+  'Pagata il {giorno}': 'Paid on {giorno}',
+  'Annullata il {giorno}': 'Cancelled on {giorno}',
+  'Scaduta da {n} giorno': 'Overdue by {n} day',
+  'Scaduta da {n} giorni': 'Overdue by {n} days',
+  'Dati del negozio da completare in {pagina}': 'Shop details to complete in {pagina}',
+  'Fattura {numero}': 'Invoice {numero}',
+  'Bozza di fattura': 'Draft invoice',
+  'Pagamento': 'Payment',
+  'a {n} giorno': 'within {n} day',
+  'a {n} giorni': 'within {n} days',
+  'immediato': 'immediate',
+  'Fatturato a': 'Billed to',
+  'Q.tà': 'Qty',
+  'Totale da pagare': 'Total due',
+  'Documento non valido ai fini fiscali: registro interno dei crediti verso i rivenditori.': 'Not a valid tax document: internal record of what stockists owe.',
+
+  // ── Invoices: avvisi, conferme e passaggi di stato ──
+  'Le fatture': 'Invoices',
+  'I rivenditori': 'Stockists',
+  ' e ': ' and ',
+  '{elenco} non sono ancora stati letti dal database: nulla è stato salvato. Riprova fra poco.': '{elenco} haven’t been read from the database yet: nothing was saved. Try again shortly.',
+  'Segnare la fattura come inviata?': 'Mark the invoice as sent?',
+  'Riceve il numero progressivo e la scadenza a {n} giorno; poi non si potrà più modificare né eliminare, solo annullare. Nessuna email viene spedita.':
+    'It gets the next number and a due date in {n} day; after that it can’t be edited or deleted, only cancelled. No email is sent.',
+  'Riceve il numero progressivo e la scadenza a {n} giorni; poi non si potrà più modificare né eliminare, solo annullare. Nessuna email viene spedita.':
+    'It gets the next number and a due date in {n} days; after that it can’t be edited or deleted, only cancelled. No email is sent.',
+  'Fattura segnata inviata.': 'Invoice marked as sent.',
+  'Segnare la fattura come pagata?': 'Mark the invoice as paid?',
+  'Giorno del pagamento': 'Payment date',
+  'Scegli il giorno del pagamento.': 'Choose the payment date.',
+  'Il pagamento non può essere prima dell’emissione.': 'The payment can’t be before the issue date.',
+  "Il pagamento non può essere prima dell'emissione.": 'The payment can’t be before the issue date.',
+  'Il pagamento non può essere nel futuro.': 'The payment can’t be in the future.',
+  'Fattura segnata pagata.': 'Invoice marked as paid.',
+  'Elimina bozza': 'Delete draft',
+  'Annulla fattura': 'Cancel invoice',
+  'Segna non pagata': 'Mark unpaid',
+  'Fattura segnata di nuovo da incassare.': 'Invoice marked as outstanding again.',
+  'Annullare la fattura?': 'Cancel this invoice?',
+  'Resta nel registro con il suo numero, ma non conta più fra i crediti. Non si può annullare l’annullamento.':
+    'It stays in the log with its number, but no longer counts as owed. Cancelling can’t be undone.',
+  'Fattura annullata.': 'Invoice cancelled.',
+  'Eliminare la bozza?': 'Delete this draft?',
+  'Le bozze non hanno numero: sparisce dal registro.': 'Drafts have no number: it disappears from the log.',
+  'Bozza eliminata.': 'Draft deleted.',
+
+  // ── Invoices: finestra nuova fattura / modifica bozza ──
+  'Prezzo (€)': 'Price (€)',
+  'Importo della riga': 'Line amount',
+  'Togli la riga': 'Remove line',
+  'Modifica bozza': 'Edit draft',
+  'Fatturare a': 'Bill to',
+  'Pagamento a (giorni)': 'Payment terms (days)',
+  'Righe': 'Lines',
+  'Aggiungi riga': 'Add line',
+  'Nota sul documento (facoltativa)': 'Note on the document (optional)',
+  'Non è una fattura fiscale e non viene spedita: «{bottone}» le dà solo il numero e la scadenza.':
+    'It isn’t a tax invoice and isn’t sent: “{bottone}” only gives it a number and a due date.',
+  'Salva e segna inviata': 'Save and mark sent',
+  'Salva bozza': 'Save draft',
+  'Non c’è ancora nessun rivenditore da fatturare. Aggiungilo in {pagina}, poi torna qui.': 'There’s no stockist to invoice yet. Add one in {pagina}, then come back here.',
+  'Fattura salvata e segnata inviata.': 'Invoice saved and marked as sent.',
+  'Bozza salvata.': 'Draft saved.',
+  'Bozza aggiornata.': 'Draft updated.',
+
+  // ── Invoices: controlli e regole (fatture.mjs) ──
+  'Scegli il rivenditore da fatturare.': 'Choose the stockist to invoice.',
+  'Aggiungi almeno una riga.': 'Add at least one line.',
+  'Una fattura può avere al massimo {n} righe.': 'An invoice can have at most {n} lines.',
+  'Scrivi la descrizione di ogni riga.': 'Enter a description for every line.',
+  'La descrizione di una riga è troppo lunga.': 'A line description is too long.',
+  'La quantità deve essere un numero intero da 1 in su.': 'The quantity must be a whole number from 1 up.',
+  'Il prezzo non può essere negativo e ha al massimo due decimali.': 'The price can’t be negative and has at most two decimals.',
+  'Il totale della fattura deve essere più di zero.': 'The invoice total must be more than zero.',
+  'I giorni di pagamento sono un numero intero da 0 a 365.': 'Payment terms are a whole number of days from 0 to 365.',
+  'La fattura è già in questo stato.': 'The invoice already has this status.',
+  'Una fattura annullata non si può cambiare.': 'A cancelled invoice can’t be changed.',
+  'Una fattura inviata non torna bozza.': 'A sent invoice can’t go back to draft.',
+  'Una bozza non si annulla: eliminala.': 'A draft isn’t cancelled: delete it.',
+  'Prima segna la fattura come inviata.': 'Mark the invoice as sent first.',
+  'Prima segna la fattura come non pagata.': 'Mark the invoice as unpaid first.',
+  'Una fattura nuova nasce bozza o inviata.': 'A new invoice starts as a draft or as sent.',
+  'La bozza è salvata, ma non è stata segnata inviata: {errore}': 'The draft is saved, but it wasn’t marked as sent: {errore}',
+  'Questa modifica della fattura non si può salvare.': 'This change to the invoice can’t be saved.',
+  'Le date della fattura cambiano solo insieme al suo stato.': 'Invoice dates change only together with its status.',
+  'Solo una bozza si può modificare: questa fattura è già numerata.': 'Only a draft can be edited: this invoice already has a number.',
+  'Una fattura numerata non si cancella: annullala.': 'A numbered invoice can’t be deleted: cancel it.',
+};
+
+export const IT = {
+};
+
+export const REGOLE = [
+];

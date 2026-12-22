@@ -4,6 +4,8 @@
 // Quando compaiono lo decide la scheda letta ora dal server (/api/m/ordini/:id), non lo stato del pannello: un ordine
 // preparato in parte nel pannello risulta «unfulfilled», ma il server non lo annulla più. Le azioni passano cambiando lo
 // stato del pannello: togliere l'ordine lo annulla e aggiungere un reso lo crea (adattatori in ordini.mjs).
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs.
+import { t } from '../lingua/lingua.mjs';
 
 // Resi che impediscono di aprirne un altro sullo stesso ordine (resi.ts, `aperto`); il pannello ne mostra uno per ordine.
 const FASI_APERTE = ['richiesto', 'approvato', 'ricevuto'];
@@ -41,9 +43,9 @@ export const senzaOrdine = (ordini = [], id) => ordini.filter(o => String(o?.id)
 // Reso nella forma del pannello (ordini.mjs, «returns»), più la riga scelta (rid) per l'adattatore. Controlla la quantità
 // prima di toccare lo stato.
 export function nuovoReso({ ordine, riga, quantita, motivo, ora, id }) {
-  if (!riga?.rid || !riga.pid) throw new Error('Scegli il prodotto da rendere.');
+  if (!riga?.rid || !riga.pid) throw new Error(t('Scegli il prodotto da rendere.'));
   const qty = Number(quantita);
-  if (!Number.isInteger(qty) || qty < 1 || qty > riga.max) throw new Error(`Indica una quantità da 1 a ${riga.max}.`);
+  if (!Number.isInteger(qty) || qty < 1 || qty > riga.max) throw new Error(t('Indica una quantità da 1 a {max}.', { max: riga.max }));
   return {
     id, order: ordine.id, t: ora, reason: String(motivo ?? '').trim().slice(0, 500),
     pid: riga.pid, qty, step: 0, refund: soldi(qty * riga.prezzo), rid: riga.rid,
@@ -55,9 +57,10 @@ export function nuovoReso({ ordine, riga, quantita, motivo, ora, id }) {
 export const totaleOrdine = (o = {}) =>
   soldi((o.lines || []).reduce((s, l) => s + intero(l.qty) * (Number(l.price) || 0), 0) - (Number(o.discount) || 0) + (Number(o.shipping) || 0));
 
-// Titolo della scheda ordine del pannello («Order #<id>») → id dell'ordine nello stato.
+// Titolo della scheda ordine del pannello («Order #<id>», in italiano «Ordine #<id>» dallo strato delle lingue) → id
+// dell'ordine nello stato.
 export function idOrdineDaTitolo(titolo) {
-  const m = /^Order #(.+)$/.exec(String(titolo ?? '').trim());
+  const m = /^(?:Order|Ordine) #(.+)$/.exec(String(titolo ?? '').trim());
   return m ? m[1].trim() : null;
 }
 

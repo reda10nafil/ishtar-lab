@@ -8,7 +8,10 @@
 //
 // Aperture, clic, ordini e incassi non hanno una fonte vera: le API li prendono dai dati dimostrativi del negozio
 // (store.metadata.demo), così come le campagne «dimostrative». Nel pannello restano a 0 e le dimostrative non compaiono.
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs. «Email» e « (copy)»
+// restano: sono valori confrontati dalla logica.
 import { ms, campiCambiati, NonSupportato } from './motore.mjs';
+import { t } from '../lingua/lingua.mjs';
 
 const enc = encodeURIComponent;
 const testo = v => String(v ?? '').trim();
@@ -63,24 +66,24 @@ const DERIVATI_CAMPAGNA = ['date', 'audience', 'opens', 'clicks', 'orders', 'rev
 export const campagne = {
   chiave: 'campaigns',
   gruppo: 'marketing',
-  etichetta: 'campagne',
+  etichetta: t('campagne'),
   async carica(api) {
     const d = await api('/api/m/marketing/campagne');
     return (d.campagne || []).filter(c => !c.dimostrativa).map(campagnaDaServer);
   },
   async crea(x, { api, avviso, server }) {
-    if (x.kind && x.kind !== 'Email') throw new NonSupportato('Nei dati reali le campagne sono solo email: Instagram e SMS non si possono salvare.');
+    if (x.kind && x.kind !== 'Email') throw new NonSupportato(t('Nei dati reali le campagne sono solo email: Instagram e SMS non si possono salvare.'));
     // Una campagna nuova non parte mai da qui, nemmeno se la pagina l'ha già segnata come «live».
-    const nonInviata = x.status === 'live' ? ` «${testo(x.name)}» non è stata inviata: premi di nuovo «Send now».` : '';
+    const nonInviata = x.status === 'live' ? ` ${t('«{nome}» non è stata inviata: premi di nuovo «Send now».', { nome: testo(x.name) })}` : '';
     const originale = originaleDi(x, server?.get?.('campaigns'));
     if (originale) {
       const { campagna } = await api(`/api/m/marketing/campagne/${enc(originale.id)}/duplica`, 'POST', {});
-      if (nonInviata) avviso(`Copia salvata come bozza.${nonInviata}`);
+      if (nonInviata) avviso(`${t('Copia salvata come bozza.')}${nonInviata}`);
       return campagna.id;
     }
     const corpo = nuovaCampagna(x);
     const { campagna } = await api('/api/m/marketing/campagne', 'POST', corpo);
-    avviso(`«${corpo.nome}» è salvata come bozza: non viene programmata né inviata da qui. Il messaggio contiene per ora solo l'oggetto e va scritto prima dell'invio.${nonInviata}`);
+    avviso(`${t('«{nome}» è salvata come bozza: non viene programmata né inviata da qui. Il messaggio contiene per ora solo l\'oggetto e va scritto prima dell\'invio.', { nome: corpo.nome })}${nonInviata}`);
     return campagna.id;
   },
   async aggiorna(prima, dopo, { api }) {
@@ -89,13 +92,13 @@ export const campagne = {
       // Unico invio possibile: «Send now» su una bozza o una campagna programmata.
       if (dopo.status === 'live' && (prima.status === 'draft' || prima.status === 'scheduled')) {
         const { campagna } = await api(`/api/m/marketing/campagne/${enc(prima.id)}`);
-        if (!testoScritto(campagna)) throw new NonSupportato(`«${prima.name}» non è stata inviata: il messaggio contiene solo l'oggetto. Scrivi il testo della campagna prima di inviarla.`);
+        if (!testoScritto(campagna)) throw new NonSupportato(t('«{nome}» non è stata inviata: il messaggio contiene solo l\'oggetto. Scrivi il testo della campagna prima di inviarla.', { nome: prima.name }));
         await api(`/api/m/marketing/campagne/${enc(prima.id)}/invia`, 'POST', {});
         return;
       }
-      throw new NonSupportato('Questo cambio di stato della campagna non si può salvare nei dati reali.');
+      throw new NonSupportato(t('Questo cambio di stato della campagna non si può salvare nei dati reali.'));
     }
-    if (cambiati.some(k => !DERIVATI_CAMPAGNA.includes(k))) throw new NonSupportato('Questa modifica della campagna non si può salvare nei dati reali.');
+    if (cambiati.some(k => !DERIVATI_CAMPAGNA.includes(k))) throw new NonSupportato(t('Questa modifica della campagna non si può salvare nei dati reali.'));
   },
   // Le API rifiutano l'eliminazione di una campagna che sta partendo.
   async elimina(x, { api }) {
@@ -120,7 +123,7 @@ export const automazioneDaServer = a => ({
 export const automazioni = {
   chiave: 'automations',
   gruppo: 'marketing',
-  etichetta: 'automazioni',
+  etichetta: t('automazioni'),
   async carica(api) {
     const d = await api('/api/m/marketing/automazioni');
     return (d.automazioni || []).map(automazioneDaServer);
@@ -129,7 +132,7 @@ export const automazioni = {
   async aggiorna(prima, dopo, { api }) {
     const cambiati = campiCambiati(prima, dopo);
     if (!cambiati.includes('on')) {
-      if (cambiati.some(k => !['sent', 'revenue'].includes(k))) throw new NonSupportato('Delle automazioni nei dati reali si può solo accendere o spegnere la regola.');
+      if (cambiati.some(k => !['sent', 'revenue'].includes(k))) throw new NonSupportato(t('Delle automazioni nei dati reali si può solo accendere o spegnere la regola.'));
       return;
     }
     await api(`/api/m/marketing/automazioni/${enc(prima.id)}`, 'POST', { attiva: !!dopo.on });

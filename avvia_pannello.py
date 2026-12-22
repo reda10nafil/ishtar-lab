@@ -86,6 +86,13 @@ class Handler(SimpleHTTPRequestHandler):
         handle_catalog(self)
 
 
+class ServerPannello(ThreadingHTTPServer):
+    """Il pannello chiede decine di moduli insieme all'apertura. Con la coda d'attesa predefinita (5) Windows rifiutava
+    le connessioni in più (ERR_CONNECTION_REFUSED) e la pagina restava a metà, senza moduli (21/12/2026)."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--open", action="store_true", help="Apre il browser")
@@ -93,7 +100,7 @@ def main():
     if not (ROOT / "ishtar-lab" / "index.html").is_file():
         raise SystemExit("Manca frontend/ishtar-lab/index.html: conservare la struttura delle cartelle.")
     try:
-        server = ThreadingHTTPServer((HOST, PORT), partial(Handler, directory=str(ROOT)))
+        server = ServerPannello((HOST, PORT), partial(Handler, directory=str(ROOT)))
     except OSError as error:
         try:
             with urlopen(f"http://{HOST}:{PORT}/ishtar-lab/", timeout=2) as response:

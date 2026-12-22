@@ -61,6 +61,23 @@ test('ordine dal server nella forma del pannello', () => {
   });
 });
 
+test('ordine dal server: incassi e rimborsi del database per il conto economico', () => {
+  const pagato = ordineDaServer({
+    ...SCHEDA, totale: 18.3, importi: { ...SCHEDA.importi, totale: 18.3 },
+    pagamenti: [
+      { id: 'pay_1', importo: 30.5, incassato_il: '2026-12-21T02:08:58.335Z', rimborsato: 10, rimborsi: [{ importo: 10, quando: '2026-12-21T02:09:16.690Z' }] },
+      { id: 'pay_2', importo: 5, incassato_il: null, rimborsato: 0, rimborsi: [] },
+    ],
+  }, risolvi);
+  assert.deepEqual(pagato.money, {
+    total: 18.3,
+    paid: [{ amount: 30.5, t: Date.parse('2026-12-21T02:08:58.335Z') }],
+    refunds: [{ amount: 10, t: Date.parse('2026-12-21T02:09:16.690Z') }],
+  }, 'un pagamento non ancora incassato non conta');
+  assert.deepEqual(ordineDaServer({ ...SCHEDA, pagamenti: [] }, risolvi).money, { total: 104.9, paid: [], refunds: [] });
+  assert.equal('money' in ordineDaServer(SCHEDA, risolvi), false, 'senza elenco dei pagamenti il campo non c\'è');
+});
+
 test('invarianti che il pannello dà per scontati', () => {
   const casi = [
     SCHEDA,
@@ -134,6 +151,20 @@ test('carica ordini: tutto l’elenco, una scheda per ordine vivo, annullati esc
   assert.equal(chiamate.filter(c => c.path === '/api/catalogo').length, 1);
 });
 
+// Il server dà gli ordini dal più recente; il pannello originale li tiene dal più vecchio (aggiunge in fondo e prende
+// l'ultimo come «ultimo ordine» del cliente): la lettura li rimette in ordine di data.
+test('carica ordini: dal più vecchio al più recente, come nel pannello originale', async () => {
+  const { api } = finta(path => {
+    if (path === '/api/catalogo') return { products: CATALOGO };
+    if (path === '/api/m/ordini?tutte=1') return { ordini: [{ id: 'order_new', annullato: false }, { id: 'order_old', annullato: false }] };
+    if (path === '/api/m/ordini/order_new') return { ordine: { ...SCHEDA, id: 'order_new', numero: 1010, creato_il: '2026-12-20T10:00:00.000Z', cronologia: [] } };
+    if (path === '/api/m/ordini/order_old') return { ordine: { ...SCHEDA, id: 'order_old', numero: 1001, creato_il: '2026-10-01T10:00:00.000Z', cronologia: [] } };
+    throw new Error(`inatteso ${path}`);
+  });
+  const elenco = await ordini.carica(api);
+  assert.deepEqual(elenco.map(o => o.id), ['order_old', 'order_new']);
+});
+
 const RESO = {
   id: 'return_1', numero: 7, ordine_id: 'order_2b', creato_il: '2026-11-21T09:00:00.000Z', fase: 'ricevuto', importo: 89.9, rimborso: null,
   voci: [{ id: 'ordli_9', titolo: 'Sneaker Urban', quantita: 1, motivo: 'Taglia sbagliata', nota: null }],
@@ -150,6 +181,9 @@ test('reso dal server: ordine diviso, prodotto dalla riga, fasi', () => {
   assert.equal(r.step, 3);
   assert.equal(r.refund, 50);
   assert.equal(r.reason, 'Rotta');
+  assert.equal('refundT' in r, false, 'senza data del rimborso il campo non c\'è');
+  const datato = resoDaServer({ ...RESO, fase: 'rimborsato', rimborso: { importo: 50, quando: '2026-12-02T09:30:00.000Z' } }, {});
+  assert.equal(datato.refundT, Date.parse('2026-12-02T09:30:00.000Z'), 'la data del rimborso serve al conto economico');
   assert.equal(resoDaServer({ ...RESO, fase: 'richiesto' }).step, 0);
   assert.equal(resoDaServer({ ...RESO, fase: 'approvato', voci: [] }).pid, null);
   // Ricevuto: non più di quanto Medusa dice dovuto al cliente.

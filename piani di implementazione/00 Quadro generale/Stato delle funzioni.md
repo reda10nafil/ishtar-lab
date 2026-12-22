@@ -9,7 +9,7 @@ tags: [ishtar-lab]
 
 ## Aggiornamento 21 dicembre 2026
 
-Pulsanti di annullo e resi nella scheda ordine (solo dati reali, stati validi, conferma prima dell'annullo); storico delle scorte corretto per l'evasione mista. Ramo GitHub pronto in locale, in attesa del sì del titolare per push e pull request.
+Pulsanti di annullo e resi nella scheda ordine (solo dati reali, stati validi, conferma prima dell'annullo); storico delle scorte corretto per l'evasione mista. Ramo GitHub pubblicato con la pull request #13 verso main (https://github.com/reda10nafil/ishtar-lab/pull/13), da unire.
 
 ## Aggiornamento 20 dicembre 2026
 

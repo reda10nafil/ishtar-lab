@@ -1,5 +1,7 @@
 // Parti della pagina App e connettori senza stato: HTML delle guide, dei campi e dell'anteprima di import.
 // Separate dal componente per poterle provare con node --test (verifiche/connettori.test.mjs).
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/connettori.mjs.
+import { t, numero, locale } from "../lingua/lingua.mjs";
 
 export const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -18,13 +20,13 @@ export function modoAccesso(item) {
   const app = item.app;
   switch (item.modo) {
     case "login":
-      return { etichetta: `Accedi con ${item.nome}`, azione: app && !app.configurata ? "app" : "login" };
+      return { etichetta: t("Accedi con {nome}", { nome: item.nome }), azione: app && !app.configurata ? "app" : "login" };
     case "automatico":
-      return { etichetta: "Collegamento automatico", azione: app && !app.configurata ? "app" : "collega" };
+      return { etichetta: t("Collegamento automatico"), azione: app && !app.configurata ? "app" : "collega" };
     case "solo_online":
-      return { etichetta: "Login disponibile online", azione: "online" };
+      return { etichetta: t("Login disponibile online"), azione: "online" };
     default:
-      return { etichetta: "Chiave guidata", azione: "salva" };
+      return { etichetta: t("Chiave guidata"), azione: "salva" };
   }
 }
 
@@ -34,24 +36,24 @@ export function htmlPassi(passi = []) {
   return `<ol class="il-con-passi">${passi
     .map((p) => {
       const link = p.link ? linkSicuro(p.link) : null;
-      return `<li><span>${escapeHtml(p.testo)}</span>${link ? ` <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Apri ↗</a>` : ""}</li>`;
+      return `<li><span>${escapeHtml(p.testo)}</span>${link ? ` <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${t("Apri")} ↗</a>` : ""}</li>`;
     })
     .join("")}</ol>`;
 }
 
 function htmlCampo(field, prefisso) {
   const nome = `${prefisso}${field.chiave}`;
-  const etichetta = `${escapeHtml(field.etichetta)}${field.facoltativo ? " · facoltativo" : ""}`;
+  const etichetta = `${escapeHtml(field.etichetta)}${field.facoltativo ? ` · ${t("facoltativo")}` : ""}`;
   const aiuto = field.aiuto ? `<small>${escapeHtml(field.aiuto)}</small>` : "";
   const richiesto = !field.facoltativo && !field.impostato ? "required" : "";
   if (field.tipo === "scelta") {
     const opzioni = (field.opzioni || []).map((o) => `<option value="${escapeHtml(o.valore)}" ${o.valore === field.valore ? "selected" : ""}>${escapeHtml(o.etichetta)}</option>`).join("");
-    return `<label class="il-con-field"><span>${etichetta}</span><select name="${escapeHtml(nome)}">${field.facoltativo ? '<option value="">Predefinito</option>' : ""}${opzioni}</select>${aiuto}</label>`;
+    return `<label class="il-con-field"><span>${etichetta}</span><select name="${escapeHtml(nome)}">${field.facoltativo ? `<option value="">${t("Predefinito")}</option>` : ""}${opzioni}</select>${aiuto}</label>`;
   }
   if (field.tipo === "json") {
     return `<label class="il-con-field"><span>${etichetta}</span><textarea name="${escapeHtml(nome)}" rows="4" spellcheck="false" placeholder="${escapeHtml(field.segnaposto || "")}">${escapeHtml(field.valore || "")}</textarea>${aiuto}</label>`;
   }
-  const segnaposto = field.segreto && field.impostato ? "Già salvato: lascia vuoto per mantenerlo" : field.segnaposto || "";
+  const segnaposto = field.segreto && field.impostato ? t("Già salvato: lascia vuoto per mantenerlo") : field.segnaposto || "";
   return `<label class="il-con-field"><span>${etichetta}</span><input name="${escapeHtml(nome)}" type="${field.segreto ? "password" : "text"}" autocomplete="off" spellcheck="false" ${richiesto} placeholder="${escapeHtml(segnaposto)}" value="${escapeHtml(field.segreto ? "" : field.valore || "")}">${aiuto}</label>`;
 }
 
@@ -69,41 +71,53 @@ export function valoriConPrefisso(voci, prefisso) {
   return valori;
 }
 
-const NOMI_TIPO = { prodotti: "Prodotti", clienti: "Clienti", ordini: "Ordini" };
-const AZIONI = { nuovo: "Nuovi", collega: "Da collegare", collegato: "Già collegati", scarta: "Scartati" };
-const AZIONE = { nuovo: "Nuovo", collega: "Da collegare", collegato: "Già collegato", scarta: "Scartato" };
+const NOMI_TIPO = { prodotti: t("Prodotti"), clienti: t("Clienti"), ordini: t("Ordini") };
+const AZIONI = { nuovo: t("Nuovi"), collega: t("Da collegare"), collegato: t("Già collegati"), scarta: t("Scartati") };
+const AZIONE = { nuovo: t("Nuovo"), collega: t("Da collegare"), collegato: t("Già collegato"), scarta: t("Scartato") };
+// Campi confrontati e motivi degli scarti: testi fissi del server (modules/importazioni/confronto.ts), mostrati nella lingua del pannello.
+const CAMPI_DIFFERENZA = { prezzo: t("prezzo"), scorte: t("scorte"), nome: t("nome") };
+const MOTIVI = {
+  "SKU ripetuto nel negozio": t("SKU ripetuto nel negozio"),
+  "Archiviato nel negozio": t("Archiviato nel negozio"),
+  "Senza email valida": t("Senza email valida"),
+  "Email ripetuta nel negozio": t("Email ripetuta nel negozio"),
+};
+const motivo = (m) => MOTIVI[m] ?? m;
+
+/** Nome di un tipo di dati (prodotti, clienti, ordini) nella lingua del pannello, con l'iniziale maiuscola. */
+export const nomeTipo = (tipo) => NOMI_TIPO[tipo] || (tipo ? `${tipo[0].toUpperCase()}${tipo.slice(1)}` : "");
 
 /** Riepilogo dell'anteprima: per ogni tipo quanti record sono nuovi, da collegare, già collegati o scartati. */
 export function htmlRiepilogo(riepilogo) {
   const tipi = Object.entries(riepilogo?.tipi || {});
-  if (!tipi.length) return '<p class="il-con-muted">Nessun dato letto.</p>';
+  if (!tipi.length) return `<p class="il-con-muted">${t("Nessun dato letto.")}</p>`;
   const righe = tipi
-    .map(([tipo, c]) => `<div class="il-con-imp-tipo glass"><strong>${escapeHtml(NOMI_TIPO[tipo] || tipo)}</strong><span>${c.totale} letti</span><ul>${Object.entries(AZIONI)
+    .map(([tipo, c]) => `<div class="il-con-imp-tipo glass"><strong>${escapeHtml(NOMI_TIPO[tipo] || tipo)}</strong><span>${t("{n} letti", { n: c.totale })}</span><ul>${Object.entries(AZIONI)
       .map(([chiave, nome]) => `<li><em>${c[chiave] ?? 0}</em> ${nome}</li>`)
-      .join("")}${c.con_differenze ? `<li><em>${c.con_differenze}</em> Con differenze (resta il valore di Ishtar)</li>` : ""}</ul></div>`)
+      .join("")}${c.con_differenze ? `<li><em>${c.con_differenze}</em> ${t("Con differenze (resta il valore di Ishtar)")}</li>` : ""}</ul></div>`)
     .join("");
   return `<div class="il-con-imp-riepilogo">${righe}</div>`;
 }
 
-const fmtNumero = (n) => (n === null || n === undefined ? "—" : Number(n).toLocaleString("it-IT", { maximumFractionDigits: 2 }));
+const fmtNumero = (n) => (n === null || n === undefined ? "—" : numero(n, { maximumFractionDigits: 2 }));
 const fmtValore = (v) => (typeof v === "number" ? fmtNumero(v) : String(v ?? "—"));
 
 /** Tabella degli esempi di un tipo, con i motivi degli scarti e le differenze (Ishtar → negozio). */
 export function htmlEsempi(tipo, voci = []) {
-  if (!voci.length) return '<p class="il-con-muted">Nessun esempio.</p>';
+  if (!voci.length) return `<p class="il-con-muted">${t("Nessun esempio.")}</p>`;
   const azione = (v) => `<span class="il-con-pill ${v.azione === "nuovo" ? "collegato" : v.azione === "scarta" ? "errore" : ""}">${escapeHtml(AZIONE[v.azione] || v.azione)}</span>`;
   if (tipo === "prodotti") {
-    return `<table class="il-con-imp-tab"><thead><tr><th>Prodotto</th><th>SKU</th><th>Prezzo</th><th>Scorte</th><th>Categoria</th><th></th></tr></thead><tbody>${voci
-      .map((v) => `<tr><td>${escapeHtml(v.nome)}${v.differenze?.length ? `<small>${v.differenze.map((d) => `${escapeHtml(d.campo)}: ${escapeHtml(fmtValore(d.ishtar))} → ${escapeHtml(fmtValore(d.negozio))}`).join(" · ")}</small>` : ""}${v.motivo ? `<small>${escapeHtml(v.motivo)}</small>` : ""}</td><td>${escapeHtml(v.sku)}${v.sku_generato ? " <small>(generato)</small>" : ""}</td><td>${fmtNumero(v.prezzo)}</td><td>${fmtNumero(v.scorte)}</td><td>${escapeHtml(v.categoria || v.categoria_esterna || "—")}</td><td>${azione(v)}</td></tr>`)
+    return `<table class="il-con-imp-tab"><thead><tr><th>${t("Prodotto")}</th><th>SKU</th><th>${t("Prezzo")}</th><th>${t("Scorte")}</th><th>${t("Categoria")}</th><th></th></tr></thead><tbody>${voci
+      .map((v) => `<tr><td>${escapeHtml(v.nome)}${v.differenze?.length ? `<small>${v.differenze.map((d) => `${escapeHtml(CAMPI_DIFFERENZA[d.campo] ?? d.campo)}: ${escapeHtml(fmtValore(d.ishtar))} → ${escapeHtml(fmtValore(d.negozio))}`).join(" · ")}</small>` : ""}${v.motivo ? `<small>${escapeHtml(motivo(v.motivo))}</small>` : ""}</td><td>${escapeHtml(v.sku)}${v.sku_generato ? ` <small>${t("(generato)")}</small>` : ""}</td><td>${fmtNumero(v.prezzo)}</td><td>${fmtNumero(v.scorte)}</td><td>${escapeHtml(v.categoria || v.categoria_esterna || "—")}</td><td>${azione(v)}</td></tr>`)
       .join("")}</tbody></table>`;
   }
   if (tipo === "clienti") {
-    return `<table class="il-con-imp-tab"><thead><tr><th>Cliente</th><th>Email</th><th></th></tr></thead><tbody>${voci
-      .map((v) => `<tr><td>${escapeHtml([v.nome, v.cognome].filter(Boolean).join(" ") || "—")}${v.motivo ? `<small>${escapeHtml(v.motivo)}</small>` : ""}</td><td>${escapeHtml(v.email || "—")}</td><td>${azione(v)}</td></tr>`)
+    return `<table class="il-con-imp-tab"><thead><tr><th>${t("Cliente")}</th><th>${t("Email")}</th><th></th></tr></thead><tbody>${voci
+      .map((v) => `<tr><td>${escapeHtml([v.nome, v.cognome].filter(Boolean).join(" ") || "—")}${v.motivo ? `<small>${escapeHtml(motivo(v.motivo))}</small>` : ""}</td><td>${escapeHtml(v.email || "—")}</td><td>${azione(v)}</td></tr>`)
       .join("")}</tbody></table>`;
   }
-  return `<table class="il-con-imp-tab"><thead><tr><th>Ordine</th><th>Data</th><th>Totale</th><th>Righe</th><th></th></tr></thead><tbody>${voci
-    .map((v) => `<tr><td>${escapeHtml(v.numero)}</td><td>${escapeHtml(v.data ? new Date(v.data).toLocaleDateString("it-IT") : "—")}</td><td>${fmtNumero(v.totale)} ${escapeHtml(v.valuta)}</td><td>${(v.righe || []).length}</td><td>${azione(v)}</td></tr>`)
+  return `<table class="il-con-imp-tab"><thead><tr><th>${t("Ordine")}</th><th>${t("Data")}</th><th>${t("Totale")}</th><th>${t("Righe")}</th><th></th></tr></thead><tbody>${voci
+    .map((v) => `<tr><td>${escapeHtml(v.numero)}</td><td>${escapeHtml(v.data ? new Date(v.data).toLocaleDateString(locale()) : "—")}</td><td>${fmtNumero(v.totale)} ${escapeHtml(v.valuta)}</td><td>${(v.righe || []).length}</td><td>${azione(v)}</td></tr>`)
     .join("")}</tbody></table>`;
 }
 
@@ -112,10 +126,16 @@ export function daImportare(riepilogo) {
   return Object.values(riepilogo?.tipi || {}).reduce((somma, c) => somma + (c.nuovo || 0) + (c.collega || 0), 0);
 }
 
+/** Conteggi dell'import («4 creati, 2 collegati, 1 saltati»), senza la frase intorno. */
+export function partiEsito(esiti) {
+  if (!esiti) return "";
+  const parti = [t("{n} creati", { n: esiti.creati }), t("{n} collegati", { n: esiti.collegati })];
+  if (esiti.saltati) parti.push(t("{n} saltati", { n: esiti.saltati }));
+  return parti.join(", ");
+}
+
 /** Esito finale dell'import in una frase. */
 export function testoEsito(esiti) {
   if (!esiti) return "";
-  const parti = [`${esiti.creati} creati`, `${esiti.collegati} collegati`];
-  if (esiti.saltati) parti.push(`${esiti.saltati} saltati`);
-  return `Import completato: ${parti.join(", ")}.`;
+  return t("Import completato: {parti}.", { parti: partiEsito(esiti) });
 }

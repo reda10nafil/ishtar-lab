@@ -2,14 +2,19 @@
 // Forme del pannello:
 //   orders:  {id, n, t, customer?, channel:"online"|"shop"|"wholesale", lines:[{pid,qty,price}], discount, shipping,
 //             pay:"paid"|"pending"|"refunded", fulfil:"unfulfilled"|"packed"|"shipped"|"delivered"|"collected",
-//             method, events:[{t,what}] (dal più vecchio), note?}
+//             method, events:[{t,what}] (dal più vecchio), note?,
+//             money?: {total, paid:[{amount,t}], refunds:[{amount,t}]} (denaro del database, per finanza.mjs)}
 //   drafts:  {id:"D-<numero>", ref:<id database>, t, customer?, lines:[{pid,qty,price,rid:<id riga>}], note, by:null}
-//   returns: {id:"R-<numero>", ref:<id database>, order, t, reason, pid, qty, step:0..3, refund}
+//   returns: {id:"R-<numero>", ref:<id database>, order, t, reason, pid, qty, step:0..3, refund, refundT?}
 // Le righe delle API non portano l'id del prodotto: si risale al catalogo per SKU, poi per nome se è unico. Una riga
 // che non corrisponde a un prodotto del catalogo resta con pid null: un pid testuale sconosciuto verrebbe sostituito
 // dal pannello (IshtarRepairRefs) con un prodotto qualsiasi. Ordini e resi annullati non entrano: il pannello non ha
 // quello stato e li conterebbe come incassi o resi aperti.
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs. Restano in inglese, come
+// dati dello stato confrontati dalla logica o dai test, method («Cash»…), gli eventi («Order created», «Converted from
+// draft …») e il resto in contanti letto dagli eventi.
 import { ms, unitoNome, campiCambiati, NonSupportato, unoAllaVolta } from './motore.mjs';
+import { t } from '../lingua/lingua.mjs';
 
 const enc = id => encodeURIComponent(String(id));
 const soldi = v => Math.round((Number(v) || 0) * 100) / 100 || 0;
@@ -116,6 +121,15 @@ export function righeOrdine(righe = [], risolvi = () => null) {
   return out;
 }
 
+// Denaro del database: pagamenti incassati e rimborsi, con la loro data, e totale corrente dell'ordine. Il conto
+// economico (finanza.mjs) lo preferisce alle righe, i cui prezzi online sono senza IVA mentre la spedizione la include.
+// Il pannello originale non lo usa.
+export const denaroDa = o => ({
+  total: soldi(o.importi?.totale ?? o.totale),
+  paid: o.pagamenti.filter(p => ms(p.incassato_il)).map(p => ({ amount: soldi(p.importo), t: ms(p.incassato_il) })),
+  refunds: o.pagamenti.flatMap(p => (p.rimborsi || []).filter(r => ms(r.quando)).map(r => ({ amount: soldi(r.importo), t: ms(r.quando) }))),
+});
+
 export function ordineDaServer(o, risolvi) {
   const lines = righeOrdine(o.righe, risolvi);
   const shipping = soldi(o.importi?.spedizione);
@@ -135,6 +149,7 @@ export function ordineDaServer(o, risolvi) {
     method: metodoDa(o),
     events: eventiDa(o),
     ...(o.nota ? { note: testo(o.nota) } : {}),
+    ...(Array.isArray(o.pagamenti) ? { money: denaroDa(o) } : {}),
   };
 }
 
@@ -163,16 +178,18 @@ export function resoDaServer(r, { ordineDi = new Map(), pidRiga = new Map(), ris
     step: FASI[r.fase] ?? 0,
     // Ricevuto il reso, Medusa dice quanto è dovuto al cliente (rimborsabile): il rimborso non lo supera.
     refund: soldi(r.rimborso?.importo ?? (r.fase === 'ricevuto' && Number(r.rimborsabile) > 0 ? Math.min(Number(r.importo) || 0, Number(r.rimborsabile)) : r.importo)),
+    // Giorno del rimborso, per il conto economico (moduli/finanza.mjs). Il pannello originale non lo usa e lo lascia com'è.
+    ...(ms(r.rimborso?.quando) ? { refundT: ms(r.rimborso.quando) } : {}),
   };
 }
 
 // ─── Scritture: aiuti ──────────────────────────────────────────────────────────────────────────────────────────────
-const nomeProdotto = (ctx, pid) => ctx.stato?.products?.find(p => p.id === pid)?.name || 'Un prodotto';
+const nomeProdotto = (ctx, pid) => ctx.stato?.products?.find(p => p.id === pid)?.name || t('Un prodotto');
 
 // Offerta in vendita per un prodotto del pannello (GET /admin/cassa, solo prodotti pubblicati): stesso prezzo, poi con
 // scorte, poi la più economica.
 export function offertaPer(prodotti, pid, prezzo) {
-  const offerte = ((prodotti || []).find(p => p.id === pid)?.taglie || []).flatMap(t => t.offerte || []);
+  const offerte = ((prodotti || []).find(p => p.id === pid)?.taglie || []).flatMap(tg => tg.offerte || []);
   const voto = o => [Math.abs(Number(o.prezzo) - Number(prezzo)) < 0.005 ? 0 : 1, Number(o.disponibili) > 0 ? 0 : 1, Number(o.prezzo)];
   const confronta = (a, b) => { const x = voto(a), y = voto(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
   return [...offerte].sort(confronta)[0] ?? null;
@@ -180,20 +197,20 @@ export function offertaPer(prodotti, pid, prezzo) {
 
 function offerteRighe(ctx, lines, prodotti, conScorte) {
   return (lines || []).map(l => {
-    if (!l.pid) throw new NonSupportato('Una riga non è collegata a un prodotto del catalogo.');
+    if (!l.pid) throw new NonSupportato(t('Una riga non è collegata a un prodotto del catalogo.'));
     const offerta = offertaPer(prodotti, l.pid, l.price), nome = nomeProdotto(ctx, l.pid);
-    if (!offerta) throw new NonSupportato(`«${nome}» non è in vendita: pubblicalo nel catalogo con un prezzo, poi riprova.`);
-    if (conScorte && Number(offerta.disponibili) < l.qty) throw new NonSupportato(`Di «${nome}» restano ${Number(offerta.disponibili) || 0} pezzi disponibili.`);
+    if (!offerta) throw new NonSupportato(t('«{nome}» non è in vendita: pubblicalo nel catalogo con un prezzo, poi riprova.', { nome }));
+    if (conScorte && Number(offerta.disponibili) < l.qty) throw new NonSupportato(t('Di «{nome}» restano {n} pezzi disponibili.', { nome, n: Number(offerta.disponibili) || 0 }));
     return { offerta_id: offerta.id, quantita: l.qty };
   });
 }
 
 // «€2.50», «2,50 €», «1.234,50» → numero.
 export function importoDa(s) {
-  let t = /-?\d[\d.,]*/.exec(String(s ?? ''))?.[0] ?? '';
-  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
-  else if (t.includes(',')) t = /,\d{1,2}$/.test(t) ? t.replace(',', '.') : t.replace(/,/g, '');
-  return Number(t) || 0;
+  let c = /-?\d[\d.,]*/.exec(String(s ?? ''))?.[0] ?? '';
+  if (c.includes(',') && c.includes('.')) c = c.lastIndexOf(',') > c.lastIndexOf('.') ? c.replace(/\./g, '').replace(',', '.') : c.replace(/,/g, '');
+  else if (c.includes(',')) c = /,\d{1,2}$/.test(c) ? c.replace(',', '.') : c.replace(/,/g, '');
+  return Number(c) || 0;
 }
 // Il resto dato in cassa sta solo nell'evento «Sold on the shop till · cash, €X change».
 export const restoDa = eventi => importoDa(/cash,\s*(.+?)\s+change/i.exec((eventi || []).map(e => e?.what).join(' | '))?.[1]);
@@ -227,15 +244,15 @@ export function indirizzoConsegna({ cliente = {}, indirizzi = [] } = {}) {
 
 async function schedaCliente(ctx, id) {
   const scheda = await ctx.api(`/api/m/clienti/${enc(id)}`);
-  if (!scheda.cliente?.email) throw new NonSupportato('Il cliente non ha un’email: aggiungila nella sua scheda, poi crea l’ordine.');
+  if (!scheda.cliente?.email) throw new NonSupportato(t('Il cliente non ha un’email: aggiungila nella sua scheda, poi crea l’ordine.'));
   return scheda;
 }
-const senzaIndirizzo = () => new NonSupportato('Il cliente non ha un indirizzo di consegna completo: aggiungilo nella sua scheda, poi crea l’ordine.');
+const senzaIndirizzo = () => new NonSupportato(t('Il cliente non ha un indirizzo di consegna completo: aggiungilo nella sua scheda, poi crea l’ordine.'));
 
 // Nuova vendita della cassa (canale shop) → POST /admin/cassa/vendite.
 async function venditaCassa(o, ctx) {
   const cassa = await ctx.api('/api/m/cassa');
-  if (cassa.mancanti?.length) throw new NonSupportato(`La cassa non può ancora vendere: ${cassa.mancanti.join(' ')}`);
+  if (cassa.mancanti?.length) throw new NonSupportato(t('La cassa non può ancora vendere: {motivi}', { motivi: cassa.mancanti.join(' ') }));
   const { vendita } = await ctx.api('/api/m/cassa/vendite', 'POST', corpoVendita(o, offerteRighe(ctx, o.lines, cassa.prodotti, true)));
   return vendita.id;
 }
@@ -243,7 +260,7 @@ async function venditaCassa(o, ctx) {
 // Nuovo ordine (telefono, email, mercato) → bozza e conferma: diventa un ordine vero, da evadere e da incassare.
 // Il pannello lo segna già pagato, ma la finestra non chiede il pagamento: nel database resta da incassare.
 async function nuovoOrdine(o, ctx) {
-  if (!o.customer) throw new NonSupportato('Scegli un cliente: nei dati reali un ordine nuovo ne ha bisogno.');
+  if (!o.customer) throw new NonSupportato(t('Scegli un cliente: nei dati reali un ordine nuovo ne ha bisogno.'));
   const [cassa, scheda] = await Promise.all([ctx.api('/api/m/cassa'), schedaCliente(ctx, o.customer)]);
   const indirizzo = indirizzoConsegna(scheda);
   if (!indirizzo) throw senzaIndirizzo();
@@ -256,7 +273,7 @@ async function nuovoOrdine(o, ctx) {
   try {
     await ctx.api(`/api/m/ordini/bozze/${enc(bozza.id)}/conferma`, 'POST', {});
   } catch (e) {
-    ctx.avviso(`L’ordine è rimasto come bozza D-${bozza.numero} (Orders › Drafts): ${e.message}`);
+    ctx.avviso(t('L’ordine è rimasto come bozza D-{numero} (Orders › Drafts): {errore}', { numero: bozza.numero, errore: e.message }));
     throw e;
   }
   return bozza.id;
@@ -272,7 +289,7 @@ async function convertiBozza(o, idBozza, ctx) {
   const copia = ctx.server?.get?.('drafts')?.find(d => d.id === idBozza);
   const [{ bozze = [] }, cassa] = await Promise.all([ctx.api('/api/m/ordini/bozze'), ctx.api('/api/m/cassa')]);
   const b = bozze.find(x => (copia?.ref && x.id === idServer(copia.ref)) || `D-${x.numero}` === idBozza);
-  if (!b) throw new NonSupportato(`La bozza ${idBozza} non è più nel database.`);
+  if (!b) throw new NonSupportato(t('La bozza {id} non è più nel database.', { id: idBozza }));
   const quantita = new Map(), aggiunte = [];
   for (const l of o.lines || []) {
     if (l.rid && (b.righe || []).some(r => r.id === l.rid)) quantita.set(l.rid, (quantita.get(l.rid) || 0) + l.qty);
@@ -284,7 +301,7 @@ async function convertiBozza(o, idBozza, ctx) {
   const cambiaCliente = Boolean(cliente && cliente !== b.cliente_id);
   if (cambiaCliente || !b.email || !b.ha_indirizzo) {
     const chi = o.customer || b.cliente_id;
-    if (!chi) throw new NonSupportato('Scegli un cliente prima di trasformare la bozza in ordine.');
+    if (!chi) throw new NonSupportato(t('Scegli un cliente prima di trasformare la bozza in ordine.'));
     const scheda = await schedaCliente(ctx, chi);
     if (cambiaCliente || !b.email) { corpo.cliente_id = chi; corpo.email = scheda.cliente.email; }
     const indirizzo = indirizzoConsegna(scheda);
@@ -300,10 +317,10 @@ const SCALA = ['unfulfilled', 'packed', 'shipped', 'delivered'];
 export function passiEvasione(da, a) {
   if (da === a) return { avanti: 0 };
   const i = SCALA.indexOf(da), j = SCALA.indexOf(a);
-  if (i < 0 || j < 0) throw new NonSupportato('Una vendita della cassa è già consegnata: la sua evasione non cambia.');
+  if (i < 0 || j < 0) throw new NonSupportato(t('Una vendita della cassa è già consegnata: la sua evasione non cambia.'));
   if (j > i) return { avanti: j - i };
   if (da === 'packed' && a === 'unfulfilled') return { avanti: 0, riapri: true };
-  throw new NonSupportato('Un ordine già spedito non torna indietro dal pannello.');
+  throw new NonSupportato(t('Un ordine già spedito non torna indietro dal pannello.'));
 }
 
 // «Move on» fa un passo da dove l'ordine è davvero (un'azienda può averlo già preparato): il pannello chiede uno stato
@@ -312,7 +329,7 @@ export function passiVerso(attuale, voluto, indietro) {
   const i = SCALA.indexOf(attuale), j = SCALA.indexOf(voluto);
   if (indietro) {
     if (attuale === 'unfulfilled') return { avanti: 0 };
-    if (attuale !== 'packed') throw new NonSupportato('L’ordine è già partito: i colli non si possono più disfare.');
+    if (attuale !== 'packed') throw new NonSupportato(t('L’ordine è già partito: i colli non si possono più disfare.'));
     return { avanti: 0, riapri: true };
   }
   return { avanti: i < 0 ? 0 : Math.max(0, j - i) };
@@ -351,12 +368,14 @@ const ORDINE_DERIVATI = ['events', 'lines'];
 export const ordini = {
   chiave: 'orders',
   gruppo: 'commercio',
-  etichetta: 'ordini',
+  etichetta: t('ordini'),
   scorte: true,
   rileggi: ['customers', 'drafts', 'returns', 'discounts'],
   async carica(api) {
     const { dettagli, risolvi } = await commercio(api);
-    return dettagli.map(o => ordineDaServer(o, risolvi));
+    // Il server dà gli ordini dal più recente; il pannello originale li tiene dal più vecchio (aggiunge in fondo e
+    // prende l'ultimo come «ultimo ordine» del cliente).
+    return dettagli.map(o => ordineDaServer(o, risolvi)).sort((a, b) => a.t - b.t);
   },
   async crea(o, ctx) {
     const esistente = await giaCreato(o, ctx);
@@ -366,7 +385,7 @@ export const ordini = {
       if (bozza) return convertiBozza(o, bozza, ctx);
       if (o.channel === 'shop') return venditaCassa(o, ctx);
       if (o.channel === 'online') return nuovoOrdine(o, ctx);
-      throw new NonSupportato('Gli ordini all’ingrosso nascono dalle trattative, non da qui.');
+      throw new NonSupportato(t('Gli ordini all’ingrosso nascono dalle trattative, non da qui.'));
     });
   },
   async aggiorna(prima, dopo, ctx) {
@@ -377,10 +396,10 @@ export const ordini = {
     if (cambiati.includes('pay')) {
       const daReso = dopo.pay === 'refunded' && (ctx.stato?.returns || []).some(r => r.order === prima.id && r.step === 3);
       if (prima.pay === 'pending' && dopo.pay === 'paid') incassa = true;
-      else if (!daReso) throw new NonSupportato('Un pagamento già registrato non si cambia dal pannello.');
+      else if (!daReso) throw new NonSupportato(t('Un pagamento già registrato non si cambia dal pannello.'));
     }
     if (cambiati.includes('fulfil')) evasione = passiEvasione(prima.fulfil, dopo.fulfil);
-    if (cambiati.some(k => !['pay', 'fulfil', ...ORDINE_DERIVATI].includes(k))) throw new NonSupportato('Questa modifica dell’ordine non si può salvare nei dati reali.');
+    if (cambiati.some(k => !['pay', 'fulfil', ...ORDINE_DERIVATI].includes(k))) throw new NonSupportato(t('Questa modifica dell’ordine non si può salvare nei dati reali.'));
     if (!incassa && !evasione?.avanti && !evasione?.riapri) return;
     // Stato attuale nel database: niente incasso doppio, passi contati da dove l'ordine è ora.
     const { ordine } = await ctx.api(`/api/m/ordini/${enc(prima.id)}`);
@@ -394,7 +413,7 @@ export const ordini = {
   // Nessuna pagina del pannello annulla ordini: se uno sparisce si annulla (la cassa ha il suo annullo, che rimette le
   // scorte), uno alla volta.
   async elimina(o, ctx) {
-    unoAllaVolta(ctx, 'orders', 'ordini');
+    unoAllaVolta(ctx, 'orders', t('ordini'));
     await scrivendo(() => ctx.api(o.channel === 'shop' ? `/api/m/cassa/vendite/${enc(o.id)}/annulla` : `/api/m/ordini/${enc(o.id)}/annulla`, 'POST', {}));
   },
 };
@@ -402,7 +421,7 @@ export const ordini = {
 export const bozze = {
   chiave: 'drafts',
   gruppo: 'commercio',
-  etichetta: 'bozze',
+  etichetta: t('bozze'),
   rileggi: ['orders'],
   async carica(api) {
     const [{ bozze: elenco = [] }, prodotti] = await Promise.all([api('/api/m/ordini/bozze'), catalogo(api)]);
@@ -410,12 +429,12 @@ export const bozze = {
     return elenco.map(b => bozzaDaServer(b, risolvi));
   },
   async aggiorna(prima, dopo) {
-    if (campiCambiati(prima, dopo).some(k => k !== 'lines')) throw new NonSupportato('Le bozze si modificano trasformandole in ordine.');
+    if (campiCambiati(prima, dopo).some(k => k !== 'lines')) throw new NonSupportato(t('Le bozze si modificano trasformandole in ordine.'));
   },
   // Una bozza trasformata in ordine sparisce dal pannello: la conferma la fa l'adattatore degli ordini.
   async elimina(x, ctx) {
     if ((ctx.stato?.orders || []).some(o => bozzaConvertita(o) === x.id)) return;
-    throw new NonSupportato('Nei dati reali le bozze non si eliminano: l’API non ha questa azione.');
+    throw new NonSupportato(t('Nei dati reali le bozze non si eliminano: l’API non ha questa azione.'));
   },
 };
 
@@ -424,7 +443,7 @@ const AZIONI_RESO = ['approva', 'ricevi', 'rimborsa'];
 export const resi = {
   chiave: 'returns',
   gruppo: 'commercio',
-  etichetta: 'resi',
+  etichetta: t('resi'),
   scorte: true,
   rileggi: ['orders'],
   async carica(api) {
@@ -434,13 +453,13 @@ export const resi = {
   // Un reso nuovo (pulsante «Crea reso» della scheda ordine, azioni-ordine.js) si apre sull'ordine e sulla riga scelta
   // (rid); senza riga indicata, sulla prima riga del prodotto.
   async crea(x, ctx) {
-    if (!x.order || !x.pid) throw new NonSupportato('Scegli l’ordine e il prodotto del reso.');
+    if (!x.order || !x.pid) throw new NonSupportato(t('Scegli l’ordine e il prodotto del reso.'));
     const [{ ordine }, prodotti] = await Promise.all([ctx.api(`/api/m/ordini/${enc(x.order)}`), prodottiCatalogo(ctx.api)]);
     const risolvi = risolutore(prodotti);
     const riga = x.rid
       ? (ordine.righe || []).find(r => r.id === x.rid)
       : (ordine.righe || []).find(r => risolvi({ sku: r.sku, titolo: r.titolo }) === x.pid);
-    if (!riga) throw new NonSupportato('Questo prodotto non è nell’ordine.');
+    if (!riga) throw new NonSupportato(t('Questo prodotto non è nell’ordine.'));
     const parte = (ordine.richieste || []).find(q => (q.righe || []).some(r => r.id === riga.id))?.ordine_id ?? ordine.ordini?.[0]?.id ?? ordine.id;
     const corpo = { ordine_id: parte, righe: [{ id: riga.id, quantita: Math.max(1, Number(x.qty) || 1) }], ...(testo(x.reason) ? { nota: testo(x.reason).slice(0, 500) } : {}) };
     return (await scrivendo(() => ctx.api('/api/m/ordini/resi', 'POST', corpo))).id;
@@ -448,9 +467,9 @@ export const resi = {
   // Approve, Mark received, Refund: un passo per volta; il rimborso è l'importo confermato nella finestra.
   async aggiorna(prima, dopo, ctx) {
     const cambiati = campiCambiati(prima, dopo);
-    if (cambiati.some(k => !['step', 'pid'].includes(k))) throw new NonSupportato('Questa modifica del reso non si può salvare nei dati reali.');
+    if (cambiati.some(k => !['step', 'pid'].includes(k))) throw new NonSupportato(t('Questa modifica del reso non si può salvare nei dati reali.'));
     if (!cambiati.includes('step')) return;
-    if (!(dopo.step > prima.step) || dopo.step > 3) throw new NonSupportato('Un reso non torna alla fase precedente.');
+    if (!(dopo.step > prima.step) || dopo.step > 3) throw new NonSupportato(t('Un reso non torna alla fase precedente.'));
     await scrivendo(async () => {
       for (let s = prima.step; s < dopo.step; s++) {
         const azione = AZIONI_RESO[s];
@@ -460,7 +479,7 @@ export const resi = {
   },
   // Nessuna pagina toglie resi: uno che sparisce si annulla (solo se non è ancora ricevuto), uno alla volta.
   async elimina(x, ctx) {
-    unoAllaVolta(ctx, 'returns', 'resi');
+    unoAllaVolta(ctx, 'returns', t('resi'));
     await scrivendo(() => ctx.api(`/api/m/ordini/resi/${enc(x.ref)}/annulla`, 'POST', {}));
   },
 };

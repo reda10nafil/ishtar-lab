@@ -10,7 +10,8 @@
 //   all'ultimo messaggio mostrato;
 // - una risposta non riuscita mentre lo schermo mostra altro dà un avviso e lascia un segno sulla conversazione finché non si
 //   apre (`esiti`).
-import {percorsoElenco, testoErrore, ultimoVisto} from './casella.mjs';
+import {percorsoElenco, testoErrore, ultimoVisto, riempi} from './casella.mjs';
+import {tr} from '../lingua/lingua.mjs';
 
 const RIGHE = 50, MASSIMO_RIGHE = 200;
 const CONTEGGI_VUOTI = {aperte: 0, chiuse: 0, non_lette: 0};
@@ -203,10 +204,13 @@ export function creaCasella({richiesta, ambiente, nuovoId}) {
   // Esito non riuscito di una risposta mentre lo schermo mostra altro: avviso (globale nel pannello) e segno sulla
   // conversazione, che resta finché la conversazione non si apre sullo schermo.
   function segnalaFuori(conversazione_id, esito, motivo) {
-    const nome = nomeDi(conversazione_id), a = nome ? ` to ${nome}` : '';
-    const testo = esito === 'incerto' ? `Your reply${a} may not have arrived: the channel did not confirm it.`
-      : esito === 'attesa' ? `Your reply${a} is not sent yet: ${motivo}`
-        : `Your reply${a} was not sent: ${motivo || 'the channel refused it'}`;
+    const nome = nomeDi(conversazione_id);
+    const frase = esito === 'incerto'
+      ? (nome ? tr('Your reply to {nome} may not have arrived: the channel did not confirm it.') : tr('Your reply may not have arrived: the channel did not confirm it.'))
+      : esito === 'attesa' ? (nome ? tr('Your reply to {nome} is not sent yet: {motivo}') : tr('Your reply is not sent yet: {motivo}'))
+        : (nome ? tr('Your reply to {nome} was not sent: {motivo}') : tr('Your reply was not sent: {motivo}'));
+    // Con «attesa» il motivo viene da testoErrore (già tradotto); con «fallito» è l'errore del server.
+    const testo = riempi(frase, {nome, motivo: esito === 'attesa' ? motivo : motivo ? tr(motivo) : tr('the channel refused it')});
     cambia({esiti: {...stato.esiti, [conversazione_id]: {stato: esito, quando: ambiente.adesso()}}});
     ambiente.avviso(testo, {warn: true});
   }

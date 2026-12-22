@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { differenzeElenco, piano, chiaviPronte, divisoNome, unitoNome, ms, campiCambiati, NonSupportato, cambiateIntanto, unoAllaVolta } from '../frontend/ishtar-lab/moduli/motore.mjs';
-import clienti, { daServer, versoServer } from '../frontend/ishtar-lab/moduli/clienti.mjs';
+import clienti, { daServer, versoServer, caricoClienti } from '../frontend/ishtar-lab/moduli/clienti.mjs';
 
 test('differenze per id: nuovi, cambiati e rimossi', () => {
   const prima = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }, { id: 'c', v: 3 }];
@@ -32,8 +32,11 @@ test('nomi, date e campi cambiati', () => {
 });
 
 test('cliente del database → forma del pannello e ritorno', () => {
-  const c = daServer({ id: 'cus_1', nome: 'Anna', cognome: 'Verdi', email: 'anna@example.invalid', citta: 'Roma', creato_il: '2026-01-01T00:00:00Z', newsletter: true, rivenditore: true, gruppi: [{ nome: 'VIP' }] });
+  const c = daServer({ id: 'cus_1', nome: 'Anna', cognome: 'Verdi', email: 'anna@example.invalid', telefono: '+39 333 0000000', note: 'Allergica al lattice', citta: 'Roma', creato_il: '2026-01-01T00:00:00Z', newsletter: true, rivenditore: true, gruppi: [{ nome: 'VIP' }] });
   assert.equal(c.name, 'Anna Verdi');
+  assert.equal(c.phone, '+39 333 0000000');
+  assert.equal(c.note, 'Allergica al lattice');
+  assert.equal(daServer({ id: 'cus_2', email: 'b@example.invalid' }).phone, '', 'senza telefono: stringa vuota');
   assert.equal(c.priorOrders, 0);
   assert.deepEqual(c.tags, ['Stockist', 'VIP']);
   const s = versoServer({ ...c, email: ' ANNA@example.invalid ' });
@@ -48,6 +51,25 @@ test('modifica cliente: solo i campi cambiati, la città non si salva senza indi
   assert.deepEqual(chiamate, [['/api/m/clienti/cus_1', 'POST', { newsletter: true }]]);
   assert.equal(avvisi.length, 1);
   await assert.rejects(clienti.aggiorna(prima, { ...prima, altro: 1 }, { api, avviso: () => {} }), NonSupportato);
+});
+
+test('modifica cliente: la nota privata si salva (vuota la cancella)', async () => {
+  const chiamate = [];
+  const api = async (...a) => { chiamate.push(a); return {}; };
+  const prima = { id: 'cus_1', name: 'Anna Verdi', email: 'a@example.invalid', city: '', consent: false, note: '', tags: [] };
+  await clienti.aggiorna(prima, { ...prima, note: 'Preferisce il ritiro' }, { api, avviso: () => {} });
+  await clienti.aggiorna({ ...prima, note: 'x' }, prima, { api, avviso: () => {} });
+  assert.deepEqual(chiamate, [['/api/m/clienti/cus_1', 'POST', { note: 'Preferisce il ritiro' }], ['/api/m/clienti/cus_1', 'POST', { note: '' }]]);
+});
+
+test('lettura dei clienti: tutti (tutte=1) e conteggio del database per l\'avviso', async () => {
+  const percorsi = [];
+  const elenco = await clienti.carica(async p => { percorsi.push(p); return { clienti: [{ id: 'cus_1', email: 'a@example.invalid' }], conteggio: 3 }; });
+  assert.equal(elenco.length, 1);
+  assert.match(percorsi[0], /tutte=1/);
+  assert.deepEqual(caricoClienti(), { caricati: 1, totale: 3 });
+  await clienti.carica(async () => ({ clienti: [{ id: 'cus_1' }, { id: 'cus_2' }] }));
+  assert.deepEqual(caricoClienti(), { caricati: 2, totale: 2 }, 'senza conteggio: quelli letti');
 });
 
 test('creazione cliente: restituisce l\'id del database', async () => {

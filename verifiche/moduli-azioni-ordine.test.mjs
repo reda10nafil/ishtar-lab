@@ -122,6 +122,10 @@ test('totale del dialog uguale a quello della scheda: righe − sconto + spedizi
 test('titolo della scheda → id dell’ordine', () => {
   assert.equal(idOrdineDaTitolo('Order #order_01ABC'), 'order_01ABC');
   assert.equal(idOrdineDaTitolo('  Order #12 '), '12');
+  // in italiano lo strato delle lingue mostra il titolo come «Ordine #…»: valgono tutte e due le forme
+  assert.equal(idOrdineDaTitolo('Ordine #order_01ABC'), 'order_01ABC');
+  assert.equal(idOrdineDaTitolo(' Ordine #12 '), '12');
+  assert.equal(idOrdineDaTitolo('Ordini #12'), null);
   assert.equal(idOrdineDaTitolo('Customer Mario'), null);
   assert.equal(idOrdineDaTitolo(''), null);
   assert.equal(idOrdineDaTitolo(undefined), null);

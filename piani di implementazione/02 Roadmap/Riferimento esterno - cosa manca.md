@@ -1,0 +1,567 @@
+---
+title: "Riferimento esterno - cosa manca"
+updated: 2026-12-22
+type: checklist
+tags: [ishtar-lab, roadmap, riferimento-esterno, controllo]
+---
+
+# Riferimento esterno: cosa manca, voce per voce
+
+Stato al **22/12/2026**; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
+
+**Completato il 22/12/2026.** Le sei pagine che mancavano (Discounts, Chats, Email, Apps, Settings, Help center) hanno le sezioni 11-16, con note di analisi `11-sconti.md` … `16-aiuto.md` e confronto a schermo nuovo (riferimento in sola lettura, nostro pannello in «Dati demo»). Le righe «da verificare» delle sezioni 0-10 sono state guardate a schermo dove si poteva; quelle che restano dicono perché. Ogni riga non fatta e ogni difetto annotato ha un ticket (T16-T24 nuovi; T11, T12 e T13 nominano ora le loro voci una per una). Conteggi ed elenchi in fondo: `python tools/elenco_cosa_manca.py`.
+
+**Scopo.** Ogni funzione, vista, filtro, colonna, pulsante, pannello laterale, grafico e flusso del pannello di riferimento ha qui una riga con il suo stato reale in Ishtar Lab, così nulla si perde. Le funzioni nostre che il riferimento non ha non sono elencate (salvo poche richieste del titolare segnate «titolare»). Esclusi: gli elementi del dimostrativo che non sono funzioni (riquadro di vendita del modello, banner, dati simulati che salgono da soli).
+
+**Fonti.**
+1. Le dieci note di analisi in `Riferimento esterno - analisi/` (`01-dashboard.md` … `10-fatture.md`), rilevate il 21/12 notte. Hanno guardato il nostro pannello in «Dati reali» con il database quasi vuoto (5 ordini annullati, 0 clienti): molte voci che davano «non verificabile» o «manca» esistono nel codice e si vedono in «Dati demo». Dove il codice smentisce la nota, la riga lo dice.
+2. [[Riferimento esterno - piano di rifacimento]], [[Riferimento esterno - avanzamento]] (righe dell'implementazione, «Decisioni», «Le 15 domande», riscontri del titolare, «Problemi visti»), [[Riferimento esterno - accertamenti]].
+3. Mappa e ticket in `.scratch/riferimento-esterno/` (T01-T15).
+4. Codice letto il 21/12 sera: moduli in `frontend/ishtar-lab/moduli/` e i bundle `orders`, `customers`, `home`, `products`, `analytics`, `index` (non il kit).
+
+Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz.), (accert.), (codice), (Decisioni), (Tnn).
+
+## Legenda
+
+**Stati** (la colonna Stato comincia sempre con uno di questi):
+- **fatto e provato**: c'è, e un documento registra la prova a schermo (avanzamento, accertamenti, nota di analisi, ticket chiuso), in demo o in dati reali. *Non* vuol dire approvato dal titolare: la «regola di fatto» del piano chiede anche screenshot affiancati, IT/EN e invio al titolare.
+- **fatto, forma diversa**: la funzione c'è, ma diversa dal riferimento (posizione, colonne, soglie, nomi, aspetto), oppure il titolare l'ha giudicata «forma da rifare».
+- **logica fatta, manca a schermo**: il calcolo, il dato o il backend c'è, ma la persona non lo vede dove il riferimento lo mostra.
+- **manca**: niente di equivalente.
+- **deciso di non farlo**: solo quando un documento lo decide (Decisioni, Limiti del piano, risposta di un ticket); la fonte è citata. Un consiglio dentro una nota di analisi non è una decisione.
+- **bloccato da**: dipende da qualcosa che oggi non c'è (sistema di pagamento, negozio online, dati di traffico, risposta del titolare).
+- **da verificare**: le fonti non bastano (c'è nel codice ma nessuno l'ha confrontato a schermo, oppure due fonti si contraddicono); il motivo è nella nota.
+
+**Ticket/fase.** `Tnn` = ticket in `.scratch/riferimento-esterno/issues/`; «fase N» = fase del piano di rifacimento. Una riga è coperta se un ticket o una fase la nomina, o nomina la nota di analisi che la contiene (i grafici vanno a T13 · fase 7). «(in blocco)» = coperta solo dal rimando generico alla nota o ai «Grafici mancanti» delle note, non da una voce esplicita: è il punto dove le cose si perdono più facilmente. **nessuno** = nessun ticket né fase.
+
+## 0. Generale: menu, layout, lingue
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Menu laterale a gruppi con titolo di gruppo, Settings e Help fissi in fondo | fatto e provato | fase 1 | Gruppi Store, Money, Sell on, Extend; Settings e Help in fondo, raggiungibili a 1280×800, 1100 ridotto, 820 (avanz.) |
+| Gruppo Money con Finances, Invoices, Discounts | fatto e provato | fase 1 · T15 | Intero senza scorrere a 1280×800, 1440×900, 1280×720. A 1366×650 con 3-4 sottovoci Discounts resta sotto di 25-51 px (avanz.) |
+| Finances come voce propria con icona | fatto e provato | fase 1 | Icona portafoglio; i vecchi indirizzi di Analytics rimandano qui (avanz.) |
+| Invoices come voce propria con icona | fatto e provato | fase 1 | Icona documento (avanz.) |
+| Gruppo «conversazioni» con Chats, Email e Apps | fatto, forma diversa | T18 | Da noi Chats sta nel gruppo Store, l'email è la pagina Marketing, Apps sta in Extend (accert., codice index) |
+| Puntini o contatori di notifica sulle voci del menu | fatto, forma diversa | T18 | **22/12:** il riferimento ha contatori su Orders, Products, Chats ed Email; da noi su Ordini e Ingrosso (demo). Chats ha il contatore nel codice, a 0 senza chat (nota 12) |
+| Menu ridotto a icone sulle finestre medie | fatto e provato | fase 1 · T15 | Sotto 1280 menu a icone, come il riferimento a 820 (accert.). Difetto: a 1100 con Apps aperta le prime voci escono dalla vista (avanz., T08) |
+| Barra in basso sul telefono con quattro pagine e «More» | fatto, forma diversa | T18 | Da noi Home, Orders, Products, **Analytics**; il riferimento ha Chats al posto di Analytics (codice index) |
+| Foglio «More» del telefono con tutte le pagine | fatto e provato | fase 1 | Si chiude quando la finestra torna larga (avanz.) |
+| Ricerca globale dalla barra in alto | fatto e provato | fase 2 | Ricerca rapida ⌘K con pagine, prodotti, clienti, sconti e azioni; trova anche le parole italiane (avanz., T02) |
+| Campanella delle notifiche con contatore | fatto e provato | nessuno | Campanella vista nella barra in alto (nota 01); il contatore sulla campanella non è stato confrontato **22/12:** contatore visto («Notifiche, 3 da leggere», demo) |
+| Pulsante «Crea» con menu: ordine, prodotto, cliente, codice sconto | fatto, forma diversa | T18 | Da noi «New» con Order, Product, Customer, Discount code, più Campaign e apertura della cassa (codice index). La voce Fattura manca: riga nella sezione 10 |
+| Interruttore tema chiaro/scuro | fatto, forma diversa | T18 | Da noi nella barra in alto e in Settings › Appearance, non in fondo al menu (nota 01, avanz.) |
+| Sfondo animato a sfere sfocate | deciso di non farlo | nessuno | Si prendono funzioni e flussi, «mai codice, grafica o marchio» (map.md, Destination; «schermate da ricostruire», Regola). Lo stile vetro c'è già nei token originali |
+| Riga «suono» nelle impostazioni delle notifiche | fatto, forma diversa | T14 (chiuso) | Da noi riga «Sounds» in Settings › Appearance, accesa di default, goccia a ogni clic (scelta del titolare); il riferimento ha un suono di notifica spento di default (avanz.) |
+| (titolare) Scelta italiano/inglese dentro l'app | fatto e provato | T02 · T03 (chiusi) · T04 | Selettore in Settings › Appearance e pulsante IT/EN in alto; 60 screenshot, 8 coppie mandate. 22/12: il titolare le giudica buone, T04 chiuso |
+| (titolare) Protezione dalla traduzione automatica del browser | fatto e provato | T03 (chiuso) | `translate="no"`, `<html lang>` nel primo disegno (avanz.) |
+| (titolare) Date, importi e percentuali nella lingua scelta | fatto e provato | T03 (chiuso) | Restano in inglese le intestazioni dei CSV; titolo della pagina con caratteri rovinati (avanz.) |
+| (titolare) Lingua alla prima apertura | fatto e provato | T04 (chiuso) | Italiano per tutti senza scelta salvata; le Decisioni dicevano lingua del browser. 22/12: il titolare va bene così |
+| (titolare) Nessuna pagina più larga dello schermo a 1920/1440/1280/820/390 | fatto e provato | fase 1 · fase 2 | Giro di 14 pagine × 5 larghezze e 60 screenshot IT/EN senza scorrimento orizzontale (avanz.) |
+| (titolare) Spaziature e campi curati a ogni larghezza, nessun testo tagliato | manca | T08 · fase 3 | Difetti aperti: briciola troncata a 1280, marchio troncato a 390, chip «Dati demo» sopra gli importi, schede degli ordini che scorrono a 390 con Returns nascosta, menu ridotto a 1100 con Apps aperta, Invoices a 820/390, Finances senza azione in testata (avanz.). Il titolare chiede un nuovo giro su ogni campo (riscontro punto 1) |
+
+## 1. Dashboard (nota 01)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Saluto con nome e data in testata | fatto e provato | nessuno | (nota 01) |
+| Numero in cima: incasso di oggi finora, confronto con lo stesso giorno della settimana prima | fatto, forma diversa | T16 | Da noi è l'intervallo «Today» del grafico principale, con confronto con lo stesso giorno della settimana prima a quest'ora (codice home); non un numero fisso in cima |
+| Numero in cima: incasso degli ultimi 7 giorni con confronto | fatto, forma diversa | T16 | Intervallo «7 days» del grafico, confronto con la settimana prima (nota 01, codice) |
+| Numero in cima: ordini di oggi con confronto e piccola sparkline | fatto, forma diversa | T16 | Da noi riquadro «Orders» sui 7 giorni con sparkline; gli ordini di oggi solo come «N ordini finora» sotto l'obiettivo del giorno (codice) |
+| Grafico principale ad area con assi in valuta | fatto, forma diversa | T13 · fase 7 | Linee per canale. Difetto: etichette dell'asse Y ripetute sui valori piccoli (nota 01) |
+| Intervalli 12 mesi / 6 mesi / 30 giorni / 7 giorni | fatto, forma diversa | T13 · fase 7 | Da noi Today / 7 / 30 giorni / 12 mesi: manca 6 mesi, in più «oggi» |
+| Totale del periodo e variazione sul periodo prima, in testa al grafico | fatto e provato | nessuno | (nota 01) |
+| Linea tratteggiata del periodo precedente, accendibile con un pulsante | manca | T13 · fase 7 | (nota 01, Grafici mancanti) |
+| Tooltip con giorno, valore e valore del periodo precedente | manca | T13 · fase 7 | Il nostro tooltip non confronta (nota 01) |
+| Obiettivo del mese: anello con percentuale | manca | T13 · fase 7 | Da noi solo l'obiettivo del giorno (anello, €1.600) |
+| Obiettivo del mese: importo già incassato | manca | T16 |  |
+| Obiettivo del mese: ritmo giornaliero necessario | manca | T13 · fase 7 |  |
+| Obiettivo del mese: totale del mese precedente come confronto | manca | T13 · fase 7 |  |
+| Obiettivo del mese: giorni che mancano alla fine | manca | T16 |  |
+| Obiettivo del mese: matita per cambiarlo | fatto, forma diversa | T16 | Da noi la matita cambia l'obiettivo del giorno (porta a Settings › Store) |
+| Riquadro dal vivo: visitatori presenti | fatto, forma diversa | T16 | «Right now / On the online shop»; numero simulato (riga sotto); contatori diversi nella stessa schermata (nota 01) |
+| Riquadro dal vivo: collegamento all'analisi del traffico | fatto, forma diversa | T16 | **22/12:** «Report completo» porta ad Analytics › Sales; il riferimento porta a Visitors (`#/analytics/traffic`) |
+| Riquadro dal vivo: istogramma a barre sottili delle visite recenti | manca | T13 · fase 7 | Da noi barre per fase (navigazione, carrello, checkout) e sparkline |
+| Riquadro dal vivo: carrelli aperti | fatto, forma diversa | T16 | Da noi «nel carrello» come barra di fase, simulato |
+| Riquadro dal vivo: conversione degli ultimi 30 giorni | fatto, forma diversa | T16 | Da noi riquadro «Conversion» fra i quattro numeri, simulato |
+| Riquadro dal vivo: pagina più visitata | bloccato da negozio online o contatore delle visite | T22 | Nessun dato di pagina (Da dove arrivano i dati) |
+| Pillola di stato del pagamento (checkout funzionante) | bloccato da sistema di pagamento e negozio online | T22 | Nessun pagamento online collegato |
+| Dati dal vivo veri (visitatori, carrelli, conversione) | bloccato da negozio online o Google Analytics | T22 | Oggi visite e «N sul negozio» sono simulati (Da dove arrivano i dati) |
+| Coda di imballaggio: sottotitolo con gli ordini pagati che aspettano | fatto, forma diversa | T16 | Da noi «N da imballare · N pronti per il ritiro delle 14» (orario fisso nel testo, codice) |
+| Coda di imballaggio: collegamento alla Packing board | fatto, forma diversa | T16 | Da noi porta a All orders, non alla board (codice) |
+| Coda di imballaggio: una riga per ordine (iniziali, nome, numero, articoli, importo) | fatto, forma diversa | T16 | Righe con avatar, nome, ora, fino a tre miniature, tappe compatte e importo (codice); la nota 01 ha visto solo lo stato vuoto |
+| Coda di imballaggio: pulsante «imballato» sulla riga | fatto, forma diversa | T16 | Pulsante per riga che fa avanzare (imballa / spedisci) (codice) |
+| Scorte in esaurimento: elenco sotto il punto di riordino | fatto, forma diversa | T16 | «Running low» con un solo prodotto nella nota 01 |
+| Scorte in esaurimento: quantità residua e soglia per riga | manca | T16 | (nota 01) |
+| Scorte in esaurimento: barra di livello rossa/arancio | manca | T13 · fase 7 |  |
+| Scorte in esaurimento: pulsante di riordino per riga | fatto, forma diversa | T16 | Pulsante «Pour» (azione di laboratorio), etichetta poco chiara (nota 01) |
+| Scorte in esaurimento: ordine dal più critico e collegamento al magazzino | da verificare | T16 | **22/12:** collegamento a Inventario visto; in demo un solo prodotto in elenco, l'ordine non si vede: provarlo con più prodotti in T16 |
+| Vendite per canale: barra divisa in segmenti con legenda (canale, %, importo), 30 giorni | manca | T07 · T13 · fase 7 | Da noi i canali Online, Shop, Wholesale sono chip sopra il grafico, senza barra né %. Progetto del grafico per provenienza in attesa del titolare (T07) |
+| (titolare) Grafico della provenienza delle vendite, con le fonti social richieste | bloccato da scelta del titolare sul progetto del grafico | T07 · T13 · fase 7 | Progetto scritto in «Provenienza delle vendite - progetto del grafico», in attesa del titolare (T07); oggi i dati distinguono solo cassa, ingrosso e online (T06) |
+| Vendite per canale: canali social e banco del mercato | bloccato da dati di provenienza inesistenti | T06 (chiuso) · T07 | Il backend distingue solo cassa, ingrosso e «online» (T06) |
+| Ultimi ordini: tabella (ordine, cliente con città, articoli in icone, data relativa, totale, stato) | fatto, forma diversa | T16 | Da noi «Latest sales»: ultime 3 vendite nel riquadro dal vivo (nome, numero, ora, importo, puntino del canale), senza articoli né stato (codice) |
+| Ultimi ordini: riga cliccabile con l'invito a cliccare, collegamento a tutti | fatto, forma diversa | T16 | Il clic apre l'ordine; nessun invito scritto, nessun «vedi tutti» nel riquadro (codice) |
+| Più venduti: elenco con miniatura e nome | fatto, forma diversa | T16 | Sui 7 giorni invece dei 30 (nota 01, codice) |
+| Più venduti: totale di sempre in valuta | manca | T16 | Da noi l'incasso del periodo |
+| Più venduti: barra proporzionale alle unità | fatto e provato | nessuno | La nota 01 la vede, poi la dà assente nei «Grafici mancanti»; il codice la disegna |
+| Più venduti: riga che apre la scheda prodotto, collegamento al catalogo | fatto e provato | nessuno | **22/12:** righe con collegamento a `#/products/catalogue/<id>` e «Catalogo» viste (demo e dati reali) |
+| Nota in fondo: le cifre seguono gli ordini, rimborsi e annulli esclusi | manca | T16 |  |
+
+## 2. Ordini › All orders e scheda ordine (nota 02)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Testata Orders con sottotitolo, Export e New order | fatto e provato | T11 · fase 5 | (nota 02) |
+| Schede All orders, Packing board con contatore, Returns con contatore | fatto, forma diversa | fase 1 · T05 | Packing board con contatore (fase 1). In più Drafts, che il titolare non capisce (T05). Contatore su Returns da verificare **22/12:** contatore su Resi visto (3 in demo; il riferimento ne ha uno su Returns) |
+| (titolare) Scheda Drafts comprensibile: che cosa sono le bozze e come diventano ordini | manca | T05 | La scheda c'è (schede con «trasforma in ordine» ed «elimina bozza», codice), ma niente spiega a cosa serve: il titolare non la capisce (T05, aperto) |
+| Riga con numero di ordini e totale trattenuto, aggiornata a ogni filtro | fatto, forma diversa | T11 · fase 5 | Da noi in fondo alla tabella («N di M · totale»), si aggiorna col filtro (codice); non dice che rimborsi e annulli sono esclusi |
+| Ricerca per numero, cliente o prodotto | fatto e provato | T11 · fase 5 | (nota 02; il codice cerca anche nel nome del prodotto) |
+| Filtro canale | fatto, forma diversa | T11 · fase 5 | Gruppo di pulsanti All/Online/Shop/Wholesale invece della tendina; canali social e mercato senza dati (T06) |
+| Filtro periodo 7 / 30 / 90 giorni / sempre, predefinito 30 | manca | T11 · fase 5 |  |
+| Chip di stato con contatore | fatto, forma diversa | T11 · fase 5 | Da noi All, To pack, Packed, Shipped, Delivered, Unpaid, Refunded: mancano «tutti gli aperti» e «resi» |
+| Casella di selezione per riga e per pagina | fatto e provato | T11 · fase 5 | Vista in demo (accert.); solo sugli ordini che possono avanzare (codice) |
+| Colonna numero dell'ordine | fatto, forma diversa | T11 · fase 5 | Difetto: nei dati reali mostra l'id del database (avanz., Problemi visti) |
+| Colonna cliente con iniziali, nome e città | fatto, forma diversa | T11 · fase 5 | Avatar e nome, senza città (codice) |
+| Colonna articoli con miniature e conteggio | fatto e provato | T11 · fase 5 | Vista in demo (accert.); la nota 02 la dava «non verificata» |
+| Colonna data ordinabile con età relativa | fatto, forma diversa | T11 · fase 5 | **22/12:** ordinabile; mostra giorno e ora («Oggi, 10:15»), il riferimento l'età («36 min ago»), anche accanto al numero |
+| Colonna canale | fatto e provato | T11 · fase 5 | **22/12:** vista in demo |
+| Colonna totale ordinabile | fatto e provato | T11 · fase 5 | **22/12:** ordinabile, come il riferimento |
+| Colonna stato a pillola colorata | fatto, forma diversa | T11 · fase 5 | Da noi due pillole: pagamento ed evasione (codice) |
+| Paginazione con 10/25/50 per pagina e numeri di pagina | fatto, forma diversa | T11 · fase 5 | Da noi «mostra altri 25» con «N di M» (codice) |
+| Selezione multipla: barra «N selezionati», azione di gruppo, annulla selezione | fatto, forma diversa | T11 · fase 5 | Da noi «Move on» (un passo avanti) e «Print slips» (solo un avviso, non stampa) (codice) |
+| Scheda ordine in pannello laterale con indirizzo proprio | fatto e provato | T11 · fase 5 | Usata nelle prove (Mark paid, Crea reso, Annulla ordine) (avanz.) |
+| Scheda ordine: testata con numero, data e ora, canale, totale e stato | fatto, forma diversa | T11 · fase 5 | Totale in fondo, stato come chip nel corpo (codice) |
+| Scheda ordine: tappe orizzontali ordinato → pagato → imballato → spedito → consegnato | fatto, forma diversa | T11 · fase 5 | Da noi cronologia verticale degli eventi; le tappe compatte esistono solo nella coda della Home (codice). «Schermate da ricostruire» la dava facoltativa |
+| Scheda ordine: articoli con miniatura, nome che apre il prodotto, quantità × prezzo, totale riga | fatto, forma diversa | T11 · fase 5 | Il nome non è un collegamento (codice) |
+| Scheda ordine: subtotale, spedizione, totale | fatto, forma diversa | T11 · fase 5 | In più sconto e rimborso (codice). Totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11) |
+| Scheda ordine: cliente cliccabile con nome, email e città | fatto e provato | T11 · fase 5 | **22/12:** il nome nella scheda apre la scheda del cliente (`#/customers/people/…`), con la città |
+| Scheda ordine: pagamento (metodo, canale, ora) | fatto, forma diversa | T11 · fase 5 | Metodo di consegna o di pagamento; ora del pagamento no (codice) |
+| Scheda ordine: azioni secondo lo stato (rimborso, imballato, segna pagato) | fatto, forma diversa | T11 · fase 5 | Mark paid provato (avanz.); Mark packed / shipped, Packing slip (solo avviso), Annulla ordine, Crea reso. Il rimborso passa dal reso, non dalla scheda (codice) |
+| Stato vuoto con icona, suggerimento e «azzera filtri» | fatto e provato | T11 · fase 5 | (nota 02) |
+| Export | da verificare | T11 · fase 5 | Da noi CSV (codice); formato non confrontato, il pulsante del riferimento non è stato premuto **22/12:** il riferimento scarica un file e non è stato premuto (sola lettura): confronto del contenuto in T11 |
+
+## 3. Orders › Packing board (nota 03)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Packing board come scheda di Orders con contatore | fatto e provato | fase 1 | (avanz.) |
+| Quattro colonne: da imballare, imballati, spediti, consegnati | fatto e provato | T01 (chiuso) · T11 | Quattro colonne intere da 860 px di spazio, due per vista a 820 e 390 (avanz., T01) |
+| Contatore nell'intestazione di colonna | fatto e provato | T11 · fase 5 | Più il valore in euro (avanz.) |
+| Riga di significato sotto il nome della colonna | manca | T11 · fase 5 |  |
+| Colonna vuota con invito a trascinare | fatto e provato | T11 · fase 5 | Messaggi vuoti visti in dati reali (avanz.) |
+| Colonne di altezza contenuta | fatto, forma diversa | T11 · fase 5 | Limitata solo Consegnati; le altre colonne crescono senza limite (accert., codice) |
+| Consegnati solo i più recenti | fatto e provato | T11 · fase 5 | **22/12:** a schermo 12 schede e «e altri 192» (204 in tutto, demo): vale il codice; discordanza 1 chiusa |
+| Scheda: numero dell'ordine | fatto e provato | T11 · fase 5 | La board usa il numero anche nei dati reali (avanz.) |
+| Scheda: tempo relativo | fatto, forma diversa | T11 · fase 5 | Il codice lo mostra già («5 min fa», aggiornato ogni minuto) nella riga sotto il nome, non in alto a destra; T11 lo elenca ancora da fare |
+| Scheda: iniziali e nome del cliente | fatto e provato | T11 · fase 5 | Più la città (avanz.) |
+| Scheda: righe articolo con miniatura | manca | T11 · fase 5 | Da noi solo «N articoli» (codice) |
+| Scheda: totale | fatto e provato | T11 · fase 5 | (avanz.) |
+| Scheda: etichetta del canale | fatto, forma diversa | T11 · fase 5 | Testo nella riga; canali social e mercato senza dati (T06) |
+| Scheda: pulsante freccia che fa avanzare | fatto e provato | T11 · fase 5 | (avanz.) |
+| Trascinamento con il mouse fra le colonne | fatto e provato | T01 (chiuso) · T11 | Anche col dito e coi tasti freccia (avanz.) |
+| Ordine nelle colonne: più recenti in alto | fatto, forma diversa | T11 · fase 5 | Da preparare e preparati dal più vecchio; spediti e consegnati dal più recente (codice) |
+| Contatori aggiornati subito allo spostamento | fatto e provato | T11 · fase 5 | 6/4 → 5/5 (avanz.) |
+| Avviso dopo lo spostamento con il numero e il nuovo stato | manca | T11 · fase 5 | Da noi avviso solo per rifiuti ed errori (codice) |
+| Pulsante Annulla nell'avviso | manca | T11 · fase 5 |  |
+| Spostamento senza animazione d'arrivo | da verificare | T11 · fase 5 | Da noi la scheda scivola dal punto di rilascio (scelta per correggere la transizione); riga «transizioni corrette» dell'avanzamento: «confronto a schermo da fare», nessun ticket la nomina Da guardare trascinando in T11 |
+| Evidenziazione della colonna durante il trascinamento, con breve transizione | da verificare | T11 · fase 5 | Nota 03: da noi senza transizione; nessun documento dice se è stato corretto Da guardare trascinando in T11 |
+| Scheda appena spostata leggermente attenuata | manca | T11 · fase 5 | (nota 03) |
+| Board su tablet: due colonne per vista o scorrimento | fatto e provato | T01 (chiuso) | Barra sottile glass (avanz.) |
+
+## 4. Orders › Returns (nota 04)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Resi come scheda di Orders con contatore | fatto e provato | T11 · fase 5 | **22/12:** contatore visto (Resi 3 in demo) |
+| Vista a elenco (non a board) | fatto, forma diversa | T11 · fase 5 | Elenco a schede, una per reso, con motivo, importo e pulsante del passo; la board resta come vista secondaria (Decisioni) |
+| Riquadro resi in 30 giorni con % sugli ordini | fatto, forma diversa | T11 · fase 5 | Da noi «resi aperti» e «tasso di reso online» (nota 04) |
+| Riquadro importo rimborsato | fatto, forma diversa | T11 · fase 5 | «Rimborsato questo mese» (nota 04) |
+| Riquadro motivo più frequente | manca | T11 · fase 5 | Servono motivi strutturati (riga sotto) |
+| Tabella con ordine, cliente, motivo, data del reso, rimborso | fatto, forma diversa | T11 · fase 5 | Schede invece di tabella; data del reso da verificare (codice) |
+| Avviso che il rimborso torna sul pagamento originale | fatto, forma diversa | T11 · fase 5 | Detto sul reso rimborsato e nella conferma del rimborso (codice) |
+| Motivi del reso come elenco fisso, con conteggi | manca | T11 · fase 5 | Da noi testo libero (massimo 500 caratteri) (nota 04) |
+| Pannello dei motivi con barre orizzontali e totale di sempre | manca | T11 · T13 · fase 7 |  |
+| Pulsante per avviare un reso | fatto, forma diversa | T11 · fase 5 | Da noi «Crea reso» dalla scheda ordine, provato (avanz.); la nota 04 consiglia di tenerlo così, ma non è una decisione |
+| Dettaglio del reso in pannello laterale (ordine, data, canale, stato, importo, motivo, articoli e prezzi) | manca | T11 · fase 5 | Da noi il clic apre l'ordine (codice) |
+| (titolare) Passo «in viaggio» fra approvato e ricevuto | fatto, forma diversa | T11 · fase 5 | Colonna «In viaggio» solo nella board dei resi, provata (avanz.) |
+| (titolare) Scelta al ricevimento: rimetti a magazzino o scarta | manca | T23 | Oggi il ricevimento rimette sempre a magazzino (+1 una volta, avanz.) |
+| (titolare) Resi delle vendite al banco | manca | T23 | Deciso sì, dopo le fasi 1-7 (Decisioni, domanda 2); nella mappa solo fra «Not yet specified» |
+
+## 5. Products › Catalog, Stock, Collections (nota 05)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Testata con numero di prodotti in vendita e pulsante «aggiungi prodotto» | fatto e provato | nessuno | Più Personalizza campi e Importa CSV (nota 05) |
+| Schede Catalog, Stock con contatore, Collections | fatto e provato | nessuno | Catalogue, Inventory (badge), Collections (nota 05) |
+| Ricerca per nome | fatto e provato | nessuno | Anche nota e SKU (nota 05) |
+| Segmento attivi / bozze / archiviati | fatto e provato | nessuno | (nota 05) |
+| Ordinamento (più venduti, prezzo, nome) | manca | T17 | Nessun ordinamento nel bundle dei prodotti (codice) |
+| Vista a griglia o a lista | fatto e provato | nessuno | (nota 05) |
+| Chip di categoria con icona | fatto, forma diversa | T17 | Categorie moda con conteggi; totale 81 su 82 articoli da chiarire (nota 05) |
+| Scheda prodotto: badge di giacenza (disponibili, scorte basse, esaurito, bozza) | fatto, forma diversa | T17 | Solo il numero e «Sold out»; manca «scorte basse» |
+| Scheda prodotto: tipo e peso o taglia | fatto e provato | nessuno | Categoria e taglia (nota 05) |
+| Scheda prodotto: prezzo | fatto e provato | nessuno | (nota 05) |
+| Scheda prodotto: unità vendute negli ultimi 30 giorni | manca | T17 |  |
+| Dettaglio in pannello laterale: immagine, prezzo, varianti, testo | fatto, forma diversa | T17 | Prezzo, descrizione, materiale, taglia, collezioni (nota 05) |
+| Dettaglio: tre riquadri (disponibili, venduti in 30 giorni, margine) | fatto e provato | nessuno | (nota 05) |
+| Dettaglio: giorni di copertura al ritmo attuale e punto di riordino | fatto, forma diversa | T17 | Punto di riordino sì (5 per tutti); copertura solo nella tabella Scorte |
+| Dettaglio: totali di sempre (unità, ricavo, costo unitario) | fatto, forma diversa | T17 | Costo per prodotto sì (campo nel catalogo, codice); unità e ricavo di sempre no |
+| Dettaglio: recensioni con stelle | manca | T17 | Le recensioni esistono in Customers › Reviews (T10), non nel dettaglio prodotto |
+| Dettaglio: pulsanti chiudi e modifica | fatto e provato | nessuno | (nota 05) |
+| Dettaglio: mini-grafico degli ultimi 14 giorni | da verificare | T13 · fase 7 | **22/12:** etichetta «Ultimi 14 giorni» e una linea piatta nel dettaglio (demo, prodotto senza vendite): il grafico con vendite non è stato visto; da guardare con un prodotto venduto in T13 |
+| Stock: riquadro pezzi sugli scaffali e numero di prodotti | fatto, forma diversa | T17 | «Pezzi disponibili», senza numero di prodotti (nota 05) |
+| Stock: riquadro valore al costo e al prezzo di vendita | fatto, forma diversa | T17 | Solo al costo; il valore cambiava fra due letture (nota 05) |
+| Stock: riquadro prodotti in esaurimento | manca | T17 | C'è il filtro «Needs attention», non il numero in un riquadro |
+| Stock: riquadro esauriti con i nomi | manca | T17 |  |
+| Stock: tabella ordinata per urgenza (copertura al ritmo di 30 giorni) | fatto, forma diversa | T17 | Ordinata dal livello più basso rispetto al punto di riordino (nota 05) |
+| Stock: filtri tutti / bassi / esauriti con conteggio | fatto, forma diversa | T17 | Everything / Needs attention, senza conteggi |
+| Stock: colonne prodotto, barra di livello, quantità, punto di riordino, giorni di copertura | fatto, forma diversa | T17 | Copertura «—» con vendite a zero; tutte le righe dicono «Draft · riordino a 5» (nota 05) |
+| Stock: punto di riordino diverso per ogni prodotto | logica fatta, manca a schermo | T17 | Il campo esiste nei dati del catalogo (predefinito 5, sincronizzato col server) ma non c'è un campo per cambiarlo (codice) |
+| Stock: correzione meno/più per riga | fatto e provato | nessuno | (nota 05) |
+| Stock: pulsante di riordino per riga | fatto, forma diversa | T17 | «Ordina» registra la quantità in arrivo (nota 05) |
+| Collections: collezioni come gruppi di prodotti | fatto, forma diversa | T17 | Si creano a mano spuntando i prodotti; oggi nessuna collezione nei dati reali (nota 05, codice) |
+| Collections: numero di prodotti e unità per collezione | manca | T17 |  |
+| Collections: ricavo per collezione | manca | T17 |  |
+| Collections: quota delle vendite con barra | manca | T13 · fase 7 |  |
+| Collections: unità vendute nel mese | manca | T17 |  |
+| Collections: grafico a barre delle unità vendute per collezione, 30 giorni | manca | T13 · fase 7 |  |
+
+## 6. Analytics › Sales, Visitors, Checkout funnel (nota 06)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Schede Sales, Visitors, Checkout funnel | fatto, forma diversa | T13 · fase 7 | Da noi Sales, Traffic e un costruttore di report; niente funnel (nota 06) |
+| Sales sui dati veri del negozio | manca | T13 · fase 7 | Mostra numeri dimostrativi fissi anche in «Dati reali» (avanz., Problemi visti) |
+| Sales: indicatore ricavi con confronto sul periodo prima | fatto, forma diversa | T13 · fase 7 | Totale 12 mesi, mese in corso, mese migliore, media mensile |
+| Sales: indicatore ordini | manca | T13 · fase 7 |  |
+| Sales: indicatore scontrino medio | manca | T13 · fase 7 | C'è nella Home e nel costruttore di report |
+| Sales: indicatore unità vendute | fatto, forma diversa | T13 · fase 7 | Solo nel costruttore di report |
+| Sales: grafico ad area dei ricavi per settimana, ultime 13 settimane | fatto, forma diversa | T13 · fase 7 | Barre impilate per mese e canale, 12 mesi |
+| Sales: selettore 30 giorni / 90 giorni / 12 mesi con dettaglio giornaliero, settimanale, mensile | manca | T13 · fase 7 |  |
+| Sales: descrizione a parole del grafico per chi usa un lettore di schermo | manca | T13 · fase 7 |  |
+| Sales: tabella mese per mese con ricavi netti, ordini, scontrino medio | fatto, forma diversa | T13 · fase 7 | Da noi ricavi per canale e totale; senza ordini né scontrino medio |
+| Sales: confronto con l'anno prima nella tabella | manca | T13 · fase 7 |  |
+| Sales: mese in corso indicato come parziale, senza confronto fuorviante | manca | T13 · fase 7 | Da noi «↓ 100%» contro il mese prima (nota 06) |
+| Visitors: selettore 7 / 30 / 90 giorni | fatto, forma diversa | T13 · fase 7 | Da noi 14 / 30 giorni |
+| Visitors: dati di traffico veri | bloccato da negozio online o Google Analytics | T13 · fase 7 | Traffico simulato (Da dove arrivano i dati) |
+| Visitors: indicatore sessioni con variazione | fatto, forma diversa | T13 · fase 7 | «Visite» con variazione, simulate |
+| Visitors: indicatore ordini arrivati dalle visite | manca | T13 · fase 7 |  |
+| Visitors: indicatore conversione | fatto, forma diversa | T13 · fase 7 | Difetto: 0,00% con migliaia di visite (nota 06) |
+| Visitors: indicatore ricavo per sessione | manca | T13 · fase 7 |  |
+| Visitors: grafico delle sessioni al giorno | fatto, forma diversa | T13 · fase 7 | Visite giornaliere con linea tratteggiata del mese prima: confronto in più (nota 06) |
+| Visitors: barre delle fonti di traffico con conteggi | fatto, forma diversa | T13 · fase 7 | Barre con %; fonti scritte fisse nel bundle (T06) |
+| Visitors: mappa di calore degli acquisti per giorno e fascia oraria, 90 giorni, picco detto a parole | fatto, forma diversa | T13 · fase 7 | Da noi mappa delle visite, non degli ordini; ora di punta indicata |
+| Visitors: filtro tutti / telefono / computer | bloccato da dati per dispositivo (negozio online) | T13 · fase 7 |  |
+| Funnel: imbuto a 5 passi con persone, % sul passo prima e sul totale | bloccato da eventi del negozio online | T13 · fase 7 | «Imbuto solo quando arrivano dati veri» (schermate da ricostruire) |
+| Funnel: % delle visite che diventano vendite, 30 giorni | bloccato da eventi del negozio online | T13 · fase 7 |  |
+| Funnel: filtro tutti / telefono / computer | bloccato da eventi del negozio online | T13 · fase 7 |  |
+| Funnel: avviso sul passo con la perdita più grande e valore recuperabile al mese | bloccato da eventi del negozio online | T13 · fase 7 |  |
+| Funnel: barre settimanali dei carrelli recuperati con l'email di promemoria e di quelli persi | bloccato da negozio online e invio di email (niente invii reali, Limiti) | T13 · fase 7 |  |
+
+## 7. Customers › People e Segments (nota 07)
+
+Aggiornata il 21/12/2026 a fine fase 4 (T09): prove a schermo in «Dati demo» (IT ed EN, 1920/1440/1280/1100/820/390, affiancate al riferimento in `outputs/riferimento-fase4/confronto/`) e in «Dati reali» con clienti di prova finti serviti da `page.route` (database non toccato; oggi il database ha 0 clienti).
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Testata con numero di clienti e descrizione | fatto e provato | T09 · fase 4 (in blocco) | (nota 07). T09: il sottotitolo di People conta i rivenditori come il gruppo Wholesale, anche nei dati reali (prima diceva sempre 0), con singolare e plurale |
+| Pulsante «aggiungi cliente» | fatto e provato | T09 · fase 4 (in blocco) | (nota 07); anche nello stato vuoto «Nessun cliente ancora» (T09) |
+| Schede People, Segments, Reviews con contatore | fatto e provato | T09 · T10 (in blocco) | Reviews aggiunta con contatore (avanz.); navigazione fra le tre schede riprovata (T09) |
+| Chip esclusivi VIP / Regular / New / At risk / Wholesale con conteggi che sommano il totale | fatto e provato | T09 · fase 4 | Tutti / VIP / Abituali / Nuovi / A rischio / Ingrosso, gli stessi gruppi di Segments (`clienti-valore.mjs`, precedenza delle Decisioni, VIP da 500 €). Demo: 168 = 18 + 127 + 15 + 0 + 8 (T09) |
+| Ordinamento: più spesa, più ordini, ultimo ordine, nome | fatto e provato | T09 · fase 4 (in blocco) | (nota 07) |
+| Ricerca per nome, email o città | fatto e provato | T09 · fase 4 (in blocco) | (nota 07) |
+| Colonna cliente (avatar, nome, email) | fatto e provato | T09 · fase 4 | (accert.) |
+| Colonna città | fatto e provato | T09 · fase 4 | (accert.) |
+| Colonna segmento con etichetta colorata | fatto e provato | T09 · fase 4 | Pillole come il riferimento (VIP, Abituale, Nuovo, A rischio col punto; Ingrosso senza); sostituisce la colonna Newsletter (T09) |
+| Colonne ordini e speso | fatto e provato | T09 · fase 4 | (accert.) |
+| Colonna ultimo ordine con data relativa | fatto e provato | T09 · fase 4 | (accert.). T09: senza ordini datati dice «Non registrato» o «Nessun ordine ancora». In demo le righe dei rivenditori mostrano date future («tra 51 giorni»): dati demo dopo l'orologio simulato, la cella è quella originale (vedi «Difetti nostri») |
+| Scheda cliente in pannello laterale | fatto e provato | T09 · fase 4 | Numeri uguali a People nelle prove in dati reali (avanz.); si apre anche da Segments (T09) |
+| Scheda cliente: città e «cliente da» | fatto e provato | T09 · fase 4 | Nel sottotitolo della scheda, visto a schermo (T09) |
+| Scheda cliente: email | fatto e provato | T09 · fase 4 | Sotto il nome, visto a schermo (T09) |
+| Scheda cliente: telefono | fatto e provato | T09 · fase 4 | Sotto l'email quando c'è; dal database (`telefono`), provato in «Dati reali» con risposta intercettata; i clienti demo non hanno telefono (T09) |
+| Scheda cliente: etichette (VIP, iscritto) | fatto, forma diversa | T09 · fase 4 | Pillola del segmento come il riferimento (T09); l'iscrizione resta un interruttore Newsletter e ci sono le etichette libere in più |
+| Scheda cliente: tre numeri (ordini, speso, scontrino medio) | fatto e provato | T09 · fase 4 | (avanz.: 4 ordini, €256 uguali alla tabella) |
+| Scheda cliente: ultimi ordini con numero, data, articoli, stato e importo | fatto e provato | T09 · fase 4 | «Ultimi ordini»: gli ultimi sei, anche oltre i 30 giorni, come il riferimento; con soli ordini senza data «N ordini precedenti, senza data registrata.» (T09) |
+| Scheda cliente: nota libera | fatto e provato | T09 · fase 4 | Nota privata: nei dati reali ora si legge e si salva (`clienti.mjs`, prima andava persa); lettura vista a schermo con risposta intercettata, salvataggio coperto dal test (T09) |
+| Scheda cliente: pulsante Email | fatto e provato | T09 · fase 4 | Nel piede, `mailto:` verso il programma di posta: nessun invio dal pannello (T09) |
+| Scheda cliente: pulsante Nuovo ordine | fatto e provato | T09 · fase 4 | Nel piede, apre il foglio «Nuovo ordine» con il cliente già scelto (T09) |
+| Segments: schede con nome, soglia a parole, numero e quota della spesa | fatto e provato | T09 · fase 4 | Cinque schede esclusive (pillola, numero, regola, spesa · quota) al posto delle sei originali; riquadro «Spesa e rischio» assorbito; quella scelta ha l'anello. Cinque colonne da 1280 in su, tre fino a 761, due fino a 421, poi una (T09) |
+| Segments: soglie (spesa alta, nessun ordine da 45 giorni) | fatto e provato | T09 · fase 4 | Predefinite VIP da 500 € (Decisioni) e 45 giorni; in più si cambiano sopra le schede (200/300/500/900 €, 30/45/60/90 giorni), salvate nel browser (T09) |
+| Segments: gruppo ingrosso | fatto e provato | T09 · fase 4 | Quinta scheda «Ingrosso»: clienti rivenditori della demo e, nei dati reali, quelli con l'etichetta Stockist (T09) |
+| Segments: quota della spesa del gruppo a rischio | fatto e provato | T09 · fase 4 | Sulla scheda «A rischio» e nel riquadro dei giorni dall'ultimo ordine. In demo A rischio è 0 (Decisioni, punto 5: gli ordini senza data restano Abituali): un gruppo a rischio non vuoto è provato solo dai test (T09) |
+| Segments: elenco del gruppo scelto sotto le schede | fatto e provato | T09 · fase 4 | «VIP · 18 persone», regola, clienti in tre colonne (ordini, ultimo ordine, spesa), 24 alla volta con «Mostra altri»; il clic apre la scheda (T09) |
+| Segments: azione «scrivi a questo gruppo» | fatto, forma diversa | T09 · fase 4 | «Scrivi al gruppo» apre una finestra con oggetto e messaggio come il riferimento, ma non invia: apre una bozza nel programma di posta con gli indirizzi in Ccn (solo chi ha dato il consenso) o li copia. La nota 07 (punto 9) suggeriva Marketing con anteprima: il foglio della campagna non accetta un pubblico. **22/12: il titolare la tiene così** (T09) |
+
+## 8. Customers › Reviews (nota 08)
+
+**Confronto a schermo del ticket 10 (21/12/2026, sola lettura).** Riferimento e nostra pagina (in «Dati demo», 16 recensioni dimostrative) a 1920, 1440, 1280, 1100, 820 e 390, a vista e a pagina intera, più il riquadro di risposta aperto e richiuso senza invio, i filtri Hidden e Published e la scheda di un cliente; catture in `outputs/riferimento-t10/riferimento/` e `outputs/riferimento-t10/nostro/prima-*.png` (script `tools/prove-schermo/foto-recensioni-riferimento.js`). **La differenza di fondo:** il riferimento mostra ogni recensione come una scheda di vetro a sé, in una griglia di 4 colonne a 1920, 3 a 1440, 2 a 1280 e 1100, 1 a 820 e 390; noi abbiamo un unico riquadro con righe a tutta larghezza a ogni misura (a 1920 i pulsanti stanno a 1.400 px dal testo). Le righe sotto dicono, voce per voce, cosa cambia.
+
+**Dopo il rifacimento (T10, 21/12/2026).** Schede di vetro separate in griglia, con le colonne del riferimento a tutte e sei le misure (4/3/2/2/1/1), in italiano e in inglese, senza scorrimento orizzontale né errori in console. Catture in `outputs/riferimento-t10/nostro/it|en/`, affiancate al riferimento in `outputs/riferimento-t10/confronto/it|en/` (script `tools/prove-schermo/foto-recensioni.js`, poi `affianca.py --rif`); mandate al titolare. «Dati reali» provati con un server finto nel browser (`prova-recensioni-reali.js`): stato vuoto, spunta presa dal server, Pubblica che salva e rilegge; nessuna scrittura arrivata al database.
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Scheda Reviews in Customers con contatore delle recensioni in attesa | fatto e provato | T10 | Anche voce nel menu e nel foglio del telefono (avanz.). Confronto T10: uguale; da noi il sottotitolo della pagina descrive la scheda (nel riferimento resta quello di Customers) |
+| Riquadro voto medio con le stelle | fatto e provato | T10 | Dopo T10: due decimali come il riferimento (3,73 in italiano, 3.73 in inglese); stelle nel piede con «11 pubblicate» (in più). L'icona nell'angolo è del riquadro originale del pannello: si tiene |
+| Riquadro recensioni da approvare | fatto e provato | T10 | Confronto T10: numero grande come il riferimento; il piede dice anche «in attesa di pubblicazione · 9 con risposta» (in più) |
+| Distribuzione 5 → 1 stelle con barra e conteggio | fatto, forma diversa | T10 | Confronto T10: il riferimento conta tutte le recensioni (5+1+1+1+0 = 8 = All) mentre la media usa le 5 pubblicate; noi contiamo solo le pubblicate, come la media, e lo diciamo nel titolo «Voti delle pubblicate»: si tiene (nota 08). Ogni barra filtra per stelle (in più) |
+| Chip di stato con conteggio: tutte, in attesa, pubblicate, nascoste | fatto e provato | T10 | Dopo T10: riga propria sopra le schede, fuori da ogni riquadro, come il riferimento; il filtro scelto resta per la sessione |
+| Elenco a schede separate in griglia (4 colonne a 1920, 3 a 1440, 2 a 1280 e 1100, 1 a 820 e 390) | fatto e provato | T10 | Dopo T10: griglia con container query sulla larghezza della pagina; colonne misurate uguali al riferimento a tutte e sei le misure, IT ed EN, 16 schede, nessuna fuori dal bordo |
+| Scheda in attesa evidenziata dal bordo | fatto e provato | T10 | Dopo T10: bordo con il colore d'attenzione dei token originali (`--warn`) |
+| Scheda: iniziali, nome, data, stato, testo, prodotto e prezzo | fatto e provato | T10 | Dopo T10: data relativa con l'ora sotto il nome (oggi/ieri con l'ora, poi giorno della settimana, poi data; la data intera al passaggio del mouse), pillola di stato in alto a destra. In più: «Acquisto verificato» accanto alla data (in inglese va a capo nelle schede strette) e il nome che apre il cliente |
+| Prodotto in un riquadro con miniatura, nome e prezzo a destra | fatto e provato | T10 | Dopo T10: riquadro con la miniatura del pannello (foto del prodotto o iniziali), nome e prezzo a destra |
+| Azioni sulla scheda: pubblica, nascondi, rispondi | fatto e provato | T10 | Dopo T10: in fondo a sinistra con icone (spunta, occhio barrato, freccia), «Pubblica» primaria, «Rispondi» senza bordo; una con risposta non mostra «Rispondi» (si modifica dal riquadro della risposta). Provate in dati reali e con rifiuti simulati (avanz.) e di nuovo in T10 con il server finto |
+| Risposta del negozio mostrata sotto la recensione | fatto e provato | T10 | Dopo T10: riquadro tinto con la barra a sinistra, «<negozio> ha risposto · quando» nel colore d'accento (il nome viene dalle impostazioni del negozio). Modifica e Togli in fondo al riquadro (in più, avanz.) |
+| Riquadro di risposta in linea con annulla e invio | fatto e provato | T10 | Dopo T10: l'area di testo si apre nella scheda sotto il prodotto, «Rispondi» sparisce, Pubblica e Nascondi restano attivi sotto, come il riferimento. In più: etichetta, contatore dei caratteri, Esc per chiudere (avanz.). Provato aprendo, scrivendo e chiudendo con Esc, senza salvare |
+| Telefono 390: indicatori e chip | fatto, forma diversa | T10 | Confronto T10: nel riferimento indicatori e chip scorrono di lato (il secondo indicatore e «Hidden» tagliati). Noi due indicatori affiancati e la distribuzione sotto, chip che vanno a capo: si tiene, il titolare non vuole parti nascoste (riscontro sulle board) |
+| Collegamento dalla scheda cliente alle sue recensioni | deciso di non farlo | T10 | Confronto T10: il riferimento non lo ha. La scheda di un cliente mostra numeri, ultimi ordini, nota, Chiudi · Email · Nuovo ordine, nessuna voce sulle recensioni (`riferimento/scheda-cliente-1440.png`); la risposta del ticket 10 lo chiude. Da noi c'è il verso opposto: il nome nella recensione apre la scheda del cliente |
+| Richiesta di recensione dopo l'acquisto (email) | deciso di non farlo | nessuno | Limiti: niente invii reali; l'automazione resta bloccata (avanz., domanda 9) |
+| (decisione) Avviso nel pannello per una recensione nuova | manca | T23 | Deciso sì, dopo le fasi 1-7 (Decisioni, domanda 9); nella mappa solo fra «Not yet specified» |
+| (decisione) Cancellazione definitiva con conferma e registro | manca | T23 | Deciso sì, dopo le fasi 1-7 (domanda 7) |
+| (decisione) Recensioni dei clienti dal negozio online | bloccato da negozio online in HTTPS | T22 | Domanda 6: rotta pubblica con controlli anti-spam quando c'è il negozio |
+| (decisione) Acquisto verificato solo per ordini pagati e non rimborsati per intero | da verificare | T10 | Decisione 8. Prima di T10 valeva qualsiasi ordine non annullato. Ora: `acquistato` in `api/admin/recensioni/lib/regole.ts` conta solo `captured` e `partially_refunded`, con lo stato del pagamento ricalcolato da `leggiOrdini`; l'elenco (GET) ricalcola la spunta a ogni lettura, perché un rimborso fatto dopo la tolga. Nella demo la spunta segue l'ordine (pagato sì, rimborsato o in attesa no), anche per le recensioni demo già salvate; la recensione da una stella di una demo nuova viene da un ordine rimborsato. **Provato solo con i test** (backend 536 verdi e typecheck, pannello 234): il ricalcolo nella GET non ha ancora girato, perché l'API va riavviata (non fatto in T10). A schermo è provato solo che il pannello mostra la spunta come arriva dal server (server finto); le 16 recensioni demo salvate stanno su ordini pagati, quindi nessuna cattura mostra una scheda senza spunta. Limite: la lettura prende al massimo 2.000 ordini dei clienti recensori, i più recenti. **22/12:** API riavviata col sì del titolare (backup `backup/20261222-052759` verificato); `medusa start` legge `src/` (nessuna build compilata), quindi è in uso il codice nuovo, e la GET risponde. A schermo non si vede ancora: il database ha 0 recensioni e 5 ordini, tutti annullati e senza cliente. Una prova vera chiede una recensione su un ordine non pagato di un cliente (verificata con la regola vecchia, non con la nuova); gli ordini non si cancellano e le recensioni non hanno un comando per toglierle, quindi nessun dato di prova creato |
+
+## 9. Finances › Profit & loss, Payouts, Expenses (nota 09)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Sezione Finances con tre schede | fatto e provato | fase 1 | (avanz.) |
+| Pulsante «aggiungi spesa» in testata | manca | T08 | C'è «Registra spesa» dentro Expenses; in testata nulla (avanz., Problemi visti) |
+| Selettore del periodo (intervallo di mesi o un mese) | fatto, forma diversa | T12 · fase 6 | Questo mese / Ultimi 3 mesi / Ultimi 12 mesi (codice) |
+| Indicatore vendite al netto dei rimborsi con variazione | fatto, forma diversa | T12 · fase 6 | «Incassato» e «Incassi trattenuti»; variazione solo sul saldo (codice) |
+| Indicatore spese con numero di documenti | fatto, forma diversa | T12 · fase 6 | Numero di spese e quante senza ricevuta (codice); nessuna differenza nota sulla voce, pagina da rifare: Finanza «logica fatta, forma da rifare» (avanz.) |
+| Indicatore commissioni delle carte | bloccato da sistema di pagamento | T12 · fase 6 | La pagina dice «non collegate»; entrano solo come spese (Decisioni, domanda 14) |
+| Indicatore utile netto con margine | fatto, forma diversa | T12 · fase 6 | «Saldo» di cassa con % sugli incassi, dichiarato «non un utile» (codice) |
+| Grafico mensile entrate, uscite e netto | fatto, forma diversa | T12 · T13 | Barre di 12 mesi sotto il conto, non accanto agli indicatori (avanz.) |
+| Ripartizione delle spese per categoria con barra e % | fatto, forma diversa | T12 · fase 6 | Righe per categoria nel conto economico con importo e numero, senza barre né % (codice) |
+| Estratto del periodo (vendite nette, commissioni, categorie, utile) | fatto, forma diversa | T12 · fase 6 | È il «Conto economico», in tabella e senza invio (codice); provato su uno scenario reale (avanz.) |
+| Invio dell'estratto al commercialista | deciso di non farlo | T12 · fase 6 | Limiti del piano: niente invii reali |
+| Esportazione dell'estratto in un file | manca | T12 · fase 6 | Proposta della nota 09 |
+| Payouts: riquadro del prossimo versamento (importo, vendite, date, commissioni, conto) | bloccato da sistema di pagamento | T12 · fase 6 | La scheda lo dice: «nessun sistema di pagamento collegato», con rimando ad Apps (avanz.) |
+| Payouts: barra a quattro fasi del versamento | bloccato da sistema di pagamento | T12 · fase 6 | La scheda Payouts mostra solo lo stato vuoto (avanz.) |
+| Payouts: totali in transito e pagati negli ultimi 90 giorni | bloccato da sistema di pagamento | T12 · fase 6 | Come sopra |
+| Payouts: nota che l'ingrosso paga a parte con bonifico | manca | T12 · fase 6 |  |
+| Payouts: tabella di tutti i versamenti (data, vendite, lordo, commissioni, netto, stato) | bloccato da sistema di pagamento | T12 · fase 6 | Come sopra |
+| Expenses: ricerca per fornitore | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina da rifare: Finanza «logica fatta, forma da rifare» (avanz.) |
+| Expenses: menu delle categorie | fatto, forma diversa | T12 · fase 6 | Categorie nostre (affitto, merce da rivendere, personale…) (codice); pagina da rifare (avanz.) |
+| Expenses: solo spese senza ricevuta | fatto, forma diversa | T12 · fase 6 | Filtro e contatore sulla scheda Expenses (codice); nessuna differenza nota sulla voce, pagina da rifare (avanz.) |
+| Expenses: numero e totale delle spese mostrate | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina da rifare (avanz.) |
+| Expenses: colonne fornitore con codice, categoria, data, ricevuta, importo | fatto, forma diversa | T12 · fase 6 | Data, fornitore con nota, categoria, ricevuta sì/manca, importo con IVA; nessun codice della spesa (codice) |
+| Expenses: allegare o togliere il file della ricevuta | manca | T23 | Oggi solo la spunta «ho la ricevuta». Deciso sì (foto o PDF) dopo le fasi 1-7 (domanda 15); nella mappa solo fra «Not yet specified» |
+| Expenses: riga senza ricevuta segnalata | fatto, forma diversa | T12 · fase 6 | Pillola «manca» nella colonna ricevuta (codice); pagina da rifare (avanz.) |
+| Expenses: finestra nuova spesa (data, fornitore, categoria, importo, IVA, ricevuta, ricorrente) | fatto, forma diversa | T12 · fase 6 | Tutto tranne «ricorrente», più la nota; modifica e cancellazione con conferma (avanz.) |
+| Expenses: spese ricorrenti | manca | T12 · fase 6 | (nota 09) |
+| (decisione) Costo del venduto tolto in automatico | manca | T12 · fase 6 | Decisione 12: arriva «quando il catalogo avrà un costo per prodotto», ma il catalogo ha già il campo costo (codice); va ripresa la decisione **22/12:** il catalogo ha il costo per prodotto («Costo di produzione» nel dettaglio, demo) e nessun codice delle Finanze toglie il costo del venduto: la condizione della Decisione 12 c'è, va ripresa col consulente in T12 |
+
+## 10. Invoices (nota 10)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Voce Invoices propria nel menu | fatto e provato | fase 1 | (avanz.) |
+| Testata con sottotitolo sull'ingrosso e condizioni di pagamento, pulsante nuova fattura | fatto, forma diversa | T12 · fase 6 | Il pulsante sta dentro la pagina, non nella testata (codice) |
+| Indicatore da incassare con numero di fatture inviate | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
+| Indicatore scadute | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
+| Indicatore incassato in 30 giorni, una scheda per cliente | fatto, forma diversa | T12 · fase 6 | Un solo totale, non per cliente (codice) |
+| Indicatore giorni medi di incasso con i termini | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
+| Filtri a schede: tutte, bozze, inviate, scadute, pagate, con conteggio | fatto, forma diversa | T12 · fase 6 | Con conteggio; in più «annullate» e una ricerca per rivenditore o numero (codice) |
+| Colonne: numero, cliente e referente, emissione, scadenza o ritardo, importo, stato, azione rapida | fatto, forma diversa | T08 · T12 | A 820 tabella stretta su 3-4 righe, a 390 impilata e meno leggibile del riferimento (avanz.) |
+| Azione rapida «segna pagata» | fatto, forma diversa | T12 · fase 6 | Con il giorno del pagamento; provata (avanz.) |
+| Azione rapida «sollecita» sulle scadute | deciso di non farlo | T12 · fase 6 | Riga Fatture dell'avanzamento: «niente invii … nessun sollecito» |
+| Pannello dei conti per cliente (fatture, fatturato, saldo o «saldato») | fatto, forma diversa | T12 · fase 6 | «Conti dei rivenditori»: nessuna differenza nota sulla voce (codice); pagina «in corso» (avanz.) |
+| Clic sulla riga: dettaglio in finestra con indirizzo proprio | fatto, forma diversa | T12 · fase 6 | **22/12:** il riferimento apre `#/invoices/INV-…`; da noi il dettaglio si apre ma l'indirizzo resta `#/invoices` |
+| Dettaglio: venditore con indirizzo, numero, emissione, stato | fatto, forma diversa | T12 · fase 6 | Dati del negozio da completare in Impostazioni (codice) |
+| Dettaglio: cliente fatturato e referente con email | fatto, forma diversa | T12 · fase 6 | Con partita IVA (codice) |
+| Dettaglio: righe con quantità × prezzo e importo | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
+| Dettaglio: totale da pagare | fatto, forma diversa | T12 · fase 6 | Con la scritta «non valido ai fini fiscali» (Decisioni) |
+| Dettaglio: condizioni di pagamento con i giorni di ritardo | fatto, forma diversa | T12 · fase 6 | Giorni di pagamento per fattura (codice) |
+| Dettaglio: stampa | fatto, forma diversa | T12 · fase 6 | Stampa del solo documento provata; nessuna differenza nota sulla voce, da riprovare dopo le ultime correzioni (T12, punto 1) |
+| Numero progressivo già sulla bozza | deciso di non farlo | T12 · fase 6 | Numero assegnato solo all'uscita dalla bozza, per anno, mai riusato (riga Fatture dell'avanzamento) |
+| Nuova fattura in finestra: cliente scelto da un elenco di aziende | fatto, forma diversa | T12 · fase 6 | Solo rivenditori letti dal database (codice) |
+| Nuova fattura: righe libere con quantità meno/più, prezzo, togli e aggiungi riga, totale | fatto, forma diversa | T12 · fase 6 | Provata (avanz.); nessuna differenza nota sulla voce, pagina «in corso» (avanz.) |
+| Nuova fattura: salva bozza | fatto, forma diversa | T12 · fase 6 | Provata (avanz.); senza numero finché non esce dalla bozza (Decisioni) |
+| Nuova fattura: invia | deciso di non farlo | T12 · fase 6 | «Segna inviata» senza email (riga Fatture dell'avanzamento; Limiti) |
+| Voce «fattura» nel menu Crea della barra in alto | manca | T18 | Il menu ha ordine, prodotto, cliente, codice sconto, campagna, cassa (codice index) |
+
+## 11. Discounts (nota 11)
+
+Confronto a schermo del 22/12/2026 a 1440: riferimento in sola lettura, nostro pannello in «Dati demo» (`outputs/riferimento-elenco/`).
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Testata con sottotitolo e pulsante «nuovo codice» | fatto e provato | T19 | «Sconti», «N codici attivi al pagamento», Nuovo codice (nota 11) |
+| Schede Codici e Campagne, ognuna con contatore | fatto, forma diversa | T19 | Da noi Codici e Carte regalo (in più), senza contatori; le campagne stanno in Marketing (nota 11) |
+| Riquadri in testa: ordini con un codice, vendite portate, sconto regalato con % sul listino | manca | T19 | (nota 11) |
+| Codice in scheda con offerta, occasione e condizione | fatto, forma diversa | T19 | Da noi riga di tabella: codice con descrizione, offerta, utilizzi, scadenza, attivo (nota 11) |
+| Per codice: utilizzi, anche sul limite («N su M») | fatto e provato | T19 | «18 / 250» in demo (nota 11) |
+| Per codice: vendite portate e costo dello sconto | manca | T19 | (nota 11) |
+| Per codice: stato (attivo, in pausa, programmato, finito) con date di inizio e fine | fatto, forma diversa | T19 | Interruttore Attivo, «Ancora N giorni» / «Nessuna scadenza», filtri Attivo / In pausa e scaduti / Tutti; nessun «programmato» con data d'inizio (nota 11) |
+| Copia del codice | fatto e provato | T19 | (nota 11) |
+| Interruttore attivo per codice | fatto e provato | T19 | (nota 11) |
+| Finestra nuovo codice: codice, tipo (percentuale, importo, spedizione gratuita), valore, limite | fatto e provato | T19 | Aperta e chiusa senza salvare; in più «Genera» (nota 11) |
+| Finestra nuovo codice: minimo d'ordine e durata | manca | T19 | (nota 11) |
+| Campagne: elenco con canale, codice collegato, date e giorni che mancano | fatto, forma diversa | T19 | In Marketing › Campagne, con canale e data; nessun codice collegato (nota 11) |
+| Campagne: raggiunti, budget, vendite, ritorno sul budget | fatto, forma diversa | T19 | Da noi pubblico, aperture, clic, incassato e ordini; niente budget né ritorno (nota 11) |
+| Campagne: filtri tutte / attive / programmate / finite con conteggi | fatto, forma diversa | T19 | Tutti / In programma / Inviata, senza conteggi (nota 11) |
+| Campagne: «termina prima» e «lancia ora» | fatto, forma diversa | T19 | «Invia ora» e «Duplica», invii simulati; niente «termina prima» (nota 11) |
+| Finestra nuova campagna: nome, canale, budget, durata, codice, inizio | fatto, forma diversa | T19 | Nome, canale (Email, Instagram, SMS), quando, oggetto; mancano budget e codice (nota 11) |
+
+## 12. Chats (nota 12)
+
+Confronto del 22/12/2026: riferimento in sola lettura; da noi nessuna chat né nel database né nella demo, quindi a schermo solo gli stati vuoti. Le voci «da verificare» sono nel codice (`chat/chat.js`) e vanno provate con chat finte (T20).
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Voce Chats nel menu con il contatore dei non letti | fatto, forma diversa | T18 | Contatore nel codice (`ishtar:chat-badge`), a 0 senza chat; la voce sta nel gruppo Store (nota 12) |
+| Testata con sottotitolo sui canali | fatto e provato | T20 | (nota 12) |
+| Schede aperte / chiuse con contatori | fatto, forma diversa | T20 | In corso / Concluse, senza contatori (nota 12) |
+| Ricerca nelle chat | fatto e provato | T20 | (nota 12) |
+| Elenco: iniziali, nome, ultimo messaggio, ora, non letti | da verificare | T20 | Nel codice; nessuna chat da mostrare (nota 12) |
+| Conversazione: nome e canale in testa, messaggi con orario | da verificare | T20 | Nel codice; nessuna chat (nota 12) |
+| Risposte rapide come pulsanti sopra il campo | fatto, forma diversa | T20 | Pulsante «Risposte rapide» con gestione (aggiungi, modifica, elimina); dentro la chat non visto (nota 12) |
+| Chiudi la chat (e riapri) | da verificare | T20 | «Chiudi chat» con conferma e «Riapri» nel codice (nota 12) |
+| Campo del messaggio e invio | da verificare | T20 | Nel codice (Ctrl+Invio); l'invio passa dal canale collegato (nota 12) |
+| Scheda del cliente accanto: città, segmento, ordini, speso, ultimo ordine | da verificare | T20 | Nel codice, con collegamento della chat a un cliente (nota 12) |
+| Ultimi ordini del cliente con stato e importo, «apri profilo» | da verificare | T20 | «Ultimi ordini» nel codice (nota 12) |
+| Canali veri (chat del sito, Instagram, SMS) | bloccato da account dei canali (Telegram, Meta, email) del titolare | T22 | Nessun canale collegato in App (nota 12) |
+
+## 13. Email (nota 13)
+
+Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing (campagne) è un'altra cosa. Tutto dipende da una casella collegata.
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Voce Email nel menu con contatore | bloccato da casella di posta del negozio collegata | T22 | Oggi nessuna voce Email (nota 13) |
+| Cartelle: in arrivo, con stella, inviate, bozze, archivio, con contatori | bloccato da casella di posta del negozio collegata | T22 | Le email dei clienti potranno entrare in Chat come canale Email (nota 13) |
+| Elenco dei messaggi con mittente, ora, oggetto, anteprima e ricerca | bloccato da casella di posta del negozio collegata | T22 | (nota 13) |
+| Lettura: mittente, indirizzo, etichetta del contatto, data | bloccato da casella di posta del negozio collegata | T22 | (nota 13) |
+| Stella, archivia, segna da leggere | bloccato da casella di posta del negozio collegata | T22 | (nota 13) |
+| Rispondi e inoltra | bloccato da casella collegata e invii reali (Limiti) | T22 | (nota 13) |
+| Scrivi: destinatario, oggetto, testo, salva bozza, invia | bloccato da casella collegata e invii reali (Limiti) | T22 | Oggi «Scrivi al gruppo» e il pulsante Email del cliente aprono il programma di posta (scelta del titolare del 22/12) (nota 13) |
+
+## 14. Apps (nota 14)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Testata con sottotitolo: installare con un clic, togliere non cancella i dati | fatto, forma diversa | T21 | «App e connettori», accesso al proprio account o procedura guidata; la frase sui dati non c'è (nota 14) |
+| Schede Esplora e Installate con contatore | fatto e provato | T21 | «Collegate 0», «Esplora» (nota 14) |
+| Ricerca delle app | fatto e provato | T21 | (nota 14) |
+| Filtri per categoria | fatto e provato | T21 | Nove categorie (nota 14) |
+| App consigliata in evidenza | manca | T21 | (nota 14) |
+| Scheda dell'app: nome, descrizione, categoria, stato | fatto e provato | T21 | Più fornitore, limite dichiarato e modo di accesso (nota 14) |
+| Scheda dell'app: voto, numero di negozi, prezzo | manca | T21 | Nessun dato vero per i nostri connettori: proposta di non farlo, da decidere (nota 14) |
+| Installa con un clic | fatto, forma diversa | T21 | «Collega» con accesso all'account o guida; collegare davvero è bloccato dagli account (nota 14) |
+| Installate: ultima sincronizzazione, Sincronizza, Rimuovi | da verificare | T21 | Nel codice Importa e Disconnetti; nessuna app collegata da mostrare (nota 14) |
+
+## 15. Settings (nota 15)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Schede Negozio, Team, Aspetto, Notifiche, Dati | fatto e provato | nessuno | Più Spedizioni (nota 15) |
+| Negozio: nome, email, telefono, indirizzo, salva | fatto e provato | nessuno | Più partita IVA (nota 15) |
+| Negozio: ragione sociale | manca | T21 | (nota 15) |
+| Negozio: fuso orario | manca | T21 | (nota 15) |
+| Negozio: obiettivo di vendita mensile | fatto, forma diversa | T16 | Da noi obiettivo giornaliero; va con l'obiettivo del mese della Dashboard (nota 15) |
+| Negozio: spedizione gratuita oltre una cifra | fatto e provato | nessuno | In Spedizioni (nota 15) |
+| Negozio: valuta e regola delle tasse scritte | fatto, forma diversa | T21 | «Prezzi IVA inclusa» al 20%; valuta non scritta (nota 15) |
+| Team: persone con ruolo, email, accesso modificabile, rimuovi | fatto, forma diversa | T21 | Quattro livelli e tabella dei permessi (in più); «Rimuovi» non visto (nota 15) |
+| Team: invito con nome, email e accesso | fatto e provato | T21 | Finestra «Invita» aperta e chiusa senza inviare; nessuna email reale (nota 15) |
+| Aspetto: tema chiaro, scuro, come il sistema | fatto e provato | nessuno | (nota 15) |
+| Aspetto: barra laterale compatta con scorciatoia | fatto e provato | nessuno | «Completa / Icone», scorciatoia [ (nota 15) |
+| Aspetto: riduci movimento | manca | T21 | (nota 15) |
+| Notifiche: nuovi ordini, scorte basse, recensioni, riepilogo del mattino | fatto e provato | nessuno | In «Avvisi», più Resi (nota 15) |
+| Notifiche: chat | manca | T21 | (nota 15) |
+| Notifiche: versamenti | bloccato da sistema di pagamento | T22 | (nota 15) |
+| Dati: esporta e ripristina la demo | fatto e provato | nessuno | (nota 15) |
+| Dati: attività recente del team | fatto, forma diversa | T21 | Nel feed della Panoramica e nel registro, non in Impostazioni › Dati (nota 15) |
+
+## 16. Help center (nota 16)
+
+| Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
+|---|---|---|---|
+| Testata, «come possiamo aiutarti», ricerca con esempi | fatto e provato | nessuno | (nota 16) |
+| Riga di stato dei servizi | manca | T21 | Proposta: stato vero dell'API e del database locali (nota 16) |
+| Argomenti a riquadri: ordini, prodotti, soldi, sconti, clienti, app | fatto, forma diversa | T21 | Chip Ordini, Cassa, Scorte, Ingrosso; mancano soldi, sconti, conversazioni, app (nota 16) |
+| Domande frequenti a fisarmonica | fatto e provato | nessuno | 7 risposte (nota 16) |
+| Scrivi all'assistenza: oggetto, messaggio, invia | fatto e provato | nessuno | «Chiedi a una persona», con argomento in più; richiesta non inviata nella prova (nota 16) |
+| Le tue richieste con stato | fatto e provato | nessuno | In demo una richiesta «Con risposta» (nota 16) |
+
+## Difetti nostri emersi dal confronto
+
+Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fuori confrontando: si annotano qui per non perderli. Dal 22/12 ogni punto ha un ticket, e lo stesso punto è copiato nel file del ticket (sezione «Difetti nostri dall'elenco»).
+
+- **Dashboard:** asse Y con etichette ripetute sui valori piccoli (T13); riquadro di suggerimento con testo fisso che contraddice i dati (T16); voci dell'attività del team con il nome della persona come soggetto (T16); contatori delle visite diversi nella stessa schermata (T16).
+- **Ordini:** id del database al posto del numero in elenco, ricerca e scheda cliente (T11); conferma del rimborso con l'id del database (T11); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12); un ordine pagato e poi annullato senza rimborso sparisce dal conto economico (T12).
+- **Packing board:** nessun messaggio se il modulo della board non si carica (T11); a 820 nulla in alto dice che esistono altre due colonne (T11); board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
+- **Resi:** stato vuoto che dice «tutti rimborsati» anche quando non c'è nessun reso (T11); filtro aperti/tutti senza effetto nella prova a database vuoto, da riprovare (T11).
+- **Prodotti:** «Draft» su tutte le righe delle scorte e «Attivi» + «Draft» insieme nel dettaglio (T17); 81 nei chip contro 82 articoli (T17); valore del magazzino e «N sul negozio» che cambiano fra due letture (T17).
+- **Analisi:** conversione a 0,00% con migliaia di visite; «↓ 100%» sul mese in corso; «Top earners» e «Top pages» vuote che sembrano rotte; Sales dimostrativa anche in «Dati reali» (tutti T13).
+- **Recensioni:** in inglese «Verified purchase» va a capo sotto la data nelle schede strette (a 1920 con 4 colonne e a 1440), mentre in italiano sta sulla stessa riga (T10, si tiene).
+- **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni» in Ultimo ordine (T24); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
+- **Generale:** «Dati demo» vuota se si passa alla demo subito dopo l'apertura (T24); avvisi GSAP su elenchi vuoti nei dati reali (T24); titolo della pagina con caratteri rovinati (T24); dopo un ridimensionamento il menu tiene l'altezza vecchia fino al cambio pagina (T08); dopo Apps resta nella vista un elemento nascosto con il titolo dei connettori (T08).
+
+## Senza ticket
+
+Generato da `tools/elenco_cosa_manca.py` sulle tabelle qui sopra: non modificare a mano (si riscrive).
+
+**Regola.** Ogni riga che non è «fatto e provato» o «deciso di non farlo» deve nominare un ticket o una fase. Righe senza ticket da sistemare: **0**.
+
+### Coperte solo «in blocco» e non fatte
+
+Il ticket rimanda alla nota o alla fase senza nominare la voce: quando si apre, la voce va scritta nel ticket e qui si toglie «(in blocco)».
+
+Nessuna: ogni voce non fatta è nominata dal suo ticket.
+
+### Discordanze fra le fonti da chiudere
+
+1. ~~**Consegnati nella board**~~ chiusa il 22/12: a schermo 12 schede e «e altri 192» (204 in tutto, demo), come dice il codice.
+2. ~~**Segmenti dei clienti**~~ chiusa il 21/12 (T09): il codice segue le Decisioni, precedenza Wholesale → VIP → New → At risk → Regular, VIP da 500 €, niente gruppo «Senza ordini» (chi non ha ordini è New).
+3. ~~**Lingua alla prima apertura**~~ chiusa il 22/12: il titolare tiene l'italiano per tutti (T04 chiuso).
+4. **Costo del venduto:** la decisione 12 aspetta un costo per prodotto, ma il catalogo ha già il campo costo (visto il 22/12 nel dettaglio di un prodotto) e le Finanze non lo tolgono: riga «manca», da riprendere col consulente in T12.
+5. ~~**Acquisto verificato**~~ chiusa il 21/12 (T10): il codice seguiva davvero la regola precedente (qualsiasi ordine non annullato); ora segue la Decisione 8, solo ordini pagati e non rimborsati per intero, ricalcolata a ogni lettura dell'elenco.
+
+## Conteggio per stato
+
+Righe delle sezioni, contate dallo script: **353**.
+
+| Stato | Righe |
+|---|---|
+| fatto e provato | 110 |
+| fatto, forma diversa | 130 |
+| logica fatta, manca a schermo | 1 |
+| manca | 65 |
+| deciso di non farlo | 7 |
+| bloccato da | 27 |
+| da verificare | 13 |
+| **Totale** | **353** |
+
+Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta, manca a schermo, m = manca, dn = deciso di non farlo, b = bloccato da, dv = da verificare):
+
+| Sezione | fp | fd | lm | m | dn | b | dv | Totale |
+|---|---|---|---|---|---|---|---|---|
+| 0 Generale: menu, layout, lingue | 13 | 6 | 0 | 1 | 1 | 0 | 0 | 21 |
+| 1 Dashboard (nota 01) | 4 | 19 | 0 | 13 | 0 | 5 | 1 | 42 |
+| 2 Ordini › All orders e scheda ordine (nota 02) | 9 | 16 | 0 | 2 | 0 | 0 | 1 | 28 |
+| 3 Orders › Packing board (nota 03) | 12 | 4 | 0 | 5 | 0 | 0 | 2 | 23 |
+| 4 Orders › Returns (nota 04) | 1 | 7 | 0 | 6 | 0 | 0 | 0 | 14 |
+| 5 Products › Catalog, Stock, Collections (nota 05) | 10 | 12 | 1 | 10 | 0 | 0 | 1 | 34 |
+| 6 Analytics › Sales, Visitors, Checkout funnel (nota 06) | 0 | 11 | 0 | 9 | 0 | 7 | 0 | 27 |
+| 7 Customers › People e Segments (nota 07) | 25 | 2 | 0 | 0 | 0 | 0 | 0 | 27 |
+| 8 Customers › Reviews (nota 08) | 11 | 2 | 0 | 2 | 2 | 1 | 1 | 19 |
+| 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 1 | 14 | 0 | 6 | 1 | 5 | 0 | 27 |
+| 10 Invoices (nota 10) | 1 | 19 | 0 | 1 | 3 | 0 | 0 | 24 |
+| 11 Discounts (nota 11) | 5 | 8 | 0 | 3 | 0 | 0 | 0 | 16 |
+| 12 Chats (nota 12) | 2 | 3 | 0 | 0 | 0 | 1 | 6 | 12 |
+| 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
+| 14 Apps (nota 14) | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 9 |
+| 15 Settings (nota 15) | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 17 |
+| 16 Help center (nota 16) | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
+
+Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in blocco, 320 nominate da un ticket o da una fase.
+
+## Quante voci mancano davvero
+
+- **Da fare per intero: 66** (manca 65, logica fatta ma non a schermo 1).
+- Da portare alla forma del riferimento: 130 (la funzione c'è già; per alcune la proposta è tenerle così).
+- Da guardare a schermo, con il motivo nella riga: 13.
+- Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
+- Decise di non farle: 7.
+- Fatte e provate: 110.

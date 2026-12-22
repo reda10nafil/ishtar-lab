@@ -6,6 +6,17 @@ import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPron
 import ADATTATORI from './elenco.mjs';
 import { installaGuardie } from './guardie.js';
 import { installaAzioniOrdine } from './azioni-ordine.js';
+import { installaBoardOrdini } from './board-ordini.js';
+import { installaBoardResi } from './board-resi.js';
+import { installaClientiValore } from './clienti-valore.js';
+import { installaRecensioni } from './recensioni.js';
+import { installaFinanza } from './finanza.js';
+import { installaFatture } from './fatture.js';
+import { installaNavigazione } from './navigazione.js';
+import { installaSuoni } from './suoni.js';
+import { installaSelettoreLingua } from '../lingua/selettore.js';
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs.
+import { t } from '../lingua/lingua.mjs';
 
 const ALIAS = 'ishtar:alias-id';
 
@@ -15,12 +26,12 @@ export async function api(path, method = 'GET', body) {
   let r;
   try {
     r = await fetch(path, { method, headers: { 'X-Ishtar-Local': '1', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
-  } catch { throw Object.assign(Error('Server Ishtar Lab non raggiungibile'), { stato: 0 }); }
+  } catch { throw Object.assign(Error(t('Server Ishtar Lab non raggiungibile')), { stato: 0 }); }
   const testo = await r.text();
   let dati = {};
   // Le pagine d'errore del ponte sono HTML: se ne tiene solo il messaggio.
-  try { dati = testo ? JSON.parse(testo) : {}; } catch { dati = { message: /<p>Message: ([^<]*)/.exec(testo)?.[1] || `Errore ${r.status}` }; }
-  if (!r.ok) throw Object.assign(Error(dati.message || `Richiesta non riuscita (${r.status})`), { stato: r.status, dati });
+  try { dati = testo ? JSON.parse(testo) : {}; } catch { dati = { message: /<p>Message: ([^<]*)/.exec(testo)?.[1] || t('Errore {stato}', { stato: r.status }) }; }
+  if (!r.ok) throw Object.assign(Error(dati.message || t('Richiesta non riuscita ({stato})', { stato: r.status })), { stato: r.status, dati });
   return dati;
 }
 
@@ -80,9 +91,9 @@ class ModuliReali {
   }
   verso(v, locale) {
     if (!this.alias.size) return v;
-    let t = JSON.stringify(v);
-    for (const [l, r] of this.alias) t = locale ? t.split(JSON.stringify(r)).join(JSON.stringify(l)) : t.split(JSON.stringify(l)).join(JSON.stringify(r));
-    return JSON.parse(t);
+    let testo = JSON.stringify(v);
+    for (const [l, r] of this.alias) testo = locale ? testo.split(JSON.stringify(r)).join(JSON.stringify(l)) : testo.split(JSON.stringify(l)).join(JSON.stringify(r));
+    return JSON.parse(testo);
   }
   // API usata dagli adattatori per scrivere: id del pannello sostituiti con quelli del database in percorso e corpo.
   apiServer = (path, method, body) => {
@@ -131,7 +142,7 @@ class ModuliReali {
       if (intanto.has(k)) this.ancora = true; else valori[k] = letti.get(k);
     }
     if (Object.keys(valori).length) this.applica(valori, falliti);
-    this.errore = errori.length ? `Alcuni moduli mostrano ancora i dati demo: ${errori.join(' · ')}` : '';
+    this.errore = errori.length ? t('Alcuni moduli mostrano ancora i dati demo: {elenco}', { elenco: errori.join(' · ') }) : '';
     this.chip();
     if (errori.length && !this.avvisato) { this.avvisato = true; this.avviso(this.errore, true); }
     return new Set([...Object.keys(valori), ...intanto]);
@@ -161,19 +172,19 @@ class ModuliReali {
       }
       if (!toccati.length) return;
       const daRileggere = new Set(), falliti = [];
-      const contesto = { api: this.apiServer, stato, avviso: t => this.avviso(t), server: this.server, idServer: id => this.alias.get(String(id)) ?? id };
+      const contesto = { api: this.apiServer, stato, avviso: testo => this.avviso(testo), server: this.server, idServer: id => this.alias.get(String(id)) ?? id };
       for (const [a, passi] of toccati) {
         // Un elenco i cui passi sono tutti rimandati (RIMANDA) non si rilegge: la pagina tiene il valore che sta scrivendo.
         let rimandati = 0;
         for (const p of passi) {
           try {
-            if (p.tipo === 'crea') { if (a.crea) this.aggiungiAlias(p.dopo.id, await a.crea(p.dopo, contesto)); else throw new NonSupportato(`Non si possono aggiungere ${a.etichetta || a.chiave} da qui nei dati reali.`); }
-            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(`Modifica di ${a.etichetta || a.chiave} non disponibile nei dati reali.`); if (await a.aggiorna(p.prima, p.dopo, contesto) === RIMANDA) rimandati++; }
-            else if (p.tipo === 'elimina') { if (a.elimina) await a.elimina(p.prima, contesto); else throw new NonSupportato(`Eliminazione di ${a.etichetta || a.chiave} non disponibile nei dati reali.`); }
+            if (p.tipo === 'crea') { if (a.crea) this.aggiungiAlias(p.dopo.id, await a.crea(p.dopo, contesto)); else throw new NonSupportato(t('Non si possono aggiungere {elenco} da qui nei dati reali.', { elenco: a.etichetta || a.chiave })); }
+            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(t('Modifica di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); if (await a.aggiorna(p.prima, p.dopo, contesto) === RIMANDA) rimandati++; }
+            else if (p.tipo === 'elimina') { if (a.elimina) await a.elimina(p.prima, contesto); else throw new NonSupportato(t('Eliminazione di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); }
           } catch (e) {
             if (p.tipo === 'crea') falliti.push(String(p.dopo.id));
-            const testo = e instanceof NonSupportato ? e.message : `Non salvato (${a.etichetta || a.chiave}): ${e.message}`;
-            this.avviso(`${testo} Ripristinati i valori del database.`, true);
+            const testo = e instanceof NonSupportato ? e.message : t('Non salvato ({elenco}): {errore}', { elenco: a.etichetta || a.chiave, errore: e.message });
+            this.avviso(t('{testo} Ripristinati i valori del database.', { testo }), true);
           }
         }
         if (rimandati === passi.length) continue;
@@ -219,10 +230,10 @@ class ModuliReali {
       this.reali.clear(); this.server.clear();
       if (Object.keys(valori).length) this.applica(valori);
       this.chip();
-      this.avviso('Il pannello mostra i dati dimostrativi del browser. Le modifiche non vengono salvate nel database.');
+      this.avviso(t('Il pannello mostra i dati dimostrativi del browser. Le modifiche non vengono salvate nel database.'));
     } else {
       await this.carica(ADATTATORI);
-      this.avviso('Il pannello usa i dati reali del database Ishtar Lab.');
+      this.avviso(t('Il pannello usa i dati reali del database Ishtar Lab.'));
     }
   }
 
@@ -237,8 +248,8 @@ class ModuliReali {
     }
     const reale = this.modalita === 'reale';
     el.dataset.modo = reale ? (this.errore ? 'parziale' : 'reale') : 'demo';
-    el.textContent = reale ? (this.errore ? 'Dati reali · parziale' : 'Dati reali') : 'Dati demo';
-    el.title = reale ? (this.errore || 'Ordini, clienti e gli altri moduli collegati leggono e salvano nel database.') : 'I moduli mostrano dati dimostrativi del browser.';
+    el.textContent = reale ? (this.errore ? t('Dati reali · parziale') : t('Dati reali')) : t('Dati demo');
+    el.title = reale ? (this.errore || t('Ordini, clienti e gli altri moduli collegati leggono e salvano nel database.')) : t('I moduli mostrano dati dimostrativi del browser.');
   }
 
   finestra() {
@@ -246,16 +257,16 @@ class ModuliReali {
     const reale = this.modalita === 'reale';
     const d = document.createElement('dialog');
     d.className = 'il-dialog modal glass il-modalita-dialog';
-    d.setAttribute('aria-label', 'Origine dei dati');
-    const elenco = ADATTATORI.map(a => `<li>${h(a.etichetta || a.chiave)}: ${this.reali.has(a.chiave) ? 'database' : 'demo del browser'}</li>`).join('');
-    d.innerHTML = `<header><h2>Origine dei dati</h2><button type="button" class="il-close btn" aria-label="Chiudi">×</button></header>
-      <div class="il-dialog-body"><p>${reale ? 'Ora il pannello usa i <b>dati reali</b> del database: ciò che crei o modifichi viene salvato. Gli elenchi vuoti si riempiono con ordini, clienti e altri dati veri.' : 'Ora il pannello mostra i <b>dati dimostrativi</b> salvati nel browser: utili per provare, ma non vengono salvati nel database.'}</p>
+    d.setAttribute('aria-label', t('Origine dei dati'));
+    const elenco = ADATTATORI.map(a => `<li>${h(a.etichetta || a.chiave)}: ${h(this.reali.has(a.chiave) ? t('database') : t('demo del browser'))}</li>`).join('');
+    d.innerHTML = `<header><h2>${h(t('Origine dei dati'))}</h2><button type="button" class="il-close btn" aria-label="${h(t('Chiudi'))}">×</button></header>
+      <div class="il-dialog-body"><p>${reale ? t('Ora il pannello usa i <b>dati reali</b> del database: ciò che crei o modifichi viene salvato. Gli elenchi vuoti si riempiono con ordini, clienti e altri dati veri.') : t('Ora il pannello mostra i <b>dati dimostrativi</b> salvati nel browser: utili per provare, ma non vengono salvati nel database.')}</p>
       ${this.errore ? `<p class="il-form-error" role="alert">${h(this.errore)}</p>` : ''}
-      <details><summary>Moduli</summary><ul>${elenco}</ul><p class="il-help">Il catalogo prodotti è sempre collegato al database.</p></details>
-      <footer><button type="button" class="btn" data-copia>Salva copia dei dati del browser</button><button type="button" class="btn btn--primary" data-passa>${reale ? 'Mostra i dati demo' : 'Usa i dati reali'}</button></footer></div>`;
+      <details><summary>${h(t('Moduli'))}</summary><ul>${elenco}</ul><p class="il-help">${h(t('Il catalogo prodotti è sempre collegato al database.'))}</p></details>
+      <footer><button type="button" class="btn" data-copia>${h(t('Salva copia dei dati del browser'))}</button><button type="button" class="btn btn--primary" data-passa>${h(reale ? t('Mostra i dati demo') : t('Usa i dati reali'))}</button></footer></div>`;
     document.body.append(d);
     d.querySelector('.il-close').onclick = () => { d.close(); d.remove(); };
-    d.querySelector('[data-copia]').onclick = async e => { e.target.disabled = true; try { const nome = await this.copiaBrowser(); this.avviso(`Copia salvata in backup/browser/${nome}`); } catch (err) { this.avviso(`Copia non salvata: ${err.message}`, true); } finally { e.target.disabled = false; } };
+    d.querySelector('[data-copia]').onclick = async e => { e.target.disabled = true; try { const nome = await this.copiaBrowser(); this.avviso(t('Copia salvata in backup/browser/{nome}', { nome })); } catch (err) { this.avviso(t('Copia non salvata: {errore}', { errore: err.message }), true); } finally { e.target.disabled = false; } };
     // L'orologio del pannello (data di oggi o 30 ottobre della demo) si fissa all'avvio: dopo il cambio si ricarica.
     d.querySelector('[data-passa]').onclick = async e => { e.target.disabled = true; await this.imposta(reale ? 'demo' : 'reale'); d.close(); d.remove(); setTimeout(() => location.reload(), 900); };
     d.showModal();
@@ -267,8 +278,17 @@ if (!window.IshtarModuli) {
   window.IshtarModuli = moduli;
   installaGuardie(moduli);
   installaAzioniOrdine(moduli);
+  installaBoardOrdini(moduli);
+  installaBoardResi(moduli);
+  installaClientiValore();
+  installaRecensioni(moduli);
+  installaFinanza(moduli);
+  installaFatture(moduli);
+  installaNavigazione();
+  installaSuoni();
+  installaSelettoreLingua();
   window.addEventListener('ishtar:legacy-change', () => moduli.cambiato());
   window.addEventListener('beforeunload', e => { if (moduli.inCorso) { e.preventDefault(); e.returnValue = ''; } });
-  const via = () => moduli.avvia().catch(e => moduli.avviso(`Dati reali non caricati: ${e.message}`, true));
+  const via = () => moduli.avvia().catch(e => moduli.avviso(t('Dati reali non caricati: {errore}', { errore: e.message }), true));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();
 }

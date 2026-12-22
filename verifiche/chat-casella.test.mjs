@@ -1,5 +1,6 @@
 // Aiuti puri della pagina Chats (frontend/ishtar-lab/chat/casella.mjs): orari, nomi, importi, elenco, stato delle risposte.
 process.env.TZ = 'Europe/Rome';
+await import('./lingua-inglese.mjs');
 const {test} = await import('node:test');
 const {default: assert} = await import('node:assert/strict');
 const {

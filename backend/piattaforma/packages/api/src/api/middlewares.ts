@@ -15,6 +15,9 @@ import { rotteImpostazioni } from "./rotte/impostazioni"
 import { rotteAssistenza } from "./rotte/assistenza"
 import { rotteAvvisi } from "./rotte/avvisi"
 import { rotteConversazioni } from "./rotte/conversazioni"
+import { rotteRecensioni } from "./rotte/recensioni"
+import { rotteSpese } from "./rotte/spese"
+import { rotteFatture } from "./rotte/fatture"
 import { permesso } from "./rotte/permesso"
 
 /** Le rotte di Ishtar Lab dichiarano qui il permesso richiesto: il limite vive sul server. */
@@ -53,5 +56,8 @@ export default defineMiddlewares({
     ...rotteAssistenza,
     ...rotteAvvisi,
     ...rotteConversazioni,
+    ...rotteRecensioni,
+    ...rotteSpese,
+    ...rotteFatture,
   ],
 })

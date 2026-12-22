@@ -132,7 +132,7 @@ def inoltra(metodo, destinazione, corpo, tipo):
 # esistenti nei soli gruppi qui sotto e dai metodi che esportano: nessun percorso inventato, nessun proxy generico.
 GRUPPI_MODULI = ("clienti", "sconti", "carte-regalo", "ingrosso", "team", "impostazioni", "avvisi", "registro",
                  "assistenza", "magazzino", "ordini", "cassa", "analisi", "marketing", "negozio-online", "evasioni",
-                 "catalogo/collezioni", "permessi/me")
+                 "catalogo/collezioni", "permessi/me", "recensioni", "spese", "fatture")
 PARAMETRI_MODULI = {"q", "limit", "offset", "stato", "canale", "tipo", "azienda", "segmento", "periodo", "da", "a",
                     "fase", "ordine", "ordina", "citta", "gruppo", "tutte", "cliente", "giorni", "mese", "anno", "pagina", "filtro", "vista"}
 _ROTTE_MODULI = None

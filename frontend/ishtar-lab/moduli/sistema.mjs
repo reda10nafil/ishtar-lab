@@ -1,6 +1,9 @@
 // Moduli di sistema del pannello ↔ API Ishtar Lab: impostazioni, team, avvisi, registro, assistenza, app, collezioni.
 // Le traduzioni sono funzioni pure (verifiche/moduli-sistema.test.mjs); gli adattatori seguono il contratto di motore.mjs.
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs. Restano come sono i
+// valori scritti nello stato e confrontati da logica o test («Team member», «No role», «Invited», «Free», argomenti…).
 import { unitoNome, ms, campiCambiati, NonSupportato, RIMANDA } from './motore.mjs';
+import { t } from '../lingua/lingua.mjs';
 
 const P = '/api/m';
 const testo = v => String(v ?? '').trim();
@@ -109,7 +112,7 @@ export const impostazioni = {
   chiave: 'settings',
   tipo: 'oggetto',
   gruppo: 'impostazioni',
-  etichetta: 'impostazioni',
+  etichetta: t('impostazioni'),
   rileggi: ['notices'],
   async carica(api) {
     const [imp, pref] = await Promise.all([api(`${P}/impostazioni`), api(`${P}/avvisi/preferenze`).catch(() => null)]);
@@ -131,7 +134,7 @@ export const impostazioni = {
       ...cambiati.filter(k => LOCALI.includes(k)),
       ...AVVISI_LOCALI.filter(k => !!prima.alerts?.[k] !== !!dopo.alerts?.[k]).map(k => `alerts.${k}`),
     ];
-    if (soloBrowser.length) avviso(`Salvato solo in questo browser (${soloBrowser.join(', ')}): il database non ha questi campi.`);
+    if (soloBrowser.length) avviso(t('Salvato solo in questo browser ({campi}): il database non ha questi campi.', { campi: soloBrowser.join(', ') }));
   },
 };
 
@@ -156,7 +159,7 @@ export function staffDaServer(team = {}, nomeLocale = nomeProprietarioLocale()) 
   const etichette = new Map((team.ruoli || []).map(r => [r.id, r.etichetta]));
   const utenti = [...(team.collaboratori || [])].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
   const io = utenti.find(u => u.id === team.io);
-  if (!io) throw new Error('utente collegato non trovato nel team');
+  if (!io) throw new Error(t('utente collegato non trovato nel team'));
   const persona = (u, i) => ({
     id: idStaff(u.id, team.io),
     name: u.id === team.io && !unitoNome(u.first_name, u.last_name) && nomeLocale ? nomeLocale : nomeDa(u.email, u.first_name, u.last_name),
@@ -185,32 +188,32 @@ const eInvito = (x, idDb) => x.role === RUOLO_INVITO || /^invite_/.test(String(i
 export const team = {
   chiave: 'staff',
   gruppo: 'team',
-  etichetta: 'team',
+  etichetta: t('team'),
   async carica(api) {
     return staffDaServer(await api(`${P}/team`));
   },
   // Un invito vero parte solo da qui: email e ruolo, il nome scritto nel pannello non si salva.
   async crea(x, { api }) {
     const corpo = staffVersoServer(x);
-    if (!corpo.ruolo) throw new NonSupportato('Il ruolo di proprietario non si assegna con un invito.');
+    if (!corpo.ruolo) throw new NonSupportato(t('Il ruolo di proprietario non si assegna con un invito.'));
     return (await api(`${P}/team`, 'POST', corpo)).invito.id;
   },
   async aggiorna(prima, dopo, { api, idServer }) {
     const cambiati = campiCambiati(prima, dopo).filter(k => !['role', 'hue'].includes(k));
     if (!cambiati.length) return;
-    if (eProprietario(prima)) throw new NonSupportato('Il profilo del proprietario non si modifica dal pannello.');
+    if (eProprietario(prima)) throw new NonSupportato(t('Il profilo del proprietario non si modifica dal pannello.'));
     const idDb = idServer ? idServer(prima.id) : prima.id;
     if (cambiati.includes('access')) {
-      if (eInvito(prima, idDb)) throw new NonSupportato('Il ruolo di un invito non si cambia: annulla l\'invito e invia di nuovo.');
+      if (eInvito(prima, idDb)) throw new NonSupportato(t('Il ruolo di un invito non si cambia: annulla l\'invito e invia di nuovo.'));
       const ruolo = RUOLO_DA_ACCESSO[dopo.access];
-      if (!ruolo) throw new NonSupportato('Il ruolo di proprietario non si assegna dal pannello.');
+      if (!ruolo) throw new NonSupportato(t('Il ruolo di proprietario non si assegna dal pannello.'));
       await api(`${P}/team/${seg(idDb)}`, 'POST', { ruolo });
     }
-    if (cambiati.includes('active')) throw new NonSupportato('Gli accessi non si sospendono nei dati reali: si può solo rimuovere la persona dal team.');
-    if (cambiati.some(k => k !== 'access')) throw new NonSupportato('Nome ed email di un collaboratore non si modificano dal pannello.');
+    if (cambiati.includes('active')) throw new NonSupportato(t('Gli accessi non si sospendono nei dati reali: si può solo rimuovere la persona dal team.'));
+    if (cambiati.some(k => k !== 'access')) throw new NonSupportato(t('Nome ed email di un collaboratore non si modificano dal pannello.'));
   },
   async elimina(x, { api, idServer }) {
-    if (eProprietario(x)) throw new NonSupportato('Il proprietario non si rimuove dal team.');
+    if (eProprietario(x)) throw new NonSupportato(t('Il proprietario non si rimuove dal team.'));
     const idDb = idServer ? idServer(x.id) : x.id;
     await api(eInvito(x, idDb) ? `${P}/team/inviti/${seg(idDb)}` : `${P}/team/${seg(idDb)}`, 'DELETE');
   },
@@ -257,7 +260,7 @@ export function chiaviDaSegnare(statoAvvisi = [], serverAvvisi = [], id) {
 export const avvisi = {
   chiave: 'notices',
   gruppo: 'avvisi',
-  etichetta: 'avvisi',
+  etichetta: t('avvisi'),
   async carica(api) {
     giaLetti.clear();
     const d = await api(`${P}/avvisi`);
@@ -268,16 +271,16 @@ export const avvisi = {
   async aggiorna(prima, dopo, { api, stato, server }) {
     const cambiati = campiCambiati(prima, dopo);
     if (cambiati.includes('read')) {
-      if (!dopo.read) throw new NonSupportato('Un avviso già letto non torna da leggere nei dati reali.');
+      if (!dopo.read) throw new NonSupportato(t('Un avviso già letto non torna da leggere nei dati reali.'));
       if (!giaLetti.has(String(dopo.id))) {
         const chiavi = chiaviDaSegnare(stato?.notices, server?.get?.('notices'), dopo.id);
         chiavi.forEach(k => giaLetti.add(k));   // anche se la richiesta fallisce: un solo invio e un solo avviso d'errore
         for (let i = 0; i < chiavi.length; i += 1000) await api(`${P}/avvisi/letti`, 'POST', { chiavi: chiavi.slice(i, i + 1000) });
       }
     }
-    if (cambiati.some(k => k !== 'read')) throw new NonSupportato('Gli avvisi si possono solo segnare come letti.');
+    if (cambiati.some(k => k !== 'read')) throw new NonSupportato(t('Gli avvisi si possono solo segnare come letti.'));
   },
-  async elimina() { throw new NonSupportato('Gli avvisi non si eliminano: spariscono quando il problema è risolto.'); },
+  async elimina() { throw new NonSupportato(t('Gli avvisi non si eliminano: spariscono quando il problema è risolto.')); },
 };
 
 /* ───────────── Registro attività (stato.log, sola lettura) ───────────── */
@@ -312,10 +315,10 @@ export function voceDaServer(v, perEmail = new Map()) {
 export const registro = {
   chiave: 'log',
   gruppo: 'registro',
-  etichetta: 'registro attività',
+  etichetta: t('registro attività'),
   async carica(api) {
-    const [d, t] = await Promise.all([api(`${P}/registro`), api(`${P}/team`).catch(() => null)]);
-    const perEmail = staffPerEmail(t || {});
+    const [d, squadra] = await Promise.all([api(`${P}/registro`), api(`${P}/team`).catch(() => null)]);
+    const perEmail = staffPerEmail(squadra || {});
     return (d.voci || []).map(v => voceDaServer(v, perEmail));
   },
   // Le pagine aggiungono una voce a ogni azione: il server registra già le scritture, qui non si salva nulla.
@@ -352,7 +355,7 @@ export const richiestaVersoServer = x => ({
 export const assistenza = {
   chiave: 'tickets',
   gruppo: 'assistenza',
-  etichetta: 'richieste di assistenza',
+  etichetta: t('richieste di assistenza'),
   rileggi: ['notices'],
   async carica(api) {
     const d = await api(`${P}/assistenza/richieste?limit=100`);
@@ -365,10 +368,10 @@ export const assistenza = {
     const cambiati = campiCambiati(prima, dopo);
     if (cambiati.includes('status')) {
       const stato = STATI_SERVER[dopo.status];
-      if (!stato) throw new NonSupportato('Stato della richiesta non valido.');
+      if (!stato) throw new NonSupportato(t('Stato della richiesta non valido.'));
       await api(`${P}/assistenza/richieste/${seg(prima.id)}/stato`, 'POST', { stato });
     }
-    if (cambiati.some(k => k !== 'status')) throw new NonSupportato('Oggetto, argomento e testo di una richiesta inviata non si modificano.');
+    if (cambiati.some(k => k !== 'status')) throw new NonSupportato(t('Oggetto, argomento e testo di una richiesta inviata non si modificano.'));
   },
   async elimina(x, { api }) {
     await api(`${P}/assistenza/richieste/${seg(x.id)}`, 'DELETE');
@@ -403,18 +406,18 @@ export function appVersoServer(prima, dopo) {
 export const app = {
   chiave: 'apps',
   gruppo: 'app',
-  etichetta: 'app',
+  etichetta: t('app'),
   async carica(api) {
     const d = await api(`${P}/impostazioni/app`);
     return (d.app || []).map(appDaServer);
   },
-  async crea() { throw new NonSupportato('Le app arrivano dal catalogo: si possono solo installare o spegnere.'); },
+  async crea() { throw new NonSupportato(t('Le app arrivano dal catalogo: si possono solo installare o spegnere.')); },
   async aggiorna(prima, dopo, { api }) {
     const corpo = appVersoServer(prima, dopo);
     if (Object.keys(corpo).length) await api(`${P}/impostazioni/app/${seg(prima.id)}`, 'POST', corpo);
-    if (campiCambiati(prima, dopo).some(k => !['installed', 'on'].includes(k))) throw new NonSupportato('Delle app si salvano solo installazione e accensione.');
+    if (campiCambiati(prima, dopo).some(k => !['installed', 'on'].includes(k))) throw new NonSupportato(t('Delle app si salvano solo installazione e accensione.'));
   },
-  async elimina() { throw new NonSupportato('Le app non si eliminano: si possono disinstallare.'); },
+  async elimina() { throw new NonSupportato(t('Le app non si eliminano: si possono disinstallare.')); },
 };
 
 /* ───────────── Collezioni (stato.collections) ───────────── */
@@ -442,7 +445,7 @@ const CAMPI_COLLEZIONE = ['name', 'desc', 'live', 'products'];
 export const collezioni = {
   chiave: 'collections',
   gruppo: 'collezioni',
-  etichetta: 'collezioni',
+  etichetta: t('collezioni'),
   async carica(api) {
     const d = await api(`${P}/catalogo/collezioni`);
     return (d.collezioni || []).map(collezioneDaServer);
@@ -456,7 +459,7 @@ export const collezioni = {
   async aggiorna(prima, dopo, { api, stato }) {
     const cambiati = campiCambiati(prima, dopo);
     if (cambiati.length === 1 && cambiati[0] === 'products' && soloRiparazione(prima.products, dopo.products, stato?.products)) return;
-    if (cambiati.some(k => !CAMPI_COLLEZIONE.includes(k))) throw new NonSupportato('Questa modifica della collezione non si può salvare nei dati reali.');
+    if (cambiati.some(k => !CAMPI_COLLEZIONE.includes(k))) throw new NonSupportato(t('Questa modifica della collezione non si può salvare nei dati reali.'));
     const corpo = {};
     if (cambiati.includes('name') && testo(dopo.name)) corpo.titolo = testo(dopo.name);
     if (cambiati.includes('desc')) corpo.descrizione = testo(dopo.desc) || null;
@@ -472,7 +475,7 @@ export const collezioni = {
   // La pagina non ha un comando per eliminare collezioni: se una sparisce è un errore dello stato e non si cancella
   // nulla. La rotta DELETE resta pronta per un pulsante futuro.
   async elimina() {
-    throw new NonSupportato('Le collezioni non si eliminano da qui: nessuna è stata cancellata dal database.');
+    throw new NonSupportato(t('Le collezioni non si eliminano da qui: nessuna è stata cancellata dal database.'));
   },
 };
 

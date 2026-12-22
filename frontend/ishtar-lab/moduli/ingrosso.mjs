@@ -2,7 +2,9 @@
 // Forme del pannello: stockist {id, name, town, contact, since, terms, tint}; deal {id, stockist, stage, title, units, value, t}.
 // La bacheca del pannello ha quattro colonne fisse (Enquiry, Samples sent, Ordered, Shipped), le API cinque fasi
 // (richiesta, trattativa, campione, accordo, perso): si legano solo le fasi con lo stesso significato.
+// Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs.
 import { ms, campiCambiati, NonSupportato } from './motore.mjs';
+import { t } from '../lingua/lingua.mjs';
 
 const enc = encodeURIComponent;
 const testo = v => String(v ?? '').trim();
@@ -14,9 +16,9 @@ export const FASE_DA_STAGE = ['richiesta', 'campione', 'accordo'];
 export const STAGE_DA_FASE = { richiesta: 0, trattativa: 0, campione: 1, accordo: 2 };
 
 export function faseDi(stage) {
-  if (stage === 3) throw new NonSupportato('Nei dati reali non c\'è la fase «Shipped»: le trattative arrivano fino a «Ordered» (accordo), la spedizione si segue nell\'ordine.');
+  if (stage === 3) throw new NonSupportato(t('Nei dati reali non c\'è la fase «Shipped»: le trattative arrivano fino a «Ordered» (accordo), la spedizione si segue nell\'ordine.'));
   const fase = FASE_DA_STAGE[stage];
-  if (!fase) throw new NonSupportato('Questa fase della trattativa non esiste nei dati reali.');
+  if (!fase) throw new NonSupportato(t('Questa fase della trattativa non esiste nei dati reali.'));
   return fase;
 }
 
@@ -42,14 +44,14 @@ export const rivenditoreVersoServer = x => ({
   ...Object.fromEntries(Object.entries(CAMPI_RIVENDITORE).map(([k, campo]) => [campo, testo(x[k])])),
 });
 
-export const trattativaDaServer = t => ({
-  id: t.id,
-  stockist: t.rivenditore?.id,
-  stage: STAGE_DA_FASE[t.fase],
-  title: t.titolo,
+export const trattativaDaServer = x => ({
+  id: x.id,
+  stockist: x.rivenditore?.id,
+  stage: STAGE_DA_FASE[x.fase],
+  title: x.titolo,
   units: 0,               // le API non registrano le unità
-  value: Number(t.valore_stimato) || 0,
-  t: ms(t.creata_il) ?? Date.now(),
+  value: Number(x.valore_stimato) || 0,
+  t: ms(x.creata_il) ?? Date.now(),
 });
 
 const valore = v => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
@@ -57,7 +59,7 @@ const valore = v => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : 
 export const rivenditori = {
   chiave: 'stockists',
   gruppo: 'ingrosso',
-  etichetta: 'rivenditori',
+  etichetta: t('rivenditori'),
   async carica(api) {
     // Tutti i rivenditori: ogni trattativa del pannello deve ritrovare il suo (la pagina ne legge il nome).
     const tutti = [];
@@ -78,7 +80,7 @@ export const rivenditori = {
     const corpo = {};
     for (const [k, campo] of Object.entries(CAMPI_RIVENDITORE)) if (cambiati.includes(k)) corpo[campo] = s[campo];
     if (!cambiati.includes('name') && !Object.keys(corpo).length) {
-      if (cambiati.some(k => !DERIVATI_RIVENDITORE.includes(k))) throw new NonSupportato('Questa modifica del rivenditore non si può salvare nei dati reali.');
+      if (cambiati.some(k => !DERIVATI_RIVENDITORE.includes(k))) throw new NonSupportato(t('Questa modifica del rivenditore non si può salvare nei dati reali.'));
       return;
     }
     await api(`/api/m/ingrosso/rivenditori/${enc(prima.id)}`, 'POST', { nome: s.nome, ...corpo });
@@ -92,12 +94,12 @@ export const rivenditori = {
 export const trattative = {
   chiave: 'deals',
   gruppo: 'ingrosso',
-  etichetta: 'trattative all\'ingrosso',
+  etichetta: t('trattative all\'ingrosso'),
   // Dopo una scrittura si rilegge anche l'elenco dei rivenditori, così ogni trattativa ritrova il suo.
   rileggi: ['stockists'],
   async carica(api) {
     const d = await api('/api/m/ingrosso/trattative');
-    return (d.trattative || []).filter(t => t.fase in STAGE_DA_FASE && t.rivenditore?.id).map(trattativaDaServer);
+    return (d.trattative || []).filter(x => x.fase in STAGE_DA_FASE && x.rivenditore?.id).map(trattativaDaServer);
   },
   async crea(x, { api }) {
     const corpo = { titolo: testo(x.title), rivenditore_id: x.stockist, valore_stimato: valore(x.value), fase: faseDi(x.stage ?? 0) };
@@ -112,8 +114,8 @@ export const trattative = {
     const sposta = cambiati.includes('stage');
     if (!sposta && !Object.keys(corpo).length) {
       // «t» lo cambia la pagina quando sposta una carta: si rilegge dal server. Le unità non hanno un campo nelle API.
-      if (cambiati.includes('units')) throw new NonSupportato('Le unità delle trattative non si salvano nei dati reali.');
-      if (cambiati.some(k => k !== 't')) throw new NonSupportato('Questa modifica della trattativa non si può salvare nei dati reali.');
+      if (cambiati.includes('units')) throw new NonSupportato(t('Le unità delle trattative non si salvano nei dati reali.'));
+      if (cambiati.some(k => k !== 't')) throw new NonSupportato(t('Questa modifica della trattativa non si può salvare nei dati reali.'));
       return;
     }
     const fase = sposta ? faseDi(dopo.stage) : null;

@@ -88,6 +88,8 @@ export const RUOLI_ADMIN: Ruolo[] = [
       customers: "view",
       evasioni: "view",
       margini: "view",
+      spese: "view",
+      fatture: "view",
       payouts: "view",
       outfit: "view",
       sconti: "view",
@@ -194,7 +196,7 @@ export const AREE_ADMIN: Area[] = [
   { id: "prodotti", etichetta: "Products and inventory", permessi: ["products", "magazzino"] },
   { id: "clienti", etichetta: "Customers", permessi: ["customers", "conversazioni"] },
   { id: "sconti", etichetta: "Discounts and marketing", permessi: ["sconti", "marketing"] },
-  { id: "analisi", etichetta: "Analytics and margins", permessi: ["analisi", "margini"] },
+  { id: "analisi", etichetta: "Analytics, margins, expenses and invoices", permessi: ["analisi", "margini", "spese", "fatture"] },
   { id: "impostazioni", etichetta: "Settings and team", permessi: ["impostazioni", "users", "connettori", "registro"] },
 ]
 

@@ -1,11 +1,13 @@
 ---
 title: "Ishtar Lab - Inizia qui"
-updated: 2026-11-21
+updated: 2026-12-21
 type: documentazione-progetto
 tags: [ishtar-lab, indice]
 ---
 
 # Ishtar Lab - Inizia qui
+
+**Riferimento esterno (21 dicembre 2026):** il piano da seguire è [[Riferimento esterno - piano di rifacimento]] (menu, lingue IT/EN, layout, Customers, Orders, Finances, Invoices come nel riferimento); prove e backup in [[Riferimento esterno - avanzamento]]; note di analisi in `02 Roadmap/Riferimento esterno - analisi/`.
 
 **Connettori (21 novembre, notte):** accesso semplificato e import dai negozi in [[Connettori - accesso semplice e import dai negozi]].
 

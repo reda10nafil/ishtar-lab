@@ -25,3 +25,333 @@
 .il-azioni-ordine { display: contents; }
 .drawer__foot > .il-azioni-ordine > .btn { flex: 1; }
 .drawer__foot:has(> .il-azioni-ordine > .btn) { flex-wrap: wrap; }
+/* Board iniettate (board.js): classi della board dell'ingrosso (lane, dcard) con il loro foglio di stile originale. */
+.il-board { margin-top: var(--gap); }
+.il-board .lane.il-volo { z-index: 4; }
+.il-board .lane__more { margin: 2px 6px 0; font-size: var(--fs-sm); font-weight: 600; text-align: center; }
+.il-board .dcard__foot { gap: 8px; }
+.il-board .il-dcard__fine { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.il-board .il-dcard__fine .ibtn { width: 30px; height: 30px; }
+.il-board .dcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Packing board (board-ordini.js): dal 21/12/2026 è la scheda Orders › Packing board, montata nel contenitore
+   [data-il-packing] che il bundle degli ordini disegna su quella scheda. Non serve più nascondere l'elenco. */
+.il-packing > .il-board { margin-top: 0; }
+/* Resi (board-resi.js): con la board si nascondono il filtro «Show» e l'elenco sotto le statistiche. */
+html[data-il-vista-resi="board"] .view .ostats--3 ~ :not(.il-board) { display: none; }
+.il-board .il-dcard__motivo { margin: -4px 0 0; font-size: var(--fs-sm); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.phead__actions > .il-vista { margin-right: 4px; }
+@media (max-width: 760px) { .phead__actions > .il-vista { order: 9; } }
+/* Board dell'ingrosso (pagina canali): le colonne «glass» sono contesti di sovrapposizione; quella che contiene la scheda
+   presa o in volo (trasformazione in corso) sale sopra le altre, altrimenti la scheda passa sotto le colonne a destra. */
+.board .lane:has(.dcard.is-drag), .board .lane:has(> .lane__list > .dcard[style*="translate"]) { z-index: 4; }
+/* Tutte le board (packing, resi, ingrosso) nella larghezza disponibile (21/12/2026). Il foglio originale vuole colonne
+   di almeno 240 px: sotto 1014 px di spazio (1280, 1100 col menu ridotto, 820) la quarta colonna usciva con la barra
+   grigia del browser. Il genitore della board diventa contenitore di query; «.view .board» vince sul foglio originale,
+   che si carica dopo questo. Largo: quattro colonne intere, fino a 860 px di spazio (1024 col menu ridotto ne ha circa
+   884: il titolare vuole tutte e quattro le colonne nella pagina, 21/12 notte). Sotto (tablet verticale, 820): due
+   colonne intere per vista, si scorre con aggancio. Telefono: una colonna all'82% con quella dopo che si affaccia, come
+   nel foglio originale e nel riferimento. */
+.view:has(> .board), .view :has(> .board) { container-type: inline-size; }
+.view .board { grid-template-columns: repeat(4, minmax(0, 1fr)); overscroll-behavior-x: contain; }
+@container (width < 860px) {
+  .view .board { grid-template-columns: repeat(4, calc((100% - var(--gap)) / 2)); scroll-snap-type: x mandatory; }
+}
+@container (width < 560px) {
+  .view .board { grid-template-columns: repeat(4, 82%); }
+}
+/* Schede delle board con quattro colonne strette (da 1024 a 1280 le colonne sono larghe 204-230 px): il nome del cliente
+   o del rivenditore e «numero · luogo» si troncavano coi puntini, e nei resi il totale usciva dalla colonna. Ora i testi
+   vanno a capo e il piede manda il totale sulla riga sotto quando non c'è posto (21/12/2026, notte). */
+.view .board .dcard .cell__text b, .view .board .dcard .cell__text small { white-space: normal; text-overflow: clip; overflow-wrap: break-word; }
+.view .board .dcard__foot { flex-wrap: wrap; row-gap: 6px; }
+/* Barra di scorrimento sottile e glass, solo dove la board scorre: pollice col colore del testo attenuato, binario
+   trasparente. In Chrome ::-webkit-scrollbar; dove non esiste, le proprietà standard. */
+.view .board::-webkit-scrollbar { height: 6px; }
+.view .board::-webkit-scrollbar-track { background: transparent; margin: 0 14px; }
+.view .board::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--ink) 18%, transparent); border-radius: 99px; }
+.view .board::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--ink) 30%, transparent); }
+@supports not selector(::-webkit-scrollbar) {
+  .view .board { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) transparent; }
+}
+
+/* Clienti › Segments (clienti-valore.js), come nel riferimento: soglie, cinque schede seg-card glass del pannello
+   (una scelta, con l'anello), il gruppo scelto in section.card con i clienti in tre colonne, poi le fasce dei giorni. */
+.il-segmenti { display: grid; gap: var(--gap); }
+.il-seg__barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.il-seg__barra > p { flex: 1 1 320px; margin: 0; font-size: var(--fs-sm); }
+.il-valore__soglie { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.il-valore__soglia { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.il-seg__avviso { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
+.card .il-seg__avviso { margin: 0 20px 14px; } /* in People sta nella scheda della tabella, sotto i filtri */
+.segs.il-segs { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* .segs del bundle arriva dopo: serve la classe doppia */
+.seg-card.il-seg { position: relative; gap: 10px; min-width: 0; font: inherit; color: inherit; text-align: left; border: 0; border-radius: var(--r-lg); cursor: pointer;
+  transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+.il-seg .pill { align-self: flex-start; }
+.il-seg:hover { transform: translateY(-1px); }
+.il-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.il-seg[aria-pressed="true"] { box-shadow: inset 0 1px 0 var(--edge), 0 0 0 2px var(--accent), var(--shadow); }
+.il-seg__regola { min-height: 2.6em; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; line-height: 1.3; }
+.il-seg__spesa { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.il-seg__spesa b { color: var(--ink); font-weight: 600; }
+.il-seg__gruppo .chead, .il-seg__fasce .chead { flex-wrap: wrap; }
+.il-seg__gruppo .chead .btn { margin-left: auto; }
+.il-seg__membri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.il-seg__membro { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 14px; border-radius: var(--r-md); color: inherit; text-decoration: none;
+  background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); transition: background .2s var(--ease); }
+.il-seg__membro .cell__text { flex: 1; }
+.il-seg__membro:hover, .il-seg__membro:focus-visible { background: var(--card-3); }
+.il-seg__membro:hover .cell__text b, .il-seg__membro:focus-visible .cell__text b { color: var(--accent-text); }
+.il-seg__speso { font-weight: 600; white-space: nowrap; }
+.il-seg__gruppo .il-valore__vuoto { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.il-valore__fasce { --sc: var(--accent); display: grid; gap: 8px; margin-top: 6px; }
+.il-valore__fascia { display: grid; grid-template-columns: 124px minmax(0, 1fr) 40px; align-items: center; gap: 10px; }
+.il-valore__fascia small { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.il-valore__fascia b { font-size: var(--fs-sm); text-align: right; }
+.il-seg-dialog footer { flex-wrap: wrap; }
+.il-seg-dialog [data-bozza][aria-disabled="true"] { opacity: .5; pointer-events: none; }
+@media (width <= 1279px) {
+  .segs.il-segs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .il-seg__membri { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width <= 760px) {
+  .segs.il-segs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .il-seg__membri { grid-template-columns: 1fr; }
+}
+@media (width <= 420px) { .segs.il-segs { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .il-seg, .il-seg__membro { transition: none; } .il-seg:hover { transform: none; } }
+
+/* ───── Schede ospite (moduli/scheda-ospite.js): Clienti › Reviews ─────
+   Sul percorso proprio il pannello originale mostra la prima scheda della pagina: i suoi elementi si spengono qui,
+   senza toccarli. html[data-il-ospite] vale il percorso della scheda aperta. */
+html[data-il-ospite] .view > nav.tabs ~ :not(.il-ospite) { display: none !important; }
+html[data-il-ospite] .view nav.tabs > a[aria-current="page"]:not(.il-ospite-tab) { color: var(--muted); }
+html[data-il-ospite] .view nav.tabs > a[aria-current="page"]:not(.il-ospite-tab):hover { color: var(--ink); }
+html[data-il-ospite] .view nav.tabs > a[aria-current="page"]:not(.il-ospite-tab) .badge { background: var(--card-3); color: var(--ink-2); }
+html[data-il-ospite] .view nav.tabs > .tabs__line:not(.il-ospite-linea) { opacity: 0 !important; }
+html[data-il-ospite] .snav__subs a[aria-current="page"]:not(.il-ospite-sub) { color: var(--muted); }
+html[data-il-ospite] .snav__subs a[aria-current="page"]:not(.il-ospite-sub)::before { background: var(--line-2); box-shadow: none; }
+html[data-il-ospite] .allpages__subs a[aria-current="page"]:not(.il-ospite-sub) { background: var(--glass-3); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+html[data-il-ospite] .view .phead__text > p:not(.il-ospite-sottotitolo) { display: none; }
+.il-ospite-sottotitolo { display: none; }
+html[data-il-ospite] .il-ospite-sottotitolo { display: block; }
+.il-ospite-tab .badge[hidden] { display: none; }
+html[data-il-ospite] .crumbs > b[aria-current="page"]:not(.il-ospite-crumb) { display: none; }
+html[data-il-ospite] .top__brand > b:not(.il-ospite-marchio) { display: none; }
+
+/* ───── Settings e Help in fondo al menu (fase 1, 21/12/2026) ─────
+   Il bundle index li disegna in .side__foot, sopra il riquadro dell'obiettivo, così restano visibili anche a 1280×800,
+   dove il menu scorre. La pillola animata vive solo dentro .snav: qui la voce aperta usa la stessa superficie, ferma. */
+.snav-fondo { display: flex; flex-direction: column; padding-top: 6px; border-top: 1px solid var(--line); }
+.snav-fondo .snav__item[aria-current="page"] { background: #ffffffc7; box-shadow: inset 0 1px #fff, 0 0 0 1px #ffffff80, 0 6px 16px -8px #461e2a59; }
+[data-theme=dark] .snav-fondo .snav__item[aria-current="page"] { background: #ffffff29; box-shadow: inset 0 1px #ffffff40, 0 0 0 1px #ffffff0f, 0 6px 16px -8px #0009; }
+html.is-rail .snav-fondo { padding-inline: 2px; }
+/* Menu sugli schermi bassi (ticket 15, 21/12/2026 notte). Con Orders aperto il menu era alto 824 px e se ne vedevano
+   486 a 1280×800: tutto il gruppo Money (Finances, Invoices, Discounts) restava sotto il taglio, e a 1440×900 Discounts.
+   Sotto i 960 px di altezza, col menu pieno (non la barra a icone), righe e piede si stringono: voci 32 px, sottovoci 28,
+   margini dei gruppi e del piede più corti. Sotto i 760 px il riquadro dell'obiettivo sparisce, come fa già il menu a
+   icone del foglio originale, e le righe scendono a 30 e 26 px. Il menu che deve scorrere comunque mostra una barra sottile, invece di nessuna. */
+@media (min-width: 1280px) and (max-height: 959px) {
+  html:not(.is-rail) .side__head { padding-top: 14px; }
+  html:not(.is-rail) .snav { padding-top: 2px; }
+  html:not(.is-rail) .snav .snav__item, html:not(.is-rail) .snav-fondo .snav__item { height: 32px; }
+  html:not(.is-rail) .snav__subs { padding-bottom: 2px; }
+  html:not(.is-rail) .snav__subs a { height: 28px; }
+  html:not(.is-rail) .snav .snav__group { margin-top: 6px; margin-bottom: 4px; }
+  html:not(.is-rail) .side__foot { gap: 6px; padding: 6px 12px 10px; }
+  html:not(.is-rail) .snav-fondo { padding-top: 4px; }
+  html:not(.is-rail) .side__foot .goal { padding: 8px 12px; }
+}
+@media (min-width: 1280px) and (max-height: 759px) {
+  html:not(.is-rail) .side__foot .goal { display: none; }
+  html:not(.is-rail) .snav .snav__item { height: 30px; }
+  html:not(.is-rail) .snav__subs a { height: 26px; }
+}
+.side .snav::-webkit-scrollbar { display: block; width: 4px; }
+.side .snav::-webkit-scrollbar-track { background: transparent; }
+.side .snav::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--ink) 18%, transparent); border-radius: 99px; }
+@supports not selector(::-webkit-scrollbar) {
+  .side .snav { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) transparent; }
+}
+
+/* ───── Recensioni (moduli/recensioni.js): contenuto della scheda Reviews ───── */
+
+/* Come il riferimento (ticket 10): indicatori, chip in una riga propria, poi una scheda .card per recensione in una
+   griglia che segue lo spazio della pagina (container query): 4 colonne da 1.400 px (finestra 1920), 3 da 1.100 (1440),
+   2 da 720 (1280, 1100 e 1024), 1 sotto (820 e telefono). */
+.il-rec { display: grid; gap: var(--gap); container: il-rec / inline-size; }
+.kpis.il-rec__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.il-rec__kpis .kpi__foot { align-items: center; flex-wrap: wrap; }
+.il-rec__stelle { gap: 1px; }
+.il-rec__stelle i { display: inline-grid; }
+.il-rec__stelle svg { width: 14px; height: 14px; stroke: none; }
+.il-rec__spenta { opacity: .25; }
+.il-rec__barre { display: grid; gap: 2px; margin-top: 8px; }
+.il-rec__barra { display: grid; grid-template-columns: 34px minmax(0, 1fr) 28px; align-items: center; gap: 8px; padding: 2px 6px; margin: 0 -6px;
+  border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.il-rec__barra:hover { background: var(--glass-3); }
+.il-rec__barra[aria-pressed="true"] { background: var(--accent-soft); }
+.il-rec__barra:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.il-rec__barra small { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-weight: 600; }
+.il-rec__barra small svg, .il-rec__via-stelle svg { width: 12px; height: 12px; fill: var(--warn); stroke: none; }
+.il-rec__barra b { text-align: right; font-size: var(--fs-sm); font-weight: 600; }
+.il-rec__via-stelle { gap: 4px; }
+
+.il-rec__elenco { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container il-rec (width >= 720px) { .il-rec__elenco { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container il-rec (width >= 1100px) { .il-rec__elenco { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container il-rec (width >= 1400px) { .il-rec__elenco { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.il-rec__elenco > .empty { grid-column: 1 / -1; }
+
+.il-rec__scheda { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.il-rec__scheda[data-rec-stato="pending"] { box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px color-mix(in oklab, var(--warn) 55%, transparent), 0 0 0 1px color-mix(in oklab, var(--warn) 30%, transparent), var(--shadow); }
+.il-rec__scheda[aria-busy="true"] { opacity: .6; }
+.il-rec__testa { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.il-rec__chi { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.il-rec__chi small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--fs-xs); }
+.il-rec__nome { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
+.il-rec__testa > .pill { flex: none; }
+.il-rec__verificato { display: inline-flex; align-items: center; gap: 3px; color: var(--good); font-weight: 600; }
+.il-rec__verificato .ico { width: 13px; height: 13px; color: currentColor; }
+.il-rec__titolo { display: block; font-weight: 600; }
+.il-rec__testo { margin: 0; font-size: var(--fs-md); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.il-rec__prodotto { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line); }
+.il-rec__prodotto b { flex: 1; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.il-rec__prodotto > span:last-child:not(.muted) { flex: none; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.il-rec__risposta { padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.il-rec__risposta-testa { display: block; font-size: var(--fs-xs); }
+.il-rec__risposta-testa b { color: var(--accent-text); }
+.il-rec__risposta p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.il-rec__risposta-piede { display: flex; justify-content: flex-end; gap: 2px; margin: 4px -6px -4px 0; }
+.il-rec__risposta-piede .btn { height: 28px; padding: 0 8px; }
+.il-rec__editor { display: grid; gap: 8px; }
+.il-rec__etichetta { font-size: var(--fs-sm); font-weight: 600; }
+.il-rec__piede { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.il-rec__piede small { margin-right: auto; }
+.il-rec__azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; }
+.il-rec__azioni:empty { display: none; }
+.il-rec__azioni .btn, .il-rec__piede .btn, .il-rec__risposta-piede .btn { flex: none; }
+.il-rec__azioni .ico { width: 16px; height: 16px; color: currentColor; }
+@media (width <= 760px) {
+  .kpis.il-rec__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .il-rec__dist { grid-column: 1 / -1; }
+}
+
+/* ───── Finanza (moduli/finanza.js): scheda Finance nella pagina Analytics ───── */
+.il-fin { display: grid; gap: var(--gap); }
+.il-fin__kpis .kpi__foot { flex-wrap: wrap; }
+.il-fin__negativo { color: var(--bad); }
+.il-fin__positivo { color: var(--good); }
+.il-fin__nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.il-fin .chead { gap: 12px; flex-wrap: wrap; }
+.il-fin__periodi { margin-left: auto; }
+.il-fin__tabella td:first-child { width: 100%; }
+.il-fin__rientro { padding-left: 14px; color: var(--ink-2); }
+.il-fin__totale td { font-weight: 600; }
+.il-fin__saldo td { border-top: 1px solid var(--line-2); font-size: var(--fs-lg); }
+.il-fin__nota { margin: 0; padding: 12px 18px 16px; font-size: var(--fs-sm); line-height: 1.6; color: var(--muted); }
+.il-fin__barre { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; height: 180px; margin-top: 12px; align-items: end; }
+.il-fin__mese { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; gap: 6px; text-align: center; }
+.il-fin__mese small { color: var(--muted); font-size: var(--fs-2xs); }
+.il-fin__coppia { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%; border-bottom: 1px solid var(--line-2); }
+.il-fin__coppia i { display: block; width: min(14px, 40%); height: 100%; border-radius: 4px 4px 1px 1px; transform-origin: bottom; }
+.il-fin__entrate { background: var(--ch-online); }
+.il-fin__uscite { background: var(--ch-wholesale); }
+.il-fin__mesi .legend { margin-top: 12px; }
+.il-fin__nota-riga { display: block; max-width: 36ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Una sola cella per fornitore e nota, importo e IVA: nella tabella impilata del telefono restano insieme a destra. */
+.il-fin__cella { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.il-fin__cella--r { align-items: flex-end; }
+.il-fin__conto .chead { flex-wrap: wrap; }
+/* Gli importi non vanno a capo dopo il segno meno (a 1440 «−» restava sopra «€3,248.00»). */
+.il-fin__tabella td.r, .il-fat__tabella td.r { white-space: nowrap; }
+.il-fin__azioni { white-space: nowrap; }
+.il-fin__azioni .btn + .btn { margin-left: 6px; }
+.il-fin__piede { margin: 0; padding: 10px 18px 14px; font-size: var(--fs-sm); }
+.il-fin__spese .otools { padding: 0 18px 12px; }
+.il-fin-dialog .il-fin__spunta { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
+@media (max-width: 760px) {
+  .il-fin__periodi { margin-left: 0; overflow-x: auto; flex-wrap: nowrap; max-width: 100%; }
+  .il-fin__barre { gap: 3px; height: 150px; }
+  .il-fin__coppia { gap: 1px; }
+  .il-fin__nota-riga { max-width: 100%; white-space: normal; }
+  .il-fin__registro .il-fin__cella { align-items: flex-end; text-align: right; }
+  .il-fin__conto .chead__text { flex: 1 1 100%; }
+  .il-fin__tabella td { padding-left: 16px; padding-right: 16px; }
+  .il-fin__azioni { white-space: normal; }
+}
+
+/* ───── Fatture (moduli/fatture.js): scheda Invoices nella pagina Analytics ───── */
+.il-fat__corpo { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: var(--gap); align-items: start; }
+.il-fat__registro .otools { padding: 0 18px 12px; }
+.il-fat__filtri { margin-left: 0; }
+.il-fat__riga { cursor: pointer; }
+.il-fat__riga:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.il-fat__riga:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.il-fat__numero { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.il-fat__conti { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
+.il-fat__conti li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.il-fat__conti li:first-child { border-top: 0; }
+.il-fat__conti .amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.il-fat__fuori { padding: 12px 0 0; }
+.il-fat-dialog--doc { width: min(860px, calc(100% - 40px)); }
+.il-fat__azioni-doc { flex-wrap: wrap; }
+.il-fat__spazio { flex: 1; }
+.il-fat__righe { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
+.il-fat__righe legend { padding: 0; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.il-fat__riga-form { display: grid; grid-template-columns: minmax(0, 1fr) 84px 120px 96px 40px; gap: 10px; align-items: end; margin-bottom: 10px; }
+.il-fat__importo { display: flex; align-items: center; justify-content: flex-end; height: 44px; font-variant-numeric: tabular-nums; }
+.il-fat__togli { width: 40px; height: 44px; padding: 0; justify-content: center; }
+.il-fat__totale-form { display: flex; justify-content: flex-end; align-items: baseline; gap: 12px; margin: 6px 0 16px; font-size: var(--fs-lg); }
+/* Il documento: carta del pannello (--paper, --paper-ink, --stamp), uguale nella finestra e in stampa. */
+.il-fat-doc { display: grid; gap: 20px; padding: 28px 30px; border-radius: var(--r-lg); background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 1px var(--line); }
+.il-fat-doc p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.55; }
+.il-fat-doc .muted, .il-fat-doc__dati dt, .il-fat-doc__legale { color: color-mix(in srgb, var(--paper-ink) 62%, transparent); }
+.il-fat-doc__testa { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.il-fat-doc__venditore { font-size: var(--fs-xl); letter-spacing: -.01em; }
+.il-fat-doc__dati { display: grid; gap: 8px; justify-items: end; text-align: right; }
+.il-fat-doc__dati > b { font-size: var(--fs-lg); }
+.il-fat-doc__dati dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; font-size: var(--fs-sm); }
+.il-fat-doc__dati dd { margin: 0; }
+.il-fat-doc__a small { display: block; }
+.il-fat-doc .table th, .il-fat-doc .table td { color: var(--paper-ink); border-color: color-mix(in srgb, var(--paper-ink) 14%, transparent); }
+.il-fat-doc__righe tfoot td { border-top: 1px solid var(--paper-ink); font-weight: 700; font-size: var(--fs-lg); }
+.il-fat-doc__esito { font-weight: 600; color: var(--stamp); }
+.il-fat-doc__nota { white-space: pre-line; }
+.il-fat-doc__legale { padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--paper-ink) 30%, transparent); font-size: var(--fs-xs) !important; }
+.il-fat-stampa { display: none; }
+@media print {
+  html.il-stampa body > *:not(.il-fat-stampa) { display: none !important; }
+  @page { margin: 14mm; }
+  html.il-stampa, html.il-stampa body { background: #fff none !important; }
+  html.il-stampa body::before, html.il-stampa body::after { display: none !important; }
+  .il-fat-stampa .table th:first-child, .il-fat-stampa .table td:first-child { padding-left: 0; }
+  .il-fat-stampa .table th:last-child, .il-fat-stampa .table td:last-child { padding-right: 0; }
+  html.il-stampa .il-fat-stampa { display: block; }
+  .il-fat-stampa .il-fat-doc { padding: 0; border-radius: 0; background: #fff; color: #000; box-shadow: none; }
+  .il-fat-stampa .pill { box-shadow: inset 0 0 0 1px currentColor; }
+}
+@media (max-width: 1100px) { .il-fat__corpo { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .il-fat__riga-form { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 40px; }
+  .il-fat__riga-form .il-field:first-child { grid-column: 1 / -1; }
+  .il-fat__riga-form { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .il-fat-doc { padding: 18px; }
+  .il-fat-doc__dati { justify-items: start; text-align: left; }
+  .il-fat__tabella .il-fin__cella { align-items: flex-end; text-align: right; }
+  .il-fat__azioni-doc .il-fat__spazio { display: none; }
+}
+
+/* Interruttore «Sounds» in Settings › Appearance (suoni.js, 21/12/2026 notte): stesso .switch del pannello; la
+   pallina scorre col solo CSS perché la riga non è di React. */
+.row-set[data-il-suoni] .switch { cursor: pointer; transition: background-color .2s ease; }
+.row-set[data-il-suoni] .switch i { transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
+.row-set[data-il-suoni] .switch[aria-checked="true"] i { transform: translateX(18px); }
+.row-set[data-il-suoni] .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .row-set[data-il-suoni] .switch i { transition: none; } }
+
+
+/* Lingue (fase 2): pulsante «IT / EN» nella barra in alto, accanto al tema. Testo al posto dell'icona; sul telefono
+   la barra nasconde il pulsante del tema (.tools .ibtn--theme) e anche questo: lì la lingua resta in Appearance. */
+.il-lingua-testa { font-weight: 600; font-size: 13px; letter-spacing: .04em; line-height: 1; }
+@media (width <= 760px) { .tools .il-lingua-testa { display: none; } }

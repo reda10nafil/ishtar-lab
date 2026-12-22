@@ -5,6 +5,7 @@
   if (window.XMLHttpRequest) { var o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function(m, u){ var l = local(u); if (l) arguments[1] = l; return o.apply(this, arguments); }; }
 })();</script>
 <meta name="robots" content="noindex, nofollow">
+<meta name="google" content="notranslate">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Ishtar Lab â€” Ishtar Hub</title>
@@ -35,8 +36,25 @@
         }
       } catch (e) {}
       if (w > 760 && w < 1280) d.classList.add('is-rail');
+      /* Ishtar Lab, fase 2 (lingue): italiano o inglese, scelti in Settings › Appearance per questo dispositivo.
+         La lingua vale dal primo disegno (lingua/strato.js la legge da qui) e il cambio ricarica la pagina.
+         Senza una scelta salvata vale l'italiano (sezione «Decisioni» dell'avanzamento: predefinito quando il giro di
+         copertura tools/prove-schermo/giro-lingua.js è pulito, dal 21/12). Il browser non deve tradurre da sé
+         (translate="no" + meta notranslate): tradurrebbe anche nomi e numeri. */
+      var lingua = 'it';
+      try { var l = localStorage.getItem('ishtar:lingua'); if (l === 'it' || l === 'en') lingua = l; } catch (e) {}
+      d.lang = lingua;
+      d.setAttribute('translate', 'no');
+      window.__ilLingua = lingua;
+      window.__ilLocale = lingua === 'it' ? 'it-IT' : 'en-GB';
+      /* Ishtar Lab, 21/12/2026: Finance and Invoices left Analytics for their own
+         pages. Old links are rewritten before the router reads the address
+         (same rule as moduli/navigazione.mjs, which also covers hashchange). */
+      var vecchio = /^#\/?analytics\/(finance|invoices)(?:[/?]|$)/.exec(location.hash);
+      if (vecchio) history.replaceState(history.state, '', vecchio[1] === 'finance' ? '#/finances/overview' : '#/invoices');
     })(document.documentElement);
   </script>
+  <script type="module" src="/ishtar-lab/lingua/strato.js"></script>
   <script type="module" crossorigin="" src="/ishtar-lab/assets/index-Bjs79DLG.js"></script>
   <link rel="modulepreload" crossorigin="" href="/ishtar-lab/assets/kit-BLRx7j0_.js">
   <link rel="stylesheet" crossorigin="" href="/ishtar-lab/assets/index-B-NC1f34.css">
