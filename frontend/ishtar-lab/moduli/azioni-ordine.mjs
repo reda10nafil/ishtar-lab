@@ -71,3 +71,39 @@ export function firmaOrdine(server, id) {
   const suoiResi = (server?.get?.('returns') || []).filter(r => String(r?.order) === String(id));
   return JSON.stringify([ordine, suoiResi]);
 }
+
+// «Avvia un reso» dalla pagina Resi (ticket 11, passaggio C): ordini da cui si può partire, dal più recente. Niente cassa
+// (al banco non c'è reso), solo ordini già spediti o consegnati, senza un reso ancora aperto e con almeno un pezzo non
+// ancora reso. Nei dati reali decide poi la scheda del server (righeRendibili).
+const SPEDITI = ['shipped', 'delivered', 'collected'];
+const giaResi = (resi, ordine, pid) => resi
+  .filter(r => String(r?.order) === String(ordine) && String(r?.pid) === String(pid))
+  .reduce((s, r) => s + intero(r.qty), 0);
+
+export function ordiniRendibili(ordini = [], resi = []) {
+  return ordini
+    .filter(o => o && o.channel !== 'shop' && SPEDITI.includes(o.fulfil))
+    .filter(o => !resi.some(r => String(r?.order) === String(o.id) && intero(r.step) < 3))
+    .filter(o => (o.lines || []).some(l => intero(l.qty) - giaResi(resi, o.id, l.pid) > 0))
+    .sort((a, b) => intero(b.t) - intero(a.t));
+}
+
+// Ordine scritto nel campo: «#4321», «4321» o l'id. Solo tra quelli che si possono rendere.
+export function cercaOrdine(ordini = [], testo = '') {
+  const q = String(testo ?? '').trim().replace(/^#/, '').trim().toLowerCase();
+  if (!q) return null;
+  return ordini.find(o => String(o.n ?? '').toLowerCase() === q || String(o.id).toLowerCase() === q) ?? null;
+}
+
+// Righe da rendere con i dati della demo (niente server): quantità dell'ordine meno quella già in un reso.
+export function righeDemo(ordine, resi = [], nome = () => '') {
+  return (ordine?.lines || [])
+    .map(l => ({ rid: String(l.pid), pid: l.pid, titolo: String(nome(l.pid) || l.pid), max: intero(l.qty) - giaResi(resi, ordine.id, l.pid), prezzo: soldi(l.price) }))
+    .filter(r => r.max > 0);
+}
+
+// Numero del reso nuovo nella demo: dopo il più alto «R-n».
+export function prossimoIdReso(resi = []) {
+  const numeri = resi.map(r => Number(/^R-(\d+)$/.exec(String(r?.id ?? ''))?.[1])).filter(Number.isFinite);
+  return `R-${Math.max(0, ...numeri) + 1}`;
+}

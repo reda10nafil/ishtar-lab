@@ -7,7 +7,7 @@ tags: [ishtar-lab, roadmap, riferimento-esterno, controllo]
 
 # Riferimento esterno: cosa manca, voce per voce
 
-Stato al **22/12/2026**; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
+Stato al **22/12/2026**, sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
 
 **Completato il 22/12/2026.** Le sei pagine che mancavano (Discounts, Chats, Email, Apps, Settings, Help center) hanno le sezioni 11-16, con note di analisi `11-sconti.md` … `16-aiuto.md` e confronto a schermo nuovo (riferimento in sola lettura, nostro pannello in «Dati demo»). Le righe «da verificare» delle sezioni 0-10 sono state guardate a schermo dove si poteva; quelle che restano dicono perché. Ogni riga non fatta e ogni difetto annotato ha un ticket (T16-T24 nuovi; T11, T12 e T13 nominano ora le loro voci una per una). Conteggi ed elenchi in fondo: `python tools/elenco_cosa_manca.py`.
 
@@ -111,34 +111,34 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
-| Testata Orders con sottotitolo, Export e New order | fatto e provato | T11 · fase 5 | (nota 02) |
+| Testata Orders con sottotitolo, Export e New order | fatto e provato | T11 · fase 5 | (nota 02) **22/12 (T11):** il sottotitolo conta davvero gli ordini degli ultimi 30 giorni (prima tutti) |
 | Schede All orders, Packing board con contatore, Returns con contatore | fatto, forma diversa | fase 1 · T05 | Packing board con contatore (fase 1). In più Drafts, che il titolare non capisce (T05). Contatore su Returns da verificare **22/12:** contatore su Resi visto (3 in demo; il riferimento ne ha uno su Returns) |
 | (titolare) Scheda Drafts comprensibile: che cosa sono le bozze e come diventano ordini | manca | T05 | La scheda c'è (schede con «trasforma in ordine» ed «elimina bozza», codice), ma niente spiega a cosa serve: il titolare non la capisce (T05, aperto) |
-| Riga con numero di ordini e totale trattenuto, aggiornata a ogni filtro | fatto, forma diversa | T11 · fase 5 | Da noi in fondo alla tabella («N di M · totale»), si aggiorna col filtro (codice); non dice che rimborsi e annulli sono esclusi |
+| Riga con numero di ordini e totale trattenuto, aggiornata a ogni filtro | fatto e provato | T11 · fase 5 | **22/12 (T11):** sopra la tabella «N ordini · X trattenuti · rimborsi e annulli esclusi», segue chip, canale, periodo e ricerca; quando si seleziona lascia il posto alla barra (demo e dati reali simulati) |
 | Ricerca per numero, cliente o prodotto | fatto e provato | T11 · fase 5 | (nota 02; il codice cerca anche nel nome del prodotto) |
 | Filtro canale | fatto, forma diversa | T11 · fase 5 | Gruppo di pulsanti All/Online/Shop/Wholesale invece della tendina; canali social e mercato senza dati (T06) |
-| Filtro periodo 7 / 30 / 90 giorni / sempre, predefinito 30 | manca | T11 · fase 5 |  |
-| Chip di stato con contatore | fatto, forma diversa | T11 · fase 5 | Da noi All, To pack, Packed, Shipped, Delivered, Unpaid, Refunded: mancano «tutti gli aperti» e «resi» |
+| Filtro periodo 7 / 30 / 90 giorni / sempre, predefinito 30 | fatto e provato | T11 · fase 5 | **22/12 (T11):** tendina accanto ai canali, con l'orologio del pannello; chip e conteggi seguono il periodo; nei dati reali simulati la vendita di 40 giorni fa compare solo con «Sempre» |
+| Chip di stato con contatore | fatto e provato | T11 · fase 5 | **22/12 (T11):** Tutti, Aperti, Da preparare, Preparati, Spediti, Consegnati, Non pagati, Rimborsati, Con reso, contati su canale e periodo (in più del riferimento: Preparati e Rimborsati) |
 | Casella di selezione per riga e per pagina | fatto e provato | T11 · fase 5 | Vista in demo (accert.); solo sugli ordini che possono avanzare (codice) |
-| Colonna numero dell'ordine | fatto, forma diversa | T11 · fase 5 | Difetto: nei dati reali mostra l'id del database (avanz., Problemi visti) |
-| Colonna cliente con iniziali, nome e città | fatto, forma diversa | T11 · fase 5 | Avatar e nome, senza città (codice) |
+| Colonna numero dell'ordine | fatto e provato | T11 · fase 5 | **22/12 (T11):** il numero (`n`) e mai l'id, provato con dati reali simulati (id `order_t11_…`, numeri 1001-1004) |
+| Colonna cliente con iniziali, nome e città | fatto e provato | T11 · fase 5 | **22/12 (T11):** città sotto il nome |
 | Colonna articoli con miniature e conteggio | fatto e provato | T11 · fase 5 | Vista in demo (accert.); la nota 02 la dava «non verificata» |
-| Colonna data ordinabile con età relativa | fatto, forma diversa | T11 · fase 5 | **22/12:** ordinabile; mostra giorno e ora («Oggi, 10:15»), il riferimento l'età («36 min ago»), anche accanto al numero |
+| Colonna data ordinabile con età relativa | fatto e provato | T11 · fase 5 | **22/12 (T11):** età («14 min fa», «Ieri, 8:12»), data piena al passaggio del mouse; ordinabile |
 | Colonna canale | fatto e provato | T11 · fase 5 | **22/12:** vista in demo |
 | Colonna totale ordinabile | fatto e provato | T11 · fase 5 | **22/12:** ordinabile, come il riferimento |
 | Colonna stato a pillola colorata | fatto, forma diversa | T11 · fase 5 | Da noi due pillole: pagamento ed evasione (codice) |
-| Paginazione con 10/25/50 per pagina e numeri di pagina | fatto, forma diversa | T11 · fase 5 | Da noi «mostra altri 25» con «N di M» (codice) |
-| Selezione multipla: barra «N selezionati», azione di gruppo, annulla selezione | fatto, forma diversa | T11 · fase 5 | Da noi «Move on» (un passo avanti) e «Print slips» (solo un avviso, non stampa) (codice) |
+| Paginazione con 10/25/50 per pagina e numeri di pagina | fatto e provato | T11 · fase 5 | **22/12 (T11):** «Mostra 10/25/50», «1–25 di 582», numeri con «…», frecce; predefinito 25 (il riferimento 10) |
+| Selezione multipla: barra «N selezionati», azione di gruppo, annulla selezione | fatto e provato | T11 · fase 5 | **22/12 (T11):** «N selezionati», «Avanza» (un passo avanti) e «Annulla selezione»; tolto «Print slips», che dava solo un avviso |
 | Scheda ordine in pannello laterale con indirizzo proprio | fatto e provato | T11 · fase 5 | Usata nelle prove (Mark paid, Crea reso, Annulla ordine) (avanz.) |
-| Scheda ordine: testata con numero, data e ora, canale, totale e stato | fatto, forma diversa | T11 · fase 5 | Totale in fondo, stato come chip nel corpo (codice) |
-| Scheda ordine: tappe orizzontali ordinato → pagato → imballato → spedito → consegnato | fatto, forma diversa | T11 · fase 5 | Da noi cronologia verticale degli eventi; le tappe compatte esistono solo nella coda della Home (codice). «Schermate da ricostruire» la dava facoltativa |
-| Scheda ordine: articoli con miniatura, nome che apre il prodotto, quantità × prezzo, totale riga | fatto, forma diversa | T11 · fase 5 | Il nome non è un collegamento (codice) |
+| Scheda ordine: testata con numero, data e ora, canale, totale e stato | fatto e provato | T11 · fase 5 | **22/12 (T11):** «Ordine #numero», pillole e totale sulla stessa riga in testa |
+| Scheda ordine: tappe orizzontali ordinato → pagato → imballato → spedito → consegnato | fatto e provato | T11 · fase 5 | **22/12 (T11):** tappe con le etichette sotto la testata (non per la cassa); senza «Pagato» se l'ordine è andato avanti senza pagamento (ingrosso a fattura); la cronologia resta in fondo |
+| Scheda ordine: articoli con miniatura, nome che apre il prodotto, quantità × prezzo, totale riga | fatto e provato | T11 · fase 5 | **22/12 (T11):** il nome apre la scheda del prodotto (`#/products/catalogue/…`) |
 | Scheda ordine: subtotale, spedizione, totale | fatto, forma diversa | T11 · fase 5 | In più sconto e rimborso (codice). Totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11) |
 | Scheda ordine: cliente cliccabile con nome, email e città | fatto e provato | T11 · fase 5 | **22/12:** il nome nella scheda apre la scheda del cliente (`#/customers/people/…`), con la città |
-| Scheda ordine: pagamento (metodo, canale, ora) | fatto, forma diversa | T11 · fase 5 | Metodo di consegna o di pagamento; ora del pagamento no (codice) |
-| Scheda ordine: azioni secondo lo stato (rimborso, imballato, segna pagato) | fatto, forma diversa | T11 · fase 5 | Mark paid provato (avanz.); Mark packed / shipped, Packing slip (solo avviso), Annulla ordine, Crea reso. Il rimborso passa dal reso, non dalla scheda (codice) |
+| Scheda ordine: pagamento (metodo, canale, ora) | fatto, forma diversa | T11 · fase 5 | **22/12 (T11):** sezione Pagamento con Ordinato, Pagato (ora dell'incasso o «Non ancora») e Canale; il metodo resta nella sezione Consegna / Pagato con (online: il corriere, il metodo di pagamento non lo abbiamo) |
+| Scheda ordine: azioni secondo lo stato (rimborso, imballato, segna pagato) | fatto, forma diversa | T11 · fase 5 | Mark paid provato (avanz.); Mark packed / shipped, Packing slip (solo avviso, T24), Annulla ordine. **22/12 (T11):** «Rimborsa» al posto di «Crea reso» (dati reali): il rimborso passa da un reso, deciso nel ticket (punto 16) |
 | Stato vuoto con icona, suggerimento e «azzera filtri» | fatto e provato | T11 · fase 5 | (nota 02) |
-| Export | da verificare | T11 · fase 5 | Da noi CSV (codice); formato non confrontato, il pulsante del riferimento non è stato premuto **22/12:** il riferimento scarica un file e non è stato premuto (sola lettura): confronto del contenuto in T11 |
+| Export | fatto, forma diversa | T11 · fase 5 | **22/12 (T11):** il riferimento esporta sempre gli ultimi 200 ordini, filtri ignorati, 6 colonne (letto in memoria, nessun file scaricato); il nostro tutti gli ordini con 8 colonne, si tiene (punto 17). Ora la prima colonna è il numero, non l'id |
 
 ## 3. Orders › Packing board (nota 03)
 
@@ -147,25 +147,25 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Packing board come scheda di Orders con contatore | fatto e provato | fase 1 | (avanz.) |
 | Quattro colonne: da imballare, imballati, spediti, consegnati | fatto e provato | T01 (chiuso) · T11 | Quattro colonne intere da 860 px di spazio, due per vista a 820 e 390 (avanz., T01) |
 | Contatore nell'intestazione di colonna | fatto e provato | T11 · fase 5 | Più il valore in euro (avanz.) |
-| Riga di significato sotto il nome della colonna | manca | T11 · fase 5 |  |
+| Riga di significato sotto il nome della colonna | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** «In attesa di imballo, dal più vecchio», «Imballati e pronti, dal più vecchio», «Affidati al corriere, dal più recente», «Arrivati negli ultimi 14 giorni»; IT/EN; facoltativa in board.js (la board è condivisa) |
 | Colonna vuota con invito a trascinare | fatto e provato | T11 · fase 5 | Messaggi vuoti visti in dati reali (avanz.) |
-| Colonne di altezza contenuta | fatto, forma diversa | T11 · fase 5 | Limitata solo Consegnati; le altre colonne crescono senza limite (accert., codice) |
+| Colonne di altezza contenuta | fatto, forma diversa | T11 · fase 5 | **22/12 (T11, passaggio B):** Spediti e Consegnati al massimo 12 schede con «e altri N» che apre Tutti gli ordini già filtrato (chip Spediti su tutto il periodo, chip Consegnati sugli ultimi 30 giorni); Da preparare e Preparati senza limite, per scelta (consulente): sono il lavoro da fare |
 | Consegnati solo i più recenti | fatto e provato | T11 · fase 5 | **22/12:** a schermo 12 schede e «e altri 192» (204 in tutto, demo): vale il codice; discordanza 1 chiusa |
 | Scheda: numero dell'ordine | fatto e provato | T11 · fase 5 | La board usa il numero anche nei dati reali (avanz.) |
-| Scheda: tempo relativo | fatto, forma diversa | T11 · fase 5 | Il codice lo mostra già («5 min fa», aggiornato ogni minuto) nella riga sotto il nome, non in alto a destra; T11 lo elenca ancora da fare |
+| Scheda: tempo relativo | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** in alto a destra accanto al numero, con la data piena nel title |
 | Scheda: iniziali e nome del cliente | fatto e provato | T11 · fase 5 | Più la città (avanz.) |
-| Scheda: righe articolo con miniatura | manca | T11 · fase 5 | Da noi solo «N articoli» (codice) |
+| Scheda: righe articolo con miniatura | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** fino a 3 righe «2× nome» con la miniatura del prodotto, poi «e altri N» |
 | Scheda: totale | fatto e provato | T11 · fase 5 | (avanz.) |
-| Scheda: etichetta del canale | fatto, forma diversa | T11 · fase 5 | Testo nella riga; canali social e mercato senza dati (T06) |
+| Scheda: etichetta del canale | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** pillola del canale nel piè, accanto al totale, più «Non pagato» quando serve; canali social e mercato senza dati (T06) |
 | Scheda: pulsante freccia che fa avanzare | fatto e provato | T11 · fase 5 | (avanz.) |
 | Trascinamento con il mouse fra le colonne | fatto e provato | T01 (chiuso) · T11 | Anche col dito e coi tasti freccia (avanz.) |
-| Ordine nelle colonne: più recenti in alto | fatto, forma diversa | T11 · fase 5 | Da preparare e preparati dal più vecchio; spediti e consegnati dal più recente (codice) |
+| Ordine nelle colonne: più recenti in alto | fatto, forma diversa | T11 · fase 5 | Da preparare e preparati dal più vecchio (si prepara prima chi aspetta da più tempo), spediti e consegnati dal più recente: deciso col consulente e ora detto nella riga di significato (T11-B) |
 | Contatori aggiornati subito allo spostamento | fatto e provato | T11 · fase 5 | 6/4 → 5/5 (avanz.) |
-| Avviso dopo lo spostamento con il numero e il nuovo stato | manca | T11 · fase 5 | Da noi avviso solo per rifiuti ed errori (codice) |
-| Pulsante Annulla nell'avviso | manca | T11 · fase 5 |  |
-| Spostamento senza animazione d'arrivo | da verificare | T11 · fase 5 | Da noi la scheda scivola dal punto di rilascio (scelta per correggere la transizione); riga «transizioni corrette» dell'avanzamento: «confronto a schermo da fare», nessun ticket la nomina Da guardare trascinando in T11 |
-| Evidenziazione della colonna durante il trascinamento, con breve transizione | da verificare | T11 · fase 5 | Nota 03: da noi senza transizione; nessun documento dice se è stato corretto Da guardare trascinando in T11 |
-| Scheda appena spostata leggermente attenuata | manca | T11 · fase 5 | (nota 03) |
+| Avviso dopo lo spostamento con il numero e il nuovo stato | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** avviso del kit «Ordine #4673 preparato» (demo) e «Ordine #1001 preparato» (dati reali finti) |
+| Pulsante Annulla nell'avviso | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** solo fra Da preparare e Preparati (le mosse inverse ammesse); riporta la scheda con la stessa animazione; nei dati reali registra POST /evasioni/…/riapri (prova-board-resi-reali.js) |
+| Spostamento senza animazione d'arrivo | fatto, forma diversa | T11 · fase 5 | **22/12 (T11-B):** si tiene l'arrivo con Flip (la scheda scivola dal punto di rilascio), deciso col consulente; provato trascinando col mouse |
+| Evidenziazione della colonna durante il trascinamento, con breve transizione | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** `.is-over` sulla colonna sotto la scheda, con transizione di 0,2 s su ombra e sfondo |
+| Scheda appena spostata leggermente attenuata | fatto e provato | T11 · fase 5 | **22/12 (T11-B):** classe `il-appena` (opacità 0,9, scala 0,99) per qualche istante |
 | Board su tablet: due colonne per vista o scorrimento | fatto e provato | T01 (chiuso) | Barra sottile glass (avanz.) |
 
 ## 4. Orders › Returns (nota 04)
@@ -173,17 +173,17 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Resi come scheda di Orders con contatore | fatto e provato | T11 · fase 5 | **22/12:** contatore visto (Resi 3 in demo) |
-| Vista a elenco (non a board) | fatto, forma diversa | T11 · fase 5 | Elenco a schede, una per reso, con motivo, importo e pulsante del passo; la board resta come vista secondaria (Decisioni) |
-| Riquadro resi in 30 giorni con % sugli ordini | fatto, forma diversa | T11 · fase 5 | Da noi «resi aperti» e «tasso di reso online» (nota 04) |
-| Riquadro importo rimborsato | fatto, forma diversa | T11 · fase 5 | «Rimborsato questo mese» (nota 04) |
-| Riquadro motivo più frequente | manca | T11 · fase 5 | Servono motivi strutturati (riga sotto) |
-| Tabella con ordine, cliente, motivo, data del reso, rimborso | fatto, forma diversa | T11 · fase 5 | Schede invece di tabella; data del reso da verificare (codice) |
-| Avviso che il rimborso torna sul pagamento originale | fatto, forma diversa | T11 · fase 5 | Detto sul reso rimborsato e nella conferma del rimborso (codice) |
-| Motivi del reso come elenco fisso, con conteggi | manca | T11 · fase 5 | Da noi testo libero (massimo 500 caratteri) (nota 04) |
-| Pannello dei motivi con barre orizzontali e totale di sempre | manca | T11 · T13 · fase 7 |  |
-| Pulsante per avviare un reso | fatto, forma diversa | T11 · fase 5 | Da noi «Crea reso» dalla scheda ordine, provato (avanz.); la nota 04 consiglia di tenerlo così, ma non è una decisione |
-| Dettaglio del reso in pannello laterale (ordine, data, canale, stato, importo, motivo, articoli e prezzi) | manca | T11 · fase 5 | Da noi il clic apre l'ordine (codice) |
-| (titolare) Passo «in viaggio» fra approvato e ricevuto | fatto, forma diversa | T11 · fase 5 | Colonna «In viaggio» solo nella board dei resi, provata (avanz.) |
+| Vista a elenco (non a board) | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** tabella come nel riferimento; la board resta come vista secondaria (Decisioni), ora apre la scheda del reso |
+| Riquadro resi in 30 giorni con % sugli ordini | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** «Resi, 30 giorni» con «X% degli ordini» (ordini dello stesso periodo, cassa esclusa) |
+| Riquadro importo rimborsato | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** «Rimborsato … tornato ai clienti in 30 giorni», dal giorno del rimborso quando c'è |
+| Riquadro motivo più frequente | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** motivo e «N resi» di sempre; «Altro» solo se non c'è un motivo dell'elenco |
+| Tabella con ordine, cliente, motivo, data del reso, rimborso | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** più la colonna Stato (Richiesto, In viaggio, Ricevuto, Rimborsato); filtro Tutti / Aperti riprovato in demo e in dati reali finti (rimborsato fuori dagli aperti, annullato assente); a 1280 e sotto il pannello dei motivi va sotto la tabella |
+| Avviso che il rimborso torna sul pagamento originale | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** sottotitolo della tabella e scheda del reso |
+| Motivi del reso come elenco fisso, con conteggi | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** sei motivi più «Altro» col testo libero; si salva l'etichetta nella nota del reso (il database non ha motivi Medusa); i resi già salvati col testo libero finiscono in «Altro» col loro testo |
+| Pannello dei motivi con barre orizzontali e totale di sempre | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** «Perché tornano indietro · Da sempre · N resi», barre del kit (Meter). Il riquadro di consiglio del riferimento non c'è |
+| Pulsante per avviare un reso | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** «Avvia un reso» nella testata dei Resi: chiede l'ordine (spedito, senza reso aperto), poi prodotto, quantità e motivo; demo nello stato del browser, dati reali POST /api/m/ordini/resi. «Rimborsa» resta nella scheda ordine |
+| Dettaglio del reso in pannello laterale (ordine, data, canale, stato, importo, motivo, articoli e prezzi) | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** `#/orders/returns/R-n`: stato e importo, tappe, motivo, articoli, rimborso, cliente, ordine e canale; nel piè il passo successivo (Approva / Segna ricevuto / Rimborsa con conferma) e «Apri l'ordine» |
+| (titolare) Passo «in viaggio» fra approvato e ricevuto | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** anche nell'elenco, come stato del reso |
 | (titolare) Scelta al ricevimento: rimetti a magazzino o scarta | manca | T23 | Oggi il ricevimento rimette sempre a magazzino (+1 una volta, avanz.) |
 | (titolare) Resi delle vendite al banco | manca | T23 | Deciso sì, dopo le fasi 1-7 (Decisioni, domanda 2); nella mappa solo fra «Not yet specified» |
 
@@ -489,13 +489,13 @@ Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing 
 Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fuori confrontando: si annotano qui per non perderli. Dal 22/12 ogni punto ha un ticket, e lo stesso punto è copiato nel file del ticket (sezione «Difetti nostri dall'elenco»).
 
 - **Dashboard:** asse Y con etichette ripetute sui valori piccoli (T13); riquadro di suggerimento con testo fisso che contraddice i dati (T16); voci dell'attività del team con il nome della persona come soggetto (T16); contatori delle visite diversi nella stessa schermata (T16).
-- **Ordini:** id del database al posto del numero in elenco, ricerca e scheda cliente (T11); conferma del rimborso con l'id del database (T11); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12); un ordine pagato e poi annullato senza rimborso sparisce dal conto economico (T12).
-- **Packing board:** nessun messaggio se il modulo della board non si carica (T11); a 820 nulla in alto dice che esistono altre due colonne (T11); board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
-- **Resi:** stato vuoto che dice «tutti rimborsati» anche quando non c'è nessun reso (T11); filtro aperti/tutti senza effetto nella prova a database vuoto, da riprovare (T11).
+- **Ordini:** risolti in T11 (22/12): id del database al posto del numero in elenco, ricerca e scheda cliente; conferma del rimborso con l'id del database. Aperti: «Distinta» nella scheda ordine dà solo un avviso, non stampa (T24); nella scheda il «Totale» non toglie il rimborso elencato sopra (4138 in demo: 12 + 4,50 − 12 → «Totale 16,50») (T24); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12); un ordine pagato e poi annullato senza rimborso sparisce dal conto economico (T12).
+- **Packing board:** risolti in T11 (22/12): messaggio con «Ricarica» e «Tutti gli ordini» se il modulo della board non si carica; a 820 riga con i nomi delle quattro colonne in alto. Aperto: board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
+- **Resi:** risolti in T11 (22/12): stato vuoto in tre casi (nessun reso, nessuno aperto, filtro vuoto); filtro Tutti / Aperti riprovato in demo e con dati reali finti. Aperto: nella demo i resi sono datati dopo l'orologio del pannello (15-21 dicembre contro 30 ottobre), dato dimostrativo da riallineare (T24).
 - **Prodotti:** «Draft» su tutte le righe delle scorte e «Attivi» + «Draft» insieme nel dettaglio (T17); 81 nei chip contro 82 articoli (T17); valore del magazzino e «N sul negozio» che cambiano fra due letture (T17).
 - **Analisi:** conversione a 0,00% con migliaia di visite; «↓ 100%» sul mese in corso; «Top earners» e «Top pages» vuote che sembrano rotte; Sales dimostrativa anche in «Dati reali» (tutti T13).
 - **Recensioni:** in inglese «Verified purchase» va a capo sotto la data nelle schede strette (a 1920 con 4 colonne e a 1440), mentre in italiano sta sulla stessa riga (T10, si tiene).
-- **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni» in Ultimo ordine (T24); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
+- **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni» in Ultimo ordine e in cima a Tutti gli ordini (9 ordini, «tra 51 giorni») (T24); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
 - **Generale:** «Dati demo» vuota se si passa alla demo subito dopo l'apertura (T24); avvisi GSAP su elenchi vuoti nei dati reali (T24); titolo della pagina con caratteri rovinati (T24); dopo un ridimensionamento il menu tiene l'altezza vecchia fino al cambio pagina (T08); dopo Apps resta nella vista un elemento nascosto con il titolo dei connettori (T08).
 
 ## Senza ticket
@@ -524,13 +524,13 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 110 |
-| fatto, forma diversa | 130 |
+| fatto e provato | 140 |
+| fatto, forma diversa | 113 |
 | logica fatta, manca a schermo | 1 |
-| manca | 65 |
+| manca | 55 |
 | deciso di non farlo | 7 |
 | bloccato da | 27 |
-| da verificare | 13 |
+| da verificare | 10 |
 | **Totale** | **353** |
 
 Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta, manca a schermo, m = manca, dn = deciso di non farlo, b = bloccato da, dv = da verificare):
@@ -539,9 +539,9 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 |---|---|---|---|---|---|---|---|---|
 | 0 Generale: menu, layout, lingue | 13 | 6 | 0 | 1 | 1 | 0 | 0 | 21 |
 | 1 Dashboard (nota 01) | 4 | 19 | 0 | 13 | 0 | 5 | 1 | 42 |
-| 2 Ordini › All orders e scheda ordine (nota 02) | 9 | 16 | 0 | 2 | 0 | 0 | 1 | 28 |
-| 3 Orders › Packing board (nota 03) | 12 | 4 | 0 | 5 | 0 | 0 | 2 | 23 |
-| 4 Orders › Returns (nota 04) | 1 | 7 | 0 | 6 | 0 | 0 | 0 | 14 |
+| 2 Ordini › All orders e scheda ordine (nota 02) | 20 | 7 | 0 | 1 | 0 | 0 | 0 | 28 |
+| 3 Orders › Packing board (nota 03) | 20 | 3 | 0 | 0 | 0 | 0 | 0 | 23 |
+| 4 Orders › Returns (nota 04) | 12 | 0 | 0 | 2 | 0 | 0 | 0 | 14 |
 | 5 Products › Catalog, Stock, Collections (nota 05) | 10 | 12 | 1 | 10 | 0 | 0 | 1 | 34 |
 | 6 Analytics › Sales, Visitors, Checkout funnel (nota 06) | 0 | 11 | 0 | 9 | 0 | 7 | 0 | 27 |
 | 7 Customers › People e Segments (nota 07) | 25 | 2 | 0 | 0 | 0 | 0 | 0 | 27 |
@@ -559,9 +559,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 66** (manca 65, logica fatta ma non a schermo 1).
-- Da portare alla forma del riferimento: 130 (la funzione c'è già; per alcune la proposta è tenerle così).
-- Da guardare a schermo, con il motivo nella riga: 13.
+- **Da fare per intero: 56** (manca 55, logica fatta ma non a schermo 1).
+- Da portare alla forma del riferimento: 113 (la funzione c'è già; per alcune la proposta è tenerle così).
+- Da guardare a schermo, con il motivo nella riga: 10.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 7.
-- Fatte e provate: 110.
+- Fatte e provate: 140.

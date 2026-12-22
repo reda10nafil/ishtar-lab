@@ -1,7 +1,7 @@
 // Packing board degli ordini: colonne, spostamenti ammessi e schede (nessun DOM).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLONNE_ORDINI, colonneOrdini, mossaOrdine, conPasso, schedaOrdine, inizialiDi, tintaDi, etaBreve } from '../frontend/ishtar-lab/moduli/board-ordini.mjs';
+import { COLONNE_ORDINI, colonneOrdini, mossaOrdine, conPasso, schedaOrdine, inizialiDi, tintaDi, etaBreve, annullabile, avvisoSpostamento, righeScheda, inizialiProdotto } from '../frontend/ishtar-lab/moduli/board-ordini.mjs';
 
 const ORA = Date.UTC(2026, 11, 21, 12, 0, 0);
 const ORE = 3600e3, GIORNI = 24 * ORE;
@@ -112,4 +112,57 @@ test('aiuti: iniziali, tinta stabile, età breve', () => {
   assert.equal(etaBreve(ORA - 30e3, ORA), 'ora');
   assert.equal(etaBreve(ORA - 5 * 60e3, ORA), '5 min fa');
   assert.equal(etaBreve(ORA - 3 * GIORNI, ORA), '3 g fa');
+});
+
+// Ticket 11, passaggio B (22/12/2026): riga di significato, limite degli spediti, righe articolo, Annulla dopo lo spostamento.
+test('ogni colonna ha la riga di significato; le prime due dicono che partono dal più vecchio', () => {
+  const col = colonneOrdini([], { ora: ORA, giorniConsegnati: 10 });
+  assert.ok(col.every(c => c.significato));
+  assert.match(col[0].significato, /più vecchio/);
+  assert.match(col[1].significato, /più vecchio/);
+  assert.match(col[3].significato, /10 giorni/);
+});
+
+test('spediti: al massimo un numero fisso di schede, senza finestra di giorni; le prime due colonne senza limite', () => {
+  const spediti = Array.from({ length: 5 }, (_, i) => ordine(`s${i + 1}`, { fulfil: 'shipped', t: ORA - 60 * GIORNI, events: [{ t: ORA - (i + 1) * GIORNI, what: 'Shipped' }] }));
+  const daFare = Array.from({ length: 30 }, (_, i) => ordine(`u${i + 1}`));
+  const [prep, , sped] = colonneOrdini([...spediti, ...daFare], { ora: ORA, maxSpediti: 3 });
+  assert.deepEqual(sped.schede.map(s => s.id), ['s1', 's2', 's3']);
+  assert.equal(sped.nascosti, 2);
+  assert.equal(sped.conteggio, 5);
+  assert.equal(sped.valore, 5 * 65);
+  assert.equal(prep.schede.length, 30);
+  assert.equal(prep.nascosti, 0);
+});
+
+test('righe articolo: al massimo tre, con nome, quantità, foto e tinta del prodotto; poi il conto delle altre', () => {
+  const prodotti = [{ id: 'p1', name: 'Giacca Lino · Blu', photo: 'f1.jpg', tint: 4 }, { id: 'p2', name: 'Sciarpa' }];
+  const o = ordine('o1', { lines: [{ pid: 'p1', qty: 2, price: 30 }, { pid: 'p2', qty: 1, price: 10 }, { pid: 'p3', qty: 1, price: 5 }, { pid: 'p1', qty: 0, price: 1 }, { pid: 'p4', qty: 1, price: 5 }] });
+  const { righe, altreRighe } = righeScheda(o, prodotti);
+  assert.equal(righe.length, 3);
+  assert.deepEqual(righe[0], { pid: 'p1', quantita: 2, nome: 'Giacca Lino · Blu', foto: 'f1.jpg', tinta: 4, iniziali: 'GL' });
+  assert.equal(righe[1].iniziali, 'Sc');
+  assert.equal(righe[2].nome, 'Prodotto'); // prodotto non più nel catalogo
+  assert.equal(altreRighe, 1); // la riga a quantità zero non conta
+  assert.equal(inizialiProdotto(''), '?');
+  const s = schedaOrdine(o, { prodotti, ora: ORA });
+  assert.equal(s.righe.length, 3);
+  assert.equal(s.altreRighe, 1);
+  assert.equal(s.canaleId, 'online');
+  assert.equal(s.quando, ORA - ORE);
+});
+
+test('Annulla dopo lo spostamento solo fra da preparare e preparati', () => {
+  assert.equal(annullabile(ordine('o1', { fulfil: 'packed' }), 'unfulfilled'), true);
+  assert.equal(annullabile(ordine('o1', { fulfil: 'unfulfilled' }), 'packed'), true);
+  assert.equal(annullabile(ordine('o1', { fulfil: 'shipped' }), 'packed'), false);
+  assert.equal(annullabile(ordine('o1', { fulfil: 'delivered' }), 'shipped'), false);
+  assert.equal(annullabile(ordine('o1', { fulfil: 'packed' }), 'packed'), false);
+  assert.equal(annullabile(null, 'packed'), false);
+});
+
+test('avviso dopo lo spostamento: numero dell’ordine e nuovo stato', () => {
+  assert.equal(avvisoSpostamento({ id: 'order_x', n: 1042 }, 'packed'), 'Ordine #1042 preparato');
+  assert.equal(avvisoSpostamento({ id: 'order_x', n: 1042 }, 'unfulfilled'), 'Ordine #1042 di nuovo da preparare');
+  assert.equal(avvisoSpostamento({ id: '4100' }, 'shipped'), 'Ordine #4100 spedito');
 });

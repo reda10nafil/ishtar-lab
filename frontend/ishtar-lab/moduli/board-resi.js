@@ -88,7 +88,8 @@ export function installaBoardResi(moduli) {
       descrivi: sc => t('Reso {numero}, {cliente}, {prodotto}, {importo}', { numero: sc.numero, cliente: sc.cliente, prodotto: sc.prodotto, importo: soldi(sc.importo) }),
       ammessa: (id, verso) => mossaReso(resoDi(id), verso),
       sposta,
-      apri: id => { const r = resoDi(id); if (r?.order) location.hash = `#/orders/all/${encodeURIComponent(r.order)}`; },
+      // La scheda del reso (pagina Resi riscritta, ticket 11 passaggio C) con l'ordine collegato e il passo successivo.
+      apri: id => { if (resoDi(id)) location.hash = `#/orders/returns/${encodeURIComponent(id)}`; },
       avvisa: testo => moduli.avviso(testo, true),
       altreVoci: id => (annullabile(resoDi(id)) ? [{ label: t('Annulla reso'), icon: 'close', run: () => annulla(id) }] : []),
     },

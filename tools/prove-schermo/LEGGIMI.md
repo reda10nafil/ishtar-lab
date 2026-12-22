@@ -45,6 +45,31 @@ Script per `browser_run_code_unsafe` dell'MCP Playwright (parametro `filename`).
     loro sottopagine, in `outputs/riferimento-elenco/nostro/`.
   - `verifica-righe-elenco.js`: righe «da verificare» delle sezioni 0-3, 5, 10 (colonne degli ordini, scheda ordine,
     board, dettaglio prodotto, fattura), in `outputs/riferimento-elenco/verifiche/`.
+- Ticket 11, passaggio A (22/12), Orders › Tutti gli ordini e scheda ordine:
+  - `foto-ordini-riferimento.js`: Orders del riferimento e scheda della prima riga, sola lettura, a 1920/1440/1280/820/390, in
+    `outputs/riferimento-t11/riferimento/`.
+  - `foto-ordini.js`: la nostra pagina e la scheda del primo ordine online spedito o preparato, IT e EN, in «Dati demo», in
+    `outputs/riferimento-t11/nostro/<lingua>/`; misura righe e scorrimento orizzontale. Poi `affianca.py --rif
+    outputs/riferimento-t11/riferimento --nostro outputs/riferimento-t11/nostro/it --fuori outputs/riferimento-t11/confronto/it
+    --pagine ordini,ordini-scheda --larghezze 1920,1440,1280,820,390` (idem `en`).
+  - `prova-ordini-reali.js`: «Dati reali» senza toccare il database. Con `page.route` le GET di `/api/m/ordini` ricevono quattro
+    ordini finti (`order_t11_…`, numeri 1001-1004) e un reso; se il database non ha clienti, anche `/api/m/clienti` riceve un cliente finto (`cus_t11_1`); ogni richiesta non GET verso `/api/m/` viene fermata e registrata.
+    Prova che numero e mai id compaiano in elenco, ricerca, CSV (letto dal Blob, nessun file), scheda, «Rimborsa», resi, conferma
+    del rimborso, scheda cliente, Home e ⌘K. Alla fine rilegge i dati veri e controlla che non resti nulla di finto (`esito.ordiniDopo`, `esito.clientiDopo`).
+  - `foto-board-resi-riferimento.js` (T11, passaggi B e C): Packing board, Returns e scheda di un reso del riferimento, sola lettura,
+    a 1920/1440/1280/820/390, in `outputs/riferimento-t11/riferimento/` (`packing-<w>.png`, `resi-<w>.png`, `resi-scheda-<w>.png`).
+  - `foto-board-resi.js`: le stesse tre viste nostre (scheda del reso R-221), IT e EN, in «Dati demo», in
+    `outputs/riferimento-t11/nostro/<lingua>/`; misura lo scorrimento orizzontale e prende il testo inglese a 1440. Poi
+    `python tools/prove-schermo/affianca.py --rif outputs/riferimento-t11/riferimento --nostro outputs/riferimento-t11/nostro/it
+    --fuori outputs/riferimento-t11/confronto/it --pagine packing,resi,resi-scheda --larghezze 1920,1440,1280,820,390` (idem `en`).
+  - `prova-board-resi-reali.js`: Packing board e Resi in «Dati reali» senza toccare il database. Un finto server con stato dietro
+    `page.route('**/api/m/**')` serve sei ordini (`order_t11_…`, numeri 1001-1006) e quattro resi (`ret_t11_…`, numeri 7-10, uno
+    rimborsato col motivo libero e uno annullato) e accetta solo le scritture attese (avanza, riapri, approva, ricevi, rimborsa, crea
+    reso), che registra in `scritture`; ogni altra richiesta non GET finisce in `inattese` con 503. Prova freccia e «Annulla»
+    della board, riquadri e filtro dei resi, «Approva» e «Rimborsa» (con conferma) nella scheda del reso, «Avvia un reso» con un
+    ordine rifiutato e uno buono. Alla fine rilegge i dati veri e conta quanto resta di finto (`esito.finti`, atteso `[0,0,0]`).
+  - Passare alla demo dopo una prova in «Dati reali»: `imposta('demo')` solo quando `IshtarModuli.reali` ha già `orders` (lettura
+    finita), altrimenti lo stato salvato tiene gli ordini finti e la demo li mostra.
 - Attenzione: `page.goto` verso un altro frammento della stessa pagina non ricarica. Per un'apertura vera passare prima da `about:blank`.
 
 Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.

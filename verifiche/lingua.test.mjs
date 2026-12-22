@@ -44,6 +44,9 @@ test('tr(): voce esatta, spazi intorno, pezzi separati, dati protetti', () => {
     // numeri e testi senza lettere passano così come sono
     assert.equal(traduciDaInglese('€12'), '€12');
     assert.equal(traduciDaInglese(42), 42);
+    // la regola dell'ora («Today, 9:15») non si mangia il canale dopo il separatore (sottotitolo della scheda ordine)
+    assert.equal(traduciDaInglese('Today, 5:59 · Online shop'), 'Oggi, 5:59 · Negozio online');
+    assert.equal(traduciDaInglese('Yesterday, 8:24 · Wholesale'), 'Ieri, 8:24 · Ingrosso');
   } finally { for (const [k, v] of prima) (v === undefined ? IT.delete(k) : IT.set(k, v)); }
 });
 

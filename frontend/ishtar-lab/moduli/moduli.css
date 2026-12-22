@@ -21,7 +21,7 @@
 .il-modalita[data-modo="parziale"]::before { background: var(--warn, #fbbf24); }
 .il-modalita-dialog ul { margin: 8px 0; padding-left: 18px; }
 @media (max-width: 760px) { .il-modalita { bottom: 76px; } }
-/* Pulsanti «Annulla ordine» e «Crea reso» nel piè della scheda ordine (azioni-ordine.js): bottoni del piè originale. */
+/* Pulsanti «Annulla ordine» e «Rimborsa» nel piè della scheda ordine (azioni-ordine.js): bottoni del piè originale. */
 .il-azioni-ordine { display: contents; }
 .drawer__foot > .il-azioni-ordine > .btn { flex: 1; }
 .drawer__foot:has(> .il-azioni-ordine > .btn) { flex-wrap: wrap; }
@@ -36,8 +36,68 @@
 /* Packing board (board-ordini.js): dal 21/12/2026 è la scheda Orders › Packing board, montata nel contenitore
    [data-il-packing] che il bundle degli ordini disegna su quella scheda. Non serve più nascondere l'elenco. */
 .il-packing > .il-board { margin-top: 0; }
+/* Packing board come nel riferimento (ticket 11, passaggio B, 22/12/2026). Tutte le regole stanno sotto .il-board o
+   .il-board-wrap: la board dell'ingrosso (pagina canali) usa le stesse classi lane/dcard e resta com'è. */
+.il-board-wrap { margin-top: var(--gap); }
+.il-board-wrap > .il-board { margin-top: 0; }
+.il-packing > .il-board-wrap { margin-top: 0; }
+/* Riga coi nomi delle colonne: solo quando la board scorre (sotto 860 px di spazio, stessa soglia delle colonne qui
+   sotto). Dice che le altre colonne esistono e ci porta; premuto = colonna in vista. */
+.il-board__indice { display: none; flex-wrap: nowrap; gap: 8px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+.il-board__indice::-webkit-scrollbar { display: none; }
+.il-board__indice .chip { flex: none; }
+@container (width < 860px) { .il-board__indice { display: flex; } }
+/* Riga di significato sotto il nome della colonna; «e altri N» che porta a Tutti gli ordini. */
+.il-board .il-lane__significato { margin: -8px 6px 12px; font-size: var(--fs-sm); font-weight: 500; line-height: 1.3; }
+.il-board a.il-lane__altri { display: block; padding: 6px; border-radius: 10px; text-decoration: none; }
+/* Evidenziazione della colonna durante il trascinamento con una breve transizione (come il riferimento, 0,2 s). */
+.il-board .lane { transition: box-shadow .2s var(--ease), background-color .2s var(--ease); }
+/* Scheda appena spostata: leggermente attenuata finché non se ne sposta un'altra. */
+.il-board .dcard { transition: opacity .2s var(--ease), scale .2s var(--ease); }
+.il-board .dcard.il-appena { opacity: .9; scale: .99; }
+/* Scheda dell'ordine: numero e tempo in alto, cliente, righe articolo con miniatura, piede separato. */
+.il-board .il-dcard__testa { gap: 8px; }
+.il-board .il-dcard__num { font-weight: 700; }
+.il-board .il-dcard__testa > small { margin-left: auto; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.il-board .il-dcard__chi { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0; }
+.il-board .il-dcard__chi .dcard__mono { width: 28px; height: 28px; border-radius: 9px; }
+.il-board .il-dcard__chi .cell__text { flex: 1; min-width: 0; }
+.il-board .il-dcard__righe { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.il-board .il-dcard__righe li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.il-board .il-dcard__righe small { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.il-board .il-dcard__righe .thumb { flex: none; }
+.il-board .il-dcard__chi ~ .dcard__foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.il-board .dcard__foot > .chtag { white-space: nowrap; }
+/* Ripiego del bundle degli ordini se il modulo della board non si carica: nascosto quando la board c'è. */
+.il-packing > .il-board-wrap ~ .il-packing__ripiego, .il-packing > .il-board ~ .il-packing__ripiego { display: none; }
+.il-packing__azioni { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
 /* Resi (board-resi.js): con la board si nascondono il filtro «Show» e l'elenco sotto le statistiche. */
 html[data-il-vista-resi="board"] .view .ostats--3 ~ :not(.il-board) { display: none; }
+/* Pagina Resi (ticket 11, passaggio C, bundle degli ordini riscritto da tools/bundle-t11.mjs): tabella e pannello dei
+   motivi affiancati come nel riferimento, uno sotto l'altro quando lo spazio della pagina scende sotto 1100 px (la tabella
+   ha una colonna in più del riferimento, lo stato del reso, e a 1280 non ci starebbe accanto al pannello). I riquadri
+   hanno una terza riga (quota sugli ordini, «tornato ai clienti», quanti resi per quel motivo). «Avvia un reso» si vede
+   solo quando azioni-ordine.js è caricato e risponde all'evento (attributo su <html>). */
+.view:has(.il-resi) { container-type: inline-size; }
+.il-resi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); gap: var(--gap); align-items: start; }
+@container (width < 1100px) { .il-resi { grid-template-columns: minmax(0, 1fr); } }
+@container (width < 760px) { .il-resi-table th, .il-resi-table td { padding-left: 9px; padding-right: 9px; } }
+.ostat .il-ostat__testo { min-width: 0; }
+.ostat .il-ostat__nota { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 500; }
+.ostat .il-ostat__motivo { font-size: var(--fs-xl); line-height: 1.2; overflow-wrap: anywhere; }
+.il-resi__elenco .chead { margin-bottom: 6px; }
+.il-resi-table .il-resi__motivo { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 100%; }
+.il-resi-table .il-resi__motivo small { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.il-resi-table .pill { white-space: nowrap; }
+.il-resi-table tr.is-click:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.il-resi__elenco > .empty { padding: 28px 20px 32px; }
+.il-motivi { list-style: none; display: grid; gap: 16px; margin: 0; padding: 0; }
+.il-motivi__riga { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; font-weight: 600; }
+.il-motivi__riga b { font-variant-numeric: tabular-nums; }
+.il-reso-dove { margin: 8px 0 0; font-size: var(--fs-sm); }
+.il-avvia-reso { display: none; }
+html[data-il-avvia-reso] .il-avvia-reso { display: inline-flex; }
+.il-azioni-dialog .il-field[hidden] { display: none; }
 .il-board .il-dcard__motivo { margin: -4px 0 0; font-size: var(--fs-sm); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .phead__actions > .il-vista { margin-right: 4px; }
 @media (max-width: 760px) { .phead__actions > .il-vista { order: 9; } }
@@ -355,3 +415,31 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
    la barra nasconde il pulsante del tema (.tools .ibtn--theme) e anche questo: lì la lingua resta in Appearance. */
 .il-lingua-testa { font-weight: 600; font-size: 13px; letter-spacing: .04em; line-height: 1; }
 @media (width <= 760px) { .tools .il-lingua-testa { display: none; } }
+
+/* Orders › All orders (ticket 11, tools/bundle-t11.mjs): filtro del periodo accanto ai canali, riga «N ordini · X
+   trattenuti» con lo stesso ingombro della barra di selezione che prende il suo posto, paginazione nel piè. */
+.il-ordini-periodo { width: auto; height: 38px; }
+.il-ordini-conto { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 48px; margin: 0 12px 10px; padding: 0 14px; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.il-ordini-conto b { color: var(--ink); font-weight: 600; }
+.il-pagine { flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.il-pagine__per { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.il-pagine__per .select { width: auto; height: 34px; }
+.il-pagine__dove { font-size: var(--fs-sm); }
+.il-pagine__nav { display: flex; align-items: center; gap: 4px; }
+.il-pagine__nav .btn { min-width: 34px; justify-content: center; }
+.il-pagine__nav .ibtn:disabled { opacity: .4; cursor: default; }
+.il-pagine__salto { padding: 0 4px; }
+@media (width <= 760px) {
+  /* canali e periodo uno per riga: accanto, il periodo schiacciava i canali */
+  .otools .toolbar__end { flex-wrap: wrap; }
+  .otools .toolbar__end > .seg, .otools .toolbar__end > .il-ordini-periodo { flex: 1 1 100%; min-width: 0; }
+  .il-ordini-periodo { width: 100%; }
+  .il-ordini-conto { margin: 0 8px 10px; padding: 0 6px; }
+  .il-pagine { justify-content: center; }
+  .il-pagine__nav { width: 100%; justify-content: center; }
+}
+
+/* Scheda dell'ordine (ticket 11): testata con pillole e totale sulla stessa riga, sotto le tappe; sezione Payment. */
+.il-ordine-testa { display: grid; gap: 14px; margin-bottom: 16px; }
+.il-ordine-testa__riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
+.il-ordine-testa__totale { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; }

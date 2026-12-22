@@ -12,6 +12,10 @@ export const IT = {
   'Orders': 'Ordini',
   'Quotes and phone orders that haven’t been paid yet.': 'Preventivi e ordini telefonici non ancora pagati.',
   'Every return, from the request to the refund.': 'Ogni reso, dalla richiesta al rimborso.',
+  // Packing board: ripiego se il modulo della board non si carica (ticket 11, passaggio B)
+  'The packing board didn’t load': 'La board di preparazione non si è caricata',
+  'Reload the page. Meanwhile you can move orders on from All orders.': 'Ricarica la pagina. Intanto puoi far avanzare gli ordini da Tutti gli ordini.',
+  'Reload': 'Ricarica',
   'Export': 'Esporta',
   'New order': 'Nuovo ordine',
   'Order': 'Ordine',
@@ -41,6 +45,7 @@ export const IT = {
   'Show 25 more': 'Mostra altri 25',
   'No orders here': 'Nessun ordine qui',
   'Try another status or channel, or clear the search.': 'Prova un altro stato o canale, oppure svuota la ricerca.',
+  'Try another status, channel or period, or clear the search.': 'Prova un altro stato, canale o periodo, oppure svuota la ricerca.',
   'Clear filters': 'Azzera i filtri',
   'Saved ': 'Salvata ',
   ' by ': ' da ',
