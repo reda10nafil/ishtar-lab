@@ -65,15 +65,54 @@ export function conferma({ titolo, testo, nota = '', si, no = t('Torna indietro'
 
 // opzioni: {nome, etichetta, leggi() → colonne [{id,titolo,vuota,icona,conteggio,valore,nascosti,schede:[{id,colonna,…}]}],
 //   corpo(scheda) → HTML interno della scheda, descrivi(scheda) → testo per i lettori di schermo,
-//   ammessa(id, verso) → {ok, motivo, conferma}, sposta(id, verso) → Promise<boolean|void> (cambia lo stato),
+//   ammessa(id, verso) → {ok, motivo, conferma}, sposta(id, verso, esito, {annullo}) → Promise<boolean|void> (cambia lo stato),
 //   apri(id), avvisa(testo), altreVoci(id) → voci in più del menu della scheda [{label, icon, run}]}
+// Facoltative (ticket 11, passaggio B; la board dei resi non le chiede e resta com'era):
+//   colonne[].significato → riga sotto il nome della colonna; colonne[].altri → indirizzo di «e altri N» (diventa un
+//   collegamento) e altri(idColonna) chiamata al clic; indice: true → riga coi nomi delle colonne sopra la board, visibile
+//   solo quando la board scorre (a 820 e 390 si vedono due colonne o una: la riga dice che esistono le altre e ci porta);
+//   attenua: true → la scheda appena spostata resta leggermente attenuata, come nel riferimento.
+// Restituisce {radice, aggiorna, distruggi, vai(id, verso, {annullo})}: radice è la board, o con `indice` il suo involucro.
 export function creaBoard(opzioni) {
-  const { nome, etichetta, leggi, corpo, descrivi, ammessa, sposta, apri, avvisa = () => {}, altreVoci = () => [] } = opzioni;
+  const { nome, etichetta, leggi, corpo, descrivi, ammessa, sposta, apri, avvisa = () => {}, altreVoci = () => [], altri = () => {}, indice = false, attenua = false } = opzioni;
   caricaStiliBoard();
-  const radice = document.createElement('div');
-  radice.className = 'board il-board';
-  radice.dataset.board = nome;
-  radice.setAttribute('aria-label', etichetta);
+  const griglia = document.createElement('div');
+  griglia.className = 'board il-board';
+  griglia.dataset.board = nome;
+  griglia.setAttribute('aria-label', etichetta);
+  let radice = griglia;
+  let nomi = null;
+  let osservatore = null;
+  if (indice) {
+    radice = document.createElement('div');
+    radice.className = 'il-board-wrap';
+    radice.dataset.board = nome;
+    nomi = document.createElement('nav');
+    nomi.className = 'chips il-board__indice';
+    nomi.setAttribute('aria-label', t('Colonne della board'));
+    nomi.addEventListener('click', e => {
+      const b = e.target.closest('button[data-col]');
+      const lane = b && griglia.querySelector(`:scope > .lane[data-col="${b.dataset.col}"]`);
+      if (!lane) return;
+      const sx = lane.getBoundingClientRect().left - griglia.getBoundingClientRect().left + griglia.scrollLeft - (parseFloat(getComputedStyle(griglia).scrollPaddingLeft) || 0);
+      griglia.scrollTo({ left: Math.max(0, sx), behavior: anima() ? 'smooth' : 'auto' });
+    });
+    radice.append(nomi, griglia);
+    let inCoda = false;
+    const inSeguito = () => {
+      if (inCoda) return;
+      inCoda = true;
+      setTimeout(() => { inCoda = false; segnaVisibili(); }, 80);
+    };
+    griglia.addEventListener('scroll', inSeguito, { passive: true });
+    // Cambio di larghezza (finestra, menu ridotto): le colonne in vista cambiano anche senza scorrimento.
+    osservatore = typeof ResizeObserver === 'function' ? new ResizeObserver(inSeguito) : null;
+    osservatore?.observe(griglia);
+  }
+  griglia.addEventListener('click', e => {
+    const a = e.target.closest('a[data-altri]');
+    if (a && griglia.contains(a)) altri(a.dataset.altri);
+  });
   const schede = new Map();   // id → elemento della scheda
   const firme = new WeakMap(); // elemento → firma del contenuto disegnato
   let colonne = [];
@@ -84,19 +123,45 @@ export function creaBoard(opzioni) {
   const anima = () => !menoMovimento();
 
   function corsia(col) {
-    let s = radice.querySelector(`:scope > .lane[data-col="${col.id}"]`);
+    let s = griglia.querySelector(`:scope > .lane[data-col="${col.id}"]`);
     if (!s) {
       s = document.createElement('section');
       s.className = 'lane glass';
       s.dataset.col = col.id;
       s.innerHTML = '<header class="lane__head"><b></b><span class="badge"></span><small class="muted"></small></header><div class="lane__list"></div>';
-      radice.append(s);
+      griglia.append(s);
     }
     s.setAttribute('aria-label', col.titolo);
     s.querySelector('.lane__head b').textContent = col.titolo;
     s.querySelector('.lane__head .badge').textContent = String(col.conteggio);
     s.querySelector('.lane__head small').textContent = col.valore != null ? soldi(col.valore) : '';
+    // Riga di significato sotto il nome (facoltativa).
+    let sig = s.querySelector(':scope > .il-lane__significato');
+    if (col.significato) {
+      if (!sig) { sig = document.createElement('p'); sig.className = 'il-lane__significato muted'; s.querySelector('.lane__head').after(sig); }
+      sig.textContent = col.significato;
+    } else sig?.remove();
     return s;
+  }
+
+  // Riga coi nomi delle colonne (con `indice`): un chip per colonna col contatore; premuto = colonna in vista.
+  function disegnaNomi() {
+    if (!nomi) return;
+    const firma = JSON.stringify(colonne.map(c => [c.id, c.titolo, c.conteggio]));
+    if (nomi.dataset.firma !== firma) {
+      nomi.dataset.firma = firma;
+      nomi.innerHTML = colonne.map(c => `<button type="button" class="chip" data-col="${h(c.id)}" aria-pressed="false">${h(c.titolo)}<span class="badge">${h(c.conteggio)}</span></button>`).join('');
+    }
+    segnaVisibili();
+  }
+  function segnaVisibili() {
+    if (!nomi) return;
+    const b = griglia.getBoundingClientRect();
+    for (const chip of nomi.querySelectorAll('button[data-col]')) {
+      const r = griglia.querySelector(`:scope > .lane[data-col="${chip.dataset.col}"]`)?.getBoundingClientRect();
+      const visibile = r && r.width > 0 && Math.min(r.right, b.right) - Math.max(r.left, b.left) >= r.width * 0.5;
+      chip.setAttribute('aria-pressed', String(Boolean(visibile)));
+    }
   }
 
   function scheda(sc) {
@@ -139,7 +204,7 @@ export function creaBoard(opzioni) {
     if (disposizione === firmaDisposizione && !statoInAttesa) return;
     firmaDisposizione = disposizione;
     const tutte = [...schede.values()];
-    const stato = statoInAttesa ?? (anima() && tutte.length && radice.isConnected ? Flip.getState(tutte) : null);
+    const stato = statoInAttesa ?? (anima() && tutte.length && griglia.isConnected ? Flip.getState(tutte) : null);
     statoInAttesa = null;
     const vive = new Set();
     for (const col of colonne) {
@@ -149,10 +214,16 @@ export function creaBoard(opzioni) {
       voluti.forEach((el, i) => { if (lista.children[i] !== el) lista.insertBefore(el, lista.children[i] ?? null); });
       for (const extra of [...lista.children].slice(voluti.length)) if (!extra.classList.contains('dcard') || !vive.has(extra.dataset.id)) extra.remove();
       if (!col.schede.length) lista.insertAdjacentHTML('beforeend', `<div class="lane__empty">${h(col.vuota)}</div>`);
-      if (col.nascosti > 0) lista.insertAdjacentHTML('beforeend', `<p class="lane__more muted">${h(t('e altri {n}', { n: col.nascosti }))}</p>`);
+      if (col.nascosti > 0) {
+        const piu = h(t('e altri {n}', { n: col.nascosti }));
+        lista.insertAdjacentHTML('beforeend', col.altri
+          ? `<a class="lane__more linkbtn il-lane__altri" href="${h(col.altri)}" data-altri="${h(col.id)}">${piu}</a>`
+          : `<p class="lane__more muted">${piu}</p>`);
+      }
     }
     for (const [id, el] of schede) if (!vive.has(id)) { el.remove(); schede.delete(id); }
-    if (!stato) radice.querySelectorAll('.lane.il-volo').forEach(l => { if (!l.querySelector('.dcard.is-drag')) l.classList.remove('il-volo'); });
+    disegnaNomi();
+    if (!stato) griglia.querySelectorAll('.lane.il-volo').forEach(l => { if (!l.querySelector('.dcard.is-drag')) l.classList.remove('il-volo'); });
     if (stato) {
       const presenti = [...schede.values()];
       Flip.from(stato, {
@@ -162,7 +233,7 @@ export function creaBoard(opzioni) {
         absolute: false,
         prune: true,
         onStart() { for (const el of presenti) if (el.style.transform) el.closest('.lane')?.classList.add('il-volo'); },
-        onComplete() { radice.querySelectorAll('.lane.il-volo').forEach(l => { if (!l.querySelector('.dcard.is-drag')) l.classList.remove('il-volo'); }); },
+        onComplete() { griglia.querySelectorAll('.lane.il-volo').forEach(l => { if (!l.querySelector('.dcard.is-drag')) l.classList.remove('il-volo'); }); },
         onEnter: els => gsap.fromTo(els, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'power2.out', clearProps: 'opacity,transform' }),
       });
     }
@@ -177,16 +248,18 @@ export function creaBoard(opzioni) {
     vaiA(id, verso);
   }
 
-  async function vaiA(id, verso, statoGiaPreso = null) {
+  async function vaiA(id, verso, statoGiaPreso = null, extra = {}) {
     const esito = ammessa(id, verso);
     if (!esito.ok) { if (esito.motivo) avvisa(esito.motivo); return false; }
     const prima = statoGiaPreso ?? (anima() ? Flip.getState([...schede.values()]) : null);
-    const fatto = await sposta(id, verso, esito);
+    const fatto = await sposta(id, verso, esito, extra);
     if (fatto === false) return false;
     // Se nel frattempo un altro ridisegno ha già mosso la scheda, lo stato vecchio non serve più.
     statoInAttesa = esito.conferma && !statoGiaPreso ? null : prima;
     aggiorna();
-    schede.get(String(id))?.focus({ preventScroll: true });
+    // Con `attenua` la scheda appena spostata resta leggermente attenuata finché non se ne sposta un'altra.
+    if (attenua) for (const [k, el] of schede) el.classList.toggle('il-appena', k === String(id));
+    if (griglia.isConnected) schede.get(String(id))?.focus({ preventScroll: true });
     return true;
   }
 
@@ -206,20 +279,20 @@ export function creaBoard(opzioni) {
     const id = el.dataset.id;
     const x0 = e.clientX, y0 = e.clientY, tocco = e.pointerType !== 'mouse';
     let attiva = false, sopra = null, sottoPuntatore = null, timer = null, scorre = false;
-    const scorrimento0 = radice.scrollLeft;
+    const scorrimento0 = griglia.scrollLeft;
     // La colonna sotto il puntatore; sotto o sopra una colonna corta vale la colonna della stessa striscia verticale,
     // finché il puntatore resta all'altezza della board (con un margine), così il rilascio non dipende dall'altezza.
     const corsiaDi = (x, y) => {
       el.style.pointerEvents = 'none';
       const c = document.elementFromPoint(x, y)?.closest('.il-board .lane');
       el.style.pointerEvents = '';
-      if (c && radice.contains(c)) return c;
-      const b = radice.getBoundingClientRect();
+      if (c && griglia.contains(c)) return c;
+      const b = griglia.getBoundingClientRect();
       if (y < b.top - 40 || y > b.bottom + 80) return null;
-      return [...radice.querySelectorAll(':scope > .lane')].find(l => { const r = l.getBoundingClientRect(); return x >= r.left && x <= r.right; }) ?? null;
+      return [...griglia.querySelectorAll(':scope > .lane')].find(l => { const r = l.getBoundingClientRect(); return x >= r.left && x <= r.right; }) ?? null;
     };
     const evidenzia = c => {
-      radice.querySelectorAll('.lane.is-over').forEach(l => { if (l !== c) l.classList.remove('is-over'); });
+      griglia.querySelectorAll('.lane.is-over').forEach(l => { if (l !== c) l.classList.remove('is-over'); });
       if (c) c.classList.add('is-over');
     };
     const inizia = () => {
@@ -236,17 +309,17 @@ export function creaBoard(opzioni) {
       const dx = ev.clientX - x0, dy = ev.clientY - y0;
       if (!attiva) {
         if (tocco) {
-          if (scorre) { radice.scrollLeft = scorrimento0 - dx; return; }
+          if (scorre) { griglia.scrollLeft = scorrimento0 - dx; return; }
           if (Math.hypot(dx, dy) <= 8) return;
           clearTimeout(timer);
           // Board più larga dello spazio (tablet, telefono): un gesto orizzontale partito su una scheda sposta la board.
           // La scheda lascia al browser solo lo scorrimento verticale (touch-action: pan-y del foglio originale),
           // che serve al trascinamento dopo la pressione lunga; quello orizzontale lo fa questa funzione.
-          if (Math.abs(dx) > Math.abs(dy) && radice.scrollWidth > radice.clientWidth + 1) {
+          if (Math.abs(dx) > Math.abs(dy) && griglia.scrollWidth > griglia.clientWidth + 1) {
             scorre = true;
             cliccoDopoPresa = true;
-            radice.style.scrollSnapType = 'none';
-            radice.scrollLeft = scorrimento0 - dx;
+            griglia.style.scrollSnapType = 'none';
+            griglia.scrollLeft = scorrimento0 - dx;
             return;
           }
           fine();
@@ -268,7 +341,7 @@ export function creaBoard(opzioni) {
       fine();
       // Fine del gesto orizzontale: tornando l'aggancio il browser porta la board alla colonna più vicina.
       // Il clic che il browser può generare a fine gesto non apre la scheda; se non arriva, il tocco dopo vale di nuovo.
-      if (scorre) { radice.style.scrollSnapType = ''; setTimeout(() => { cliccoDopoPresa = false; }, 350); return; }
+      if (scorre) { griglia.style.scrollSnapType = ''; setTimeout(() => { cliccoDopoPresa = false; }, 350); return; }
       if (!attiva) return;
       evidenzia(null);
       el.classList.remove('is-drag');
@@ -301,10 +374,11 @@ export function creaBoard(opzioni) {
 
   function distruggi() {
     gsap.killTweensOf([...schede.values()]);
+    osservatore?.disconnect();
     radice.remove();
     schede.clear();
     firmaDisposizione = '';
   }
 
-  return { radice, aggiorna, distruggi };
+  return { radice, aggiorna, distruggi, vai: (id, verso, extra = {}) => vaiA(id, verso, null, extra) };
 }

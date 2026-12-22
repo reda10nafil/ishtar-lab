@@ -165,8 +165,9 @@ export const REGOLE = [
   [/^in (\d+) days$/, m => (m[1] === '1' ? 'tra 1 giorno' : `tra ${m[1]} giorni`)],
   [/^(\d+) min ago$/, '$1 min fa'],
   [/^(\d+) h ago$/, '$1 h fa'],
-  [/^Yesterday, (.+)$/, 'Ieri, $1'],
-  [/^Today, (.+)$/, 'Oggi, $1'],
+  // Solo l'ora: «Today, 9:15 · Online shop» si divide ai separatori e il canale si traduce a parte.
+  [/^Yesterday, ([^·›—–]+)$/, 'Ieri, $1'],
+  [/^Today, ([^·›—–]+)$/, 'Oggi, $1'],
   // Ore del grafico di oggi («7am», «1pm») → 24 ore
   [/^(\d{1,2})(am|pm)$/, m => { const h = Number(m[1]); return `${m[2] === 'pm' && h < 12 ? h + 12 : m[2] === 'am' && h === 12 ? 0 : h}:00`; }],
   // Contatore +/− (Hc): l'etichetta può essere una parola dell'interfaccia o un nome di prodotto (protetto)

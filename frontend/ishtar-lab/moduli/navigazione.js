@@ -52,10 +52,48 @@ function allApertura(tentativi = 60) {
   } else if (tentativi > 0) setTimeout(() => allApertura(tentativi - 1), 100);
 }
 
+// Schede in testa alla pagina (ticket 08, 22/12/2026). Sul telefono una fila con molte schede (Impostazioni) scorre di lato:
+// data-il-scorre dice da che parte c'è altro (sfumatura in moduli.css) e, a ogni pagina nuova, la scheda aperta viene
+// portata in vista. Lo scorrimento a mano resta libero: la scheda si riposiziona solo quando cambia.
+const SPAZIO_BORDO = 28;
+const viste = new WeakMap();
+function lato(nav) {
+  const resto = nav.scrollWidth - nav.clientWidth;
+  if (resto <= 1) return '';
+  const a = nav.scrollLeft > 1;
+  const b = nav.scrollLeft < resto - 1;
+  return a && b ? 'entrambi' : a ? 'sinistra' : 'destra';
+}
+function schedeInVista() {
+  for (const nav of document.querySelectorAll('.view .tabs')) {
+    const aperta = nav.querySelector('.il-ospite-tab[aria-current="page"]') || nav.querySelector('[aria-current="page"], [aria-selected="true"]');
+    if (aperta && viste.get(nav) !== aperta && nav.scrollWidth > nav.clientWidth + 1) {
+      const sinistra = aperta.offsetLeft - SPAZIO_BORDO;
+      const destra = aperta.offsetLeft + aperta.offsetWidth + SPAZIO_BORDO - nav.clientWidth;
+      if (nav.scrollLeft > sinistra) nav.scrollLeft = Math.max(0, sinistra);
+      else if (nav.scrollLeft < destra) nav.scrollLeft = destra;
+    }
+    if (aperta) viste.set(nav, aperta);
+    if (!nav.dataset.ilGuardata) {
+      nav.dataset.ilGuardata = '';
+      nav.addEventListener('scroll', () => { const l = lato(nav); if ((nav.dataset.ilScorre || '') !== l) { if (l) nav.dataset.ilScorre = l; else delete nav.dataset.ilScorre; } }, { passive: true });
+    }
+    const l = lato(nav);
+    if ((nav.dataset.ilScorre || '') !== l) { if (l) nav.dataset.ilScorre = l; else delete nav.dataset.ilScorre; }
+  }
+}
+let attesaSchede = 0;
+function pianificaSchede() {
+  if (attesaSchede) return;
+  attesaSchede = setTimeout(() => { attesaSchede = 0; schedeInVista(); }, 80);
+}
+
 export function installaNavigazione() {
   reindirizza();
-  window.addEventListener('hashchange', () => { reindirizza(); setTimeout(() => voceInVista(false), 120); });
+  window.addEventListener('hashchange', () => { reindirizza(); setTimeout(() => voceInVista(false), 120); pianificaSchede(); });
   window.addEventListener('resize', dopoCambioMisura);
+  window.addEventListener('resize', pianificaSchede);
+  new MutationObserver(pianificaSchede).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(dopoCambioMisura).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   allApertura();
   const largo = matchMedia('(min-width: 761px)');

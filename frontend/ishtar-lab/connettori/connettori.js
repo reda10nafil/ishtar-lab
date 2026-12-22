@@ -147,6 +147,9 @@ class IshtarConnectors extends HTMLElement {
     this.observer?.disconnect();
     for (const child of document.querySelectorAll(".view > [data-ishtar-app-hidden]")) { child.style.display = child.dataset.oldDisplay || ""; delete child.dataset.oldDisplay; delete child.dataset.ishtarAppHidden; }
     this.style.display = "none"; this.dialog?.close();
+    // Ticket 08 (22/12/2026): fuori da App l'elemento torna nel body, invece di restare nascosto dentro .view con il suo
+    // titolo «App e connettori» (confondeva chi cercava il titolo della pagina aperta).
+    if (this.parentElement !== document.body) document.body.append(this);
   }
   toast(text, error = false) {
     const toast = document.createElement("div"); toast.className = `il-con-toast${error ? " is-error" : ""}`; toast.setAttribute("role", "status"); toast.textContent = text;
