@@ -237,19 +237,45 @@ class ModuliReali {
     }
   }
 
+  // Indicatore dell'origine dei dati (ticket 08, 22/12/2026). Prima era un chip fisso in basso a destra e copriva importi
+  // e pulsanti di tabelle e schede a ogni larghezza. Ora sta nella barra in alto, prima di «N online», con la forma della
+  // pillola `.live` del pannello; sul telefono la barra non ha posto e sta nella testata del foglio «Altro».
   chip() {
-    let el = document.querySelector('.il-modalita');
+    let el = this.chipEl;
     if (!el) {
-      el = document.createElement('button');
+      el = this.chipEl = document.createElement('button');
       el.type = 'button';
-      el.className = 'chip glass il-modalita';
+      el.className = 'live il-modalita';
       el.onclick = () => this.finestra();
-      document.body.append(el);
+      el.append(document.createElement('i'), document.createElement('span'));
+      el.firstChild.setAttribute('aria-hidden', 'true');
+      let attesa = null;
+      const posa = () => { if (!attesa) attesa = setTimeout(() => { attesa = null; this.posaChip(); }, 60); };
+      new MutationObserver(posa).observe(document.body, { childList: true, subtree: true });
+      window.addEventListener('resize', posa);
     }
     const reale = this.modalita === 'reale';
     el.dataset.modo = reale ? (this.errore ? 'parziale' : 'reale') : 'demo';
-    el.textContent = reale ? (this.errore ? t('Dati reali · parziale') : t('Dati reali')) : t('Dati demo');
+    el.lastChild.textContent = reale ? (this.errore ? t('Dati reali · parziale') : t('Dati reali')) : t('Dati demo');
     el.title = reale ? (this.errore || t('Ordini, clienti e gli altri moduli collegati leggono e salvano nel database.')) : t('I moduli mostrano dati dimostrativi del browser.');
+    this.posaChip();
+  }
+
+  posaChip() {
+    const el = this.chipEl;
+    if (!el) return;
+    let dove = null;
+    let prima = null;
+    if (matchMedia('(min-width: 761px)').matches) {
+      dove = document.querySelector('.top .tools');
+      prima = dove?.firstElementChild ?? null;
+    } else {
+      const foglio = [...document.querySelectorAll('.drawer')].find(d => d.querySelector('.allpages'));
+      dove = foglio?.querySelector('.drawer__head') ?? null;
+      prima = dove?.querySelector(':scope > button') ?? null;
+    }
+    if (!dove) { el.remove(); return; }
+    if (el.parentElement !== dove || (prima && prima !== el && el.nextElementSibling !== prima)) dove.insertBefore(el, prima === el ? el.nextElementSibling : prima);
   }
 
   finestra() {

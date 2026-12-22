@@ -152,7 +152,7 @@ export function installaSchedaOspite(o) {
       testa.append(p);
     }
     accanto('.crumbs > b[aria-current="page"]', CLASSI.briciola, true);   // briciola in alto
-    accanto('.top__brand > b', CLASSI.marchio, false);                    // titolo della barra mobile
+    // Titolo della barra del telefono: dal ticket 08 è il nome della pagina (Clienti), già giusto; niente marchio proprio.
     if (nav.nextElementSibling !== sezione) {
       // Vista nuova: elemento nuovo, senza gli stili lasciati dall'entrata interrotta della vista precedente.
       if (sezione) { sezione.remove(); o.smonta?.(); }

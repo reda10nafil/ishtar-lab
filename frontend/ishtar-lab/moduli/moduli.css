@@ -1,26 +1,13 @@
-/* Indicatore discreto dell'origine dei dati, con i token del pannello originale. */
-.il-modalita {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 40;
-  cursor: pointer;
-  font: inherit;
-  font-size: .78rem;
-  gap: 6px;
-}
-.il-modalita::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--good, #4ade80);
-  display: inline-block;
-}
-.il-modalita[data-modo="demo"]::before { background: var(--muted, #a1a1aa); }
-.il-modalita[data-modo="parziale"]::before { background: var(--warn, #fbbf24); }
+/* Indicatore discreto dell'origine dei dati, con i token del pannello originale. Dal ticket 08 (22/12/2026) sta nella barra
+   in alto con la forma della pillola `.live` («N online»), non più fisso in basso a destra sopra importi e pulsanti; sul
+   telefono sta nella testata del foglio «Altro» (moduli.js, posaChip). La pillola `.live` del foglio originale sparisce
+   sotto i 1000 px: questa resta. */
+.tools .il-modalita, .drawer__head .il-modalita { display: inline-flex; flex: none; cursor: pointer; font: inherit; font-size: var(--fs-sm); font-weight: 600; }
+.il-modalita:hover { color: var(--ink); background-color: var(--glass-3); }
+.il-modalita i { animation: none; }
+.il-modalita[data-modo="demo"] i { background: var(--muted, #a1a1aa); }
+.il-modalita[data-modo="parziale"] i { background: var(--warn, #fbbf24); }
 .il-modalita-dialog ul { margin: 8px 0; padding-left: 18px; }
-@media (max-width: 760px) { .il-modalita { bottom: 76px; } }
 /* Pulsanti «Annulla ordine» e «Rimborsa» nel piè della scheda ordine (azioni-ordine.js): bottoni del piè originale. */
 .il-azioni-ordine { display: contents; }
 .drawer__foot > .il-azioni-ordine > .btn { flex: 1; }
@@ -196,7 +183,6 @@ html[data-il-ospite] .view .phead__text > p:not(.il-ospite-sottotitolo) { displa
 html[data-il-ospite] .il-ospite-sottotitolo { display: block; }
 .il-ospite-tab .badge[hidden] { display: none; }
 html[data-il-ospite] .crumbs > b[aria-current="page"]:not(.il-ospite-crumb) { display: none; }
-html[data-il-ospite] .top__brand > b:not(.il-ospite-marchio) { display: none; }
 
 /* ───── Settings e Help in fondo al menu (fase 1, 21/12/2026) ─────
    Il bundle index li disegna in .side__foot, sopra il riquadro dell'obiettivo, così restano visibili anche a 1280×800,
@@ -443,3 +429,101 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 .il-ordine-testa { display: grid; gap: 14px; margin-bottom: 16px; }
 .il-ordine-testa__riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
 .il-ordine-testa__totale { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; }
+
+/* ───── Layout a tutte le larghezze (ticket 08, fase 3, 22/12/2026) ─────
+   Difetti trovati col giro di misura (tools/prove-schermo/giro-t08.js) e scelte prese seguendo il riferimento. */
+
+/* Telefono: la barra in alto ha menu, nome della pagina, ricerca, avvisi e account, come il riferimento. «+ Nuovo» esce:
+   le tre creazioni principali (ordine, prodotto, cliente) sono in cima al foglio «Altro», le altre nelle loro pagine.
+   Così il nome della pagina (index: nome della sezione, non della scheda) non si taglia più coi puntini. */
+@media (width <= 760px) {
+  .top .top__new { display: none; }
+}
+
+/* Briciola: tra 761 e 1439 px la ricerca larga, «N online», l'origine dei dati e i pulsanti lasciano poco posto e la voce
+   aperta si tagliava («Tutti …» a 1280). Il primo anello (il nome del negozio, che non porta da nessuna parte) esce, come
+   nel riferimento, che mostra solo «Orders › All orders». */
+@media (761px <= width <= 1439px) {
+  .crumbs > span:first-child, .crumbs > span:first-child + .ico { display: none; }
+}
+/* Appena sopra il telefono (761-819 px) resta solo la voce aperta, come il telefono mostra solo il nome della pagina:
+   con «Dati reali · parziale» non c'era posto per «Canali di vendita › Negozio online». */
+@media (761px <= width <= 819px) {
+  .crumbs > a:has(+ .ico + b), .crumbs > a:has(+ .ico + b) + .ico { display: none; }
+}
+/* Ricerca a sola icona fino a 1799 px (il foglio originale lo fa sotto i 1280): con l'origine dei dati nella barra
+   («Dati reali · parziale» è largo 144 px) la voce aperta della briciola si tagliava a 1280, 1440 e 1600. Il riferimento
+   ha la ricerca a icona a ogni larghezza. Il pannello della ricerca e la scorciatoia da tastiera restano gli stessi. */
+@media (1280px <= width <= 1799px) {
+  .searchpill { justify-content: center; width: 44px; padding: 0; }
+  .searchpill > span { display: none; }
+}
+
+/* Menu a icone (finestre medie, sotto i 1280 px) sugli schermi bassi: a 1100×800 le 14 voci non entravano in 491 px e con
+   App aperta Panoramica, Ordini e Prodotti restavano sopra, fuori vista. Sotto i 900 px di altezza il riquadro
+   dell'obiettivo esce (resta nella Panoramica) e le righe scendono a 34 px, sotto gli 800 a 32. */
+@media (width >= 761px) and (height <= 899px) {
+  html.is-rail .side__foot .goal { display: none; }
+  html.is-rail .snav .snav__item, html.is-rail .snav-fondo .snav__item { height: 34px; }
+  html.is-rail .snav .snav__group { margin-top: 8px; margin-bottom: 4px; }
+}
+@media (width >= 761px) and (height <= 799px) {
+  html.is-rail .snav .snav__item, html.is-rail .snav-fondo .snav__item { height: 32px; }
+}
+
+/* Tutti gli ordini fra 1024 e 1439 px: la tabella era larga 1032 px in 960-972 e la colonna Totale finiva fuori vista
+   (il riferimento a 1280 mostra tutte le colonne). Celle con 10 px di margine laterale invece di 14. A 820 e sul telefono
+   resta com'è: lì scorre di lato anche quella del riferimento, o si impila. */
+@media (761px <= width <= 1439px) {
+  .view .orders-table :is(th, td) { padding-left: 10px; padding-right: 10px; }
+  .view .orders-table :is(th, td):first-child { padding-left: 14px; }
+}
+
+/* Schede in testa alle pagine sul telefono: margini più stretti. Dove non ci stanno tutte (Ordini ne ha quattro, una più
+   del riferimento, e a 390 «Resi» resta per metà fuori; Impostazioni ne ha sei) la fila scorre: una sfumatura sul bordo
+   dice che c'è altro e la scheda aperta viene portata in vista (moduli/navigazione.js, data-il-scorre). */
+@media (width <= 760px) {
+  .view .tabs a, .view .tabs button { padding: 0 10px; gap: 6px; }
+  .view .tabs[data-il-scorre="destra"] { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
+  .view .tabs[data-il-scorre="sinistra"] { -webkit-mask: linear-gradient(270deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(270deg, #000 calc(100% - 28px), #0000); }
+  .view .tabs[data-il-scorre="entrambi"] { -webkit-mask: linear-gradient(90deg, #0000, #000 28px calc(100% - 28px), #0000); mask: linear-gradient(90deg, #0000, #000 28px calc(100% - 28px), #0000); }
+}
+
+/* Testi che si tagliavano coi puntini e che possono andare a capo: titolo delle app (820), ruolo e indirizzo dei membri
+   del team (telefono). */
+@media (width <= 760px) {
+  .view .member .cell__text small { white-space: normal; overflow-wrap: anywhere; }
+}
+/* Panoramica e altre righe: nomi e righe secondarie vanno a capo invece di finire coi puntini (riga dell'obiettivo nel
+   riquadro «Adesso» a 1280, nomi e attese nella coda di preparazione, prodotti in esaurimento, nome della campagna a
+   820, nomi dei prodotti nell'anteprima del negozio online, al massimo su due righe). */
+.home__grid :is(.queue__who, .low__row, .live-pane__goal) .cell__text :is(b, small),
+.view .camp__head .cell__text b { white-space: normal; overflow-wrap: break-word; }
+/* Prodotti in esaurimento: la colonna del nome non scende sotto la parola più lunga («Portamonete» si spezzava a metà);
+   cede la barretta del livello, che il riferimento in quel riquadro non ha. */
+.home__grid .low__row { grid-template-columns: auto minmax(min-content, 1fr) minmax(0, 56px) auto; }
+.view .sf__tile b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* Coda di preparazione della Panoramica: da 1000 px in su sta in mezza griglia (560 px a 1280) e i nomi dei clienti si
+   riducevano a pochi pixel accanto alle miniature. Sotto i 760 px di scheda le miniature degli articoli escono (restano
+   numero, passi, totale e azione); sotto i 1000 px di finestra vale già la regola del foglio originale. */
+.home__grid .queue { container-type: inline-size; }
+@media (width >= 1000px) {
+  @container (width < 760px) {
+    .queue .queue__row { grid-template-columns: 54px minmax(0, 1fr) 96px 74px auto; }
+    .queue .queue__items { display: none; }
+  }
+}
+
+/* Col menu a icone (761-1279 px) «+ Nuovo» diventa il pulsante quadrato col solo «+» che il foglio originale usa sul
+   telefono (il nome resta per i lettori di schermo): a 820 e a 1000 la briciola si tagliava («Canali di vendita ›
+   Negozio o…»). */
+/* Fra 761 e 999 px esce anche il pulsante del tema, come il foglio originale fa sul telefono: il tema si cambia dal menu
+   dell'account (Chiaro, Scuro, Sistema). Con «Dati reali · parziale» la briciola si tagliava ancora a 820. */
+@media (761px <= width <= 999px) {
+  .top .tools .ibtn--theme { display: none; }
+}
+@media (761px <= width <= 1279px) {
+  .top .top__new { border-radius: 13px; width: 42px; padding: 0; }
+  .top .top__new > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
