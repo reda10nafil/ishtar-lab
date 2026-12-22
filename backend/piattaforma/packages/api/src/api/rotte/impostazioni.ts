@@ -6,6 +6,7 @@ export const rotteImpostazioni: RottaProtetta[] = [
   { matcher: "/admin/impostazioni", method: ["GET"], middlewares: [permesso("impostazioni", "view")] },
   { matcher: "/admin/impostazioni/spedizioni", method: ["GET"], middlewares: [permesso("impostazioni", "view")] },
   { matcher: "/admin/impostazioni/esporta", method: ["GET"], middlewares: [permesso("impostazioni", "view")] },
+  { matcher: "/admin/impostazioni/app", method: ["GET"], middlewares: [permesso("connettori", "view")] },
   { matcher: "/admin/impostazioni/*", method: ["POST"], middlewares: [permesso("impostazioni", "manage")] },
   // La valuta serve a tutti per mostrare gli importi: `store: view` è nella base di ogni ruolo.
   { matcher: "/admin/impostazioni/valuta", method: ["GET"], middlewares: [permesso("store", "view")] },
@@ -19,4 +20,6 @@ aggiungiRegole([
   ["POST", /^\/admin\/impostazioni\/esporta\/prodotti$/, "Products exported"],
   ["POST", /^\/admin\/impostazioni\/esporta\/aziende$/, "Companies exported"],
   ["POST", /^\/admin\/impostazioni\/esporta\/clienti$/, "Customers exported"],
+  ["POST", /^\/admin\/impostazioni\/app\/[^/]+$/, "App updated"],
+  ["POST", /^\/admin\/impostazioni\/esporta\/ordini$/, "Orders exported"],
 ])

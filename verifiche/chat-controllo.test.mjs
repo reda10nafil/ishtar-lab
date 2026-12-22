@@ -1,5 +1,6 @@
 // Controllo della casella della pagina Chats (frontend/ishtar-lab/chat/controllo.mjs) con un server finto: ordine delle
 // risposte del server, «letta», risposte mai doppie e mai perse in silenzio.
+import './lingua-inglese.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {creaCasella} from '../frontend/ishtar-lab/chat/controllo.mjs';

@@ -7,7 +7,18 @@
  */
 
 /** Variazione relativa (pannello: +/−, Ricevi, Ordina; Magazzino: correzione di N unità), con motivo e nota del Magazzino. */
-export type MovimentoPannello = { id: string; differenza: number; in_arrivo: number; motivo: string; nota?: string | null }
+export type MovimentoPannello = {
+  id: string
+  differenza: number
+  in_arrivo: number
+  motivo: string
+  nota?: string | null
+  /**
+   * Giacenza già spostata da Medusa (vendita in cassa evasa, annullo che rimette la merce): il movimento entra solo nello
+   * storico, con prima = giacenza attuale − differenza. Sotto lo stesso lucchetto, così lo storico non si perde.
+   */
+  gia_applicato?: boolean
+}
 /**
  * Quantità scritta (conteggio della scheda, del CSV o del Magazzino; «nuova quantità» di una correzione): vale solo se la
  * giacenza è una di quelle da cui si è partiti. Il tipo è quello dello storico del Magazzino.
@@ -99,6 +110,14 @@ export function applicaMovimenti(
   }
   for (const m of movimenti) {
     if (applicati.includes(m.id)) continue
+    if (m.gia_applicato) {
+      if (m.differenza) {
+        storico.unshift({ id: m.id, quando, chi, tipo: "correzione", prima: giacenza - m.differenza, dopo: giacenza, differenza: m.differenza, motivo: m.motivo, nota: m.nota ?? null })
+      }
+      applicati.unshift(m.id)
+      nuovi.push({ id: m.id, differenza: 0, in_arrivo: 0 })
+      continue
+    }
     registra(m.id, m.differenza, m.in_arrivo, "correzione", m.motivo, m.nota ?? null)
   }
   if (conteggio && !applicati.includes(conteggio.id)) {

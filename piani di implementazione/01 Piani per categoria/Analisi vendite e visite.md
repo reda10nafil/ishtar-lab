@@ -1,17 +1,17 @@
 ---
 title: "Analisi vendite e visite"
-updated: 2026-11-07
+updated: 2026-11-21
 type: documentazione-progetto
 tags: [ishtar-lab, piano, ana]
 ---
 
 # Analisi vendite e visite
 
-## Stato reale al 7 novembre 2026
+## Stato riscontrato al 21 novembre 2026
 
-Dashboard, grafici vendite, visitatori e analisi sono DEMO nel browser. Non sono dati del sito Ishtar Hub. Plausible e Google compaiono nei connettori, ma non provano l'acquisizione di visite/eventi né report economici reali.
+Dashboard, grafici vendite, visitatori e analisi sono DEMO nel browser. Non sono dati del sito Ishtar Hub. Plausible e Google compaiono nei connettori, ma non provano l'acquisizione di visite/eventi né report economici reali. Nessun account GSC, GA4 o Plausible è collegato in questa copia. GSC misura la ricerca organica e lo stato sitemap/URL; GA4 misura eventi e comportamento; Merchant Center gestisce catalogo e destinazioni commerciali.
 
-Evidenze: assets/home-Cg7QG5Xk.js; assets/analytics-D8Gaon-6.js; catalogo connettori; verifiche/pagine-ripristinate.json.
+Evidenze: assets/home-Cg7QG5Xk.js; assets/analytics-D8Gaon-6.js; `backend/piattaforma/packages/api/src/modules/connectors/catalogo.ts`; verifiche/pagine-ripristinate.json. Piano cross-provider: [[Piano collegamento end-to-end]].
 
 ## Interventi proposti
 

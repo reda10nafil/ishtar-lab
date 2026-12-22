@@ -1,0 +1,63 @@
+"""Instradamento dei moduli nel ponte locale: solo rotte esistenti, metodi dichiarati e parametri ammessi.
+Uso: python -m unittest verifiche/test_ponte_moduli.py (dalla cartella redx)."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import catalog_bridge as ponte  # noqa: E402
+
+
+class PonteModuli(unittest.TestCase):
+    def test_rotte_esistenti(self):
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ordini", "GET", {}), "/admin/ordini")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ordini/bozze", "GET", {}), "/admin/ordini/bozze")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/clienti/cus_01ABC", "POST", {}), "/admin/clienti/cus_01ABC")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/clienti", "GET", {"q": "anna", "limit": "5"}), "/admin/clienti?q=anna&limit=5")
+
+    def test_recensioni(self):
+        self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni", "GET", {}), "/admin/recensioni")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC/stato", "POST", {}), "/admin/recensioni/rcn_01ABC/stato")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC/risposta", "POST", {}), "/admin/recensioni/rcn_01ABC/risposta")
+        # Nessuna cancellazione e nessuna lettura della singola recensione: non esistono rotte.
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC", "DELETE", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC/stato", "GET", {}))
+
+    def test_spese(self):
+        self.assertEqual(ponte.destinazione_modulo("/api/m/spese", "GET", {}), "/admin/spese")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/spese", "POST", {}), "/admin/spese")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/spese/spe_01ABC", "POST", {}), "/admin/spese/spe_01ABC")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/spese/spe_01ABC", "DELETE", {}), "/admin/spese/spe_01ABC")
+        # Nessuna lettura della singola spesa né cancellazione dell'elenco intero.
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/spese/spe_01ABC", "GET", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/spese", "DELETE", {}))
+
+    def test_fatture(self):
+        self.assertEqual(ponte.destinazione_modulo("/api/m/fatture", "GET", {}), "/admin/fatture")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/fatture", "POST", {}), "/admin/fatture")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/fatture/fat_01ABC", "POST", {}), "/admin/fatture/fat_01ABC")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/fatture/fat_01ABC", "DELETE", {}), "/admin/fatture/fat_01ABC")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/fatture/fat_01ABC/stato", "POST", {}), "/admin/fatture/fat_01ABC/stato")
+        # Nessuna lettura della singola fattura, nessuna cancellazione dell'elenco, nessun cambio di stato in GET.
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/fatture/fat_01ABC", "GET", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/fatture", "DELETE", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/fatture/fat_01ABC/stato", "GET", {}))
+
+    def test_metodi_non_dichiarati(self):
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/registro", "POST", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/analisi/vendite", "DELETE", {}))
+
+    def test_percorsi_fuori_elenco(self):
+        for percorso in ("/api/m/connectors", "/api/m/ishtar/catalogo", "/api/m/ordini/../connectors",
+                         "/api/m/clienti/%2e%2e", "/api/m/conversazioni", "/api/m/team/x/y/z", "/api/clienti"):
+            self.assertIsNone(ponte.destinazione_modulo(percorso, "GET", {}), percorso)
+
+    def test_parametri(self):
+        with self.assertRaises(ValueError):
+            ponte.destinazione_modulo("/api/m/clienti", "GET", {"redirect": "x"})
+        with self.assertRaises(ValueError):
+            ponte.destinazione_modulo("/api/m/clienti", "GET", {"q": "x" * 201})
+
+
+if __name__ == "__main__":
+    unittest.main()

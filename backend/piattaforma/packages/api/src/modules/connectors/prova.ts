@@ -28,10 +28,11 @@ export async function eseguiProva(
   let risposta: Response
   try {
     richiesta = servizio.prova(valori, token)
+    const corpo = richiesta.json !== undefined ? JSON.stringify(richiesta.json) : richiesta.corpo
     risposta = servizio.id === 'woocommerce' ? await leggiHttpsPubblico(richiesta.url, richiesta.headers) : await fetchFn(richiesta.url, {
-      method: richiesta.corpo ? "POST" : "GET",
-      headers: richiesta.headers,
-      body: richiesta.corpo,
+      method: corpo !== undefined ? "POST" : "GET",
+      headers: richiesta.json !== undefined ? { "content-type": "application/json", ...richiesta.headers } : richiesta.headers,
+      body: corpo,
       signal: AbortSignal.timeout(ATTESA_MS),
       redirect: "error",
     })
@@ -39,6 +40,16 @@ export async function eseguiProva(
     return { ok: false, errore: "Service unreachable" }
   }
 
+  if (richiesta.interpreta) {
+    let dati: unknown
+    try {
+      dati = await risposta.clone().json()
+    } catch {
+      dati = undefined
+    }
+    const speciale = richiesta.interpreta(risposta.status, dati)
+    if (speciale) return speciale
+  }
   if (risposta.status === 401 || risposta.status === 403) return { ok: false, errore: "Credentials rejected by the service" }
   if (risposta.status === 429) return { ok: false, errore: "Too many requests: try again shortly" }
   if (!risposta.ok) return { ok: false, errore: `The service responded with error ${risposta.status}` }

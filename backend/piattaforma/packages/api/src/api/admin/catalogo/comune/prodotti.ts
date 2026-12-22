@@ -284,3 +284,7 @@ export function schedaPerAzienda(scheda: Scheda, aziendaId: string, modificheRic
     varianti,
   }
 }
+
+
+/** Tinta del segnaposto salvata nei metadati del prodotto (usata dalle collezioni, portate dalla versione 2). */
+export const tintaDa = (metadata: { tinta?: number | null } | null | undefined) => (typeof metadata?.tinta === "number" ? metadata.tinta : null)

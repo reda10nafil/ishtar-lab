@@ -1,0 +1,15 @@
+# Grafo del codice di redx (graphify): fuori l'archivio storico, i backup, la seconda versione, il clone per GitHub,
+# i bundle minificati del pannello recuperato e tutto ciò che si genera.
+backup/
+Recupero-pannello-2026-11-06/
+versione 2/
+_pr-github/
+outputs/
+.playwright-mcp/
+frontend/ishtar-lab/assets/
+**/node_modules/
+**/.medusa/
+**/dist/
+**/build/
+.codex-update/
+**/.codex-update/

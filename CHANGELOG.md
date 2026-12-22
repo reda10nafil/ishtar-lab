@@ -1,5 +1,21 @@
 # Cronologia del recupero
 
+## 2026-11-21 — Connettori v2 integrati nella prima UI
+
+- Portata nella pagina `#/apps` la gestione connettori della v2, mantenendo l'interfaccia originale: 20 servizi dal backend, categorie, ricerca, collegate/esplora, modale configurazione, test, OAuth e disconnessione.
+- Riutilizzati i marchi locali della console v2 con `FONTI.md`; esteso il ponte same-origin con rotte connettori esplicite e limitate.
+- Impostato il callback OAuth locale verso la pagina App v1 tramite `CONNECTORS_RETURN_URL`; backup della configurazione privata conservato in `.runtime` (nessun segreto registrato qui).
+- Controllati sintassi, GET connettori HTTP 200 (20 servizi), pagina browser e modale Instagram. Nessun account o dato credenziale trasmesso ai provider; nessuna prova esterna effettuata.
+- Sincronizzazioni ordini, pubblicazioni e analisi collegate restano da implementare secondo la roadmap.
+
+## 2026-11-21 — Backend aggiornato e Ishtar Lab avviato
+
+- Allineato il repository backend locale al main GitHub `c7020bfc433c573d55f87d981e73f5c6bbcf53d8` (PR #12 inclusa), preservando gli overlay locali e creando branch/stash di recupero. Working tree contiene adattamenti locali; nessun commit creato.
+- Installate dipendenze dal lockfile con lifecycle scripts disabilitati e applicate migrazioni CRM.
+- Backup del database salvato in `.codex-update/ishtar-pre-clean.dump`; eseguita la pulizia metadati indicata dall'utente: 82 record aggiornati.
+- Avviati i servizi Docker isolati, API `127.0.0.1:9273` e pannello originale `127.0.0.1:4273`. Home visibile in Chrome; richieste catalogo e conversazioni osservate riuscite. Esteso `catalog_bridge.py` con instradamento CRM locale limitato a percorsi e metodi espliciti.
+- Nessun test/build completo eseguito. Bot, casella email e chat del sito non collegati a servizi reali; per la chat sito restano Supabase, Turnstile, dominio, lingua e conservazione.
+
 ## 2026-11-06 — Conservazione del primo pannello
 
 - Richiesta: salvare nella cartella redx la prima interfaccia mostrata dall'utente, senza modificarne l'origine; precisazione esplicita di non usare la console Multi Outfit.
@@ -130,6 +146,12 @@ Aggiornamento caricato su GitHub, commit d5235b84b5f2078294c953bda5cea9a89c7ba70
 - Aggiornati indice, istruzioni, README e riferimenti della roadmap. Conversazione e fotografie private escluse; 84 problemi segnalati esternamente non convertiti in rilievi autonomamente confermati.
 - Pubblicazione, controlli e pacchetto della consegna tracciati nel rapporto locale verifiche/consegna-versione2-2026-11-12.json. Nessun invito o invio di credenziali al collaboratore.
 
+### Pubblicazione della consegna completa verificata — 12 novembre 2026
+
+Repository pubblico aggiornato al commit 77ad2d519373ecc5332b914f10e6440b2d66a589. Release v0.2.0-handoff-20261112 pubblicata: https://github.com/reda10nafil/ishtar-lab/releases/tag/v0.2.0-handoff-20261112 . ZIP: https://github.com/reda10nafil/ishtar-lab/releases/download/v0.2.0-handoff-20261112/Ishtar-Lab-Completo-2026-11-12.zip . Download anonimo riuscito, SHA-256 534586aa1aa51dc3e89d95b318edbb2cfad600e349cb50b9387aaa5d8a0a3ecc, 3346244 byte, 1.325 file; confrontati tutti i 1.324 hash del manifest e i 685 hash della sorgente versione 2. La copia Git in consegne/Ishtar-Lab è allineata al remoto; gli snapshot della release non vengono riscritti con questa conferma successiva.
+
+Controlli conclusi: sintassi 529 TS/TSX, 44 JS/MJS e 3 PS1 senza errori; sette test puri della prima app superati, 32 note Markdown nel vault e nessun collegamento mancante tra le nuove guide. Nessun servizio avviato o DB modificato, nessun invito/credenziale/foto privata pubblicato. Bootstrap Linux e typecheck/build completi della seconda app non eseguiti. Rapporto locale verifiche/consegna-versione2-2026-11-12.json. Prossimo passo del collaboratore: leggere la guida, salvare il suo lavoro, configurare ambiente separato e verificare i problemi prima di proporre modifiche.
+
 ## 2026-11-12 — Avvio su Linux (versione modificata da satria64, proposta)
 
 - Permesso scritto di Reda Zahloul nella issue #1 (12 novembre 2026) per correggere i problemi individuati e proporli con pull request da un fork; licenza, titolarità e avvisi dei terzi invariati.
@@ -230,3 +252,274 @@ Aggiornamento caricato su GitHub, commit d5235b84b5f2078294c953bda5cea9a89c7ba70
 - Widget per il sito (`chat-sito/widget/dist/ishtar-chat.js`): un file, Shadow DOM, testo mai come HTML, CSP rigorose e temi aggressivi, nulla prima di aprire la chat, Turnstile al primo invio, «ricorda» facoltativo, italiano e inglese, tastiera, 320 px e zoom.
 - Librerie: @supabase/supabase-js 2.118.0 (MIT) solo nel widget, solo AuthClient; CLI di Supabase 2.122.0 solo per le prove. Guida in `chat-sito/GUIDA.md`. Dopo l'unione: riavviare Ishtar Lab, nessuna migrazione.
 - Revisione avversariale (4 revisori e 4 scettici): 27 rilievi, 26 confermati; corretti i 6 importanti e i minori che pesavano (abuso del profilo nella casella, profilo perso durante l'importazione, risposte riconciliate senza segnale, nuovo visitatore dopo un rinnovo fallito, regioni live, tempi massimi, guida); 7 minori rimandati. Verifiche: jest 412/412, 148 test node, pgTAP 60/60, contratto 35/35, typecheck 0; prova nel browser 67/67, che ha trovato tre difetti veri, corretti; Chats con Telegram 67/67, email 58/58, pannello 18/18, 32/32, 8/8 e 20/20, console 7/7; database ripristinato. Rapporto `verifiche/crm-tappa4-2026-11-14.json`.
+
+## 12 novembre 2026 — Primo avvio locale isolato della versione 2
+
+Su richiesta dell'utente di vedere la seconda app, installate 1.372 dipendenze dal lockfile con lifecycle script disabilitati. Preparata nuova istanza `ishtar-lab-v2-redx`, configurazioni e credenziali nuove esclusivamente locali; nessun env o DB copiato dall'originale. Compose locale in `versione 2/.runtime/compose.locale.yaml`, volumi `ishtar_lab_v2_redx_postgres`, `ishtar_lab_v2_redx_redis`, `ishtar_lab_v2_redx_storage` e rete dedicata. Nessuna modifica dei vecchi servizi.
+
+Porte v2: console 5383, API 9383, PostgreSQL 55830, Redis 56830, S3 59830/59831, email 58830/SMTP 51830. Migrazioni nel nuovo DB `ishtar_lab_v2_redx` completate, creato soltanto proprietario locale e bucket privato `ishtar-v2-assets`. Nessun seed storico o prodotto demo importato; conteggio prodotti 0. Un tentativo di applicare la vecchia policy S3 pubblica è stato respinto dal controllo automatico; inizializzatore sostituito con creazione del solo bucket privato. La lettura pubblica delle foto non è attivata.
+
+API e console avviate come processi separati e nascosti, con PID/log in .runtime. Vite usa `piattaforma/apps/console/vite.locale.config.ts`, l'env locale punta a 9383; il file originale vite.config.ts è conservato. Aggiunto script proprietario `src/scripts/prepara-proprietario-v2.ts` con guard sull'identità nuova. Nessuna sostituzione del codice applicativo del primo pannello.
+
+Avvio successivo sulla copia già configurata: doppio clic su `Avvia Ishtar Lab versione 2.bat` nella radice redx, oppure `powershell -NoProfile -ExecutionPolicy Bypass -File avvia-locale-v2.ps1` dalla cartella versione 2. Non usare avvia.ps1/ferma.ps1 storici. Questo launcher locale non è un bootstrap completo per un altro PC né un aggiornamento della release GitHub.
+
+Verificato: console e API v2 HTTP 200, accesso proprietario riuscito, dashboard Overview visibile nel browser su http://127.0.0.1:5383/ e prodotti 0. Primo pannello 4273 e API 9273 ancora HTTP 200. Nessuna modifica commerciale o account/provider reale. Rapporto locale `verifiche/avvio-versione2-2026-11-12.json` nella radice redx.
+
+Limiti: nessun flusso commerciale completo provato. I log originali della v2 segnalano cache in memoria/fallback redisUrl anche se i provider Redis dedicati si collegano: non dichiarare risolta questa configurazione. Foto private richiedono un flusso di lettura autorizzato prima dell'uso reale. Per ora l'utente sta visionando un archivio nuovo vuoto. Nuovi file/configurazioni di avvio e memoria locale non caricati su GitHub in questa richiesta.
+
+## 12 novembre 2026 — Permesso scritto al collaboratore satria64
+
+Su istruzione esplicita del titolare pubblicata e riletta sulla issue #1 l'autorizzazione a satria64 per correggere i problemi individuati (RustFS, avvio Linux/macOS, preparazione/documentazione, dati demo e CSV), con fork pubblico e pull request da revisionare prima dell'integrazione. Commento dall'account reda10nafil: https://github.com/reda10nafil/ishtar-lab/issues/1#issuecomment-6822964299 .
+
+Condizione esplicita: licenza Ishtar, titolarita di Reda Zahloul e avvisi/licenze terzi invariati. Comunicata la possibilita di valutare in futuro il suo nome nella licenza come riconoscimento del contributo; nessuna modifica della licenza o della titolarita attuata ora. Testo esatto e stato in licensing/AUTORIZZAZIONE-satria64-2026-11-12.md. Nessun invito, accesso di scrittura, merge o approvazione PR effettuato.
+- Verifica conclusiva: API `/health` HTTP 200; log backend registra le chiamate CRM conversazioni e risposte rapide con HTTP 200; pagina Chats verificata nel browser. Servizi lasciati attivi.
+- Verifica conclusiva: API `/health` HTTP 200; log backend registra le chiamate CRM conversazioni e risposte rapide con HTTP 200; pagina Chats verificata nel browser. Servizi lasciati attivi.
+
+## 2026-11-21 — Piano per collegare dati e servizi reali
+
+- Ricognizione documentale di backend, primo pannello, CRM, connettori e vault: catalogo e Chats sono collegati localmente; la casella CRM non ha account reali. Clienti, aziende, ordini, dashboard, analytics, vetrina e campagne sono demo o integrazioni incomplete nel pannello scelto.
+- Aggiunto `piani di implementazione/02 Roadmap/Piano collegamento end-to-end.md` con diagnosi, architettura obiettivo, prerequisiti e fasi di backup, fonti dati, centro connessioni, sito, clienti/commercianti, canali CRM, GSC, GA4, Merchant Center, vendita e analisi.
+- Aggiornati mappa iniziale, stato funzioni, architettura, roadmap, piani categoria pertinenti, backlog (16 nuovi ID INT; 123 interventi totali contando le 107 righe originarie) e AGENTS.
+- Riferimenti ufficiali correnti collegati per Search Console, Merchant API, Telegram, Meta e Supabase. Nessun account, segreto, contatto, sito, import o invio configurato; nessun test di codice richiesto/eseguito.
+
+## 2026-11-21 — Audit mirato Cloudflare e piano sicurezza
+
+Su richiesta dell'utente analizzato il perimetro Cloudflare della versione 1: Turnstile, widget della chat sito, impostazioni locali Supabase e indicazioni CSP. Creato `piani di implementazione/01 Piani per categoria/Sicurezza Cloudflare.md` con rilievi condizionali, evidenze, priorità, piano di implementazione e lista esplicita di aree non verificabili/possibili omissioni.
+
+Risultato documentale: la v1 contiene codice Turnstile e una guida manuale per configurare Cloudflare/Supabase; non sono presenti file/configurazioni di DNS, proxy, Tunnel, WAF, Access, Pages o Workers. Il widget può inviare una registrazione anonima senza captcha se manca la site key; la protezione effettiva richiede CAPTCHA Turnstile abilitato e secret corretta lato Supabase. La configurazione locale usa intenzionalmente una chiave di test che accetta sempre e non è una prova live. Non è stato possibile verificare dashboard, DNS, dominio o progetto remoto.
+
+Limite: Deep Scan automatica Codex Security non partita, workbench in timeout dopo 300 secondi; nessun risultato di scansione né dichiarazione di audit completo del repository. Nessun codice/servizio modificato e nessun test attivo eseguito. Fonti ufficiali Cloudflare consultate per Siteverify, CSP, hostname, Tunnel e Access. Prossimo passo: prima di attivare la chat reale completare CF-01/02 in staging; per audit live servono evidenze in sola lettura da Cloudflare, Supabase e sito ospitante.
+
+## 2026-11-21 (sera) — Completamento v1: backup, backend commerciale, dati reali nei moduli
+
+- **Backup e ripristino provato (INT-01/OPS-01):** nuovo `tools/backup_ishtar.py` (`crea`, `verifica`, `elenco`, `ripristina --conferma-ripristino`). Backup di database (pg_dump), archivio foto (RustFS) e configurazione privata in `backup/` (ignorato da Git). Verifica superata su database e archivio temporanei: 249 tabelle e 4.987 righe identiche, 82 prodotti, 19 file con impronta corretta, foto servita (HTTP 200) da un archivio avviato dalla copia. Ripristino sull'istanza attiva non eseguito.
+- **Copia dei dati del browser (OPS-02):** il ponte salva su richiesta il contenuto di `lumelle:*`/`ishtar:*` in `backup/browser/` (ultime 30 copie); il pannello ne fa una al giorno e dal pulsante «Salva copia dei dati del browser».
+- **Backend: ordini, cassa, resi, bozze, evasioni, analisi, marketing, negozio online, collezioni e app** portati dalla versione 2 nella v1 (rotte `/admin/ordini/**`, `/admin/cassa/**`, `/admin/analisi/**`, `/admin/marketing/**`, `/admin/negozio-online/**`, `/admin/evasioni/**`, `/admin/catalogo/collezioni`, `/admin/impostazioni/app/**`; moduli `marketing` e `negozio-online` con migrazioni). Adattati alla v1: scorte delle evasioni scritte con il workflow atomico `ishtar-scorte`, indirizzo strutturato sullo scontrino, `tintaDa`, `StatoApp`, `clienteDal`. Typecheck senza errori; backup prima delle migrazioni; tutte le nuove rotte rispondono 200.
+- **Prerequisiti di vendita:** script idempotente `src/scripts/prepara-vendita-ishtar.ts` eseguito: regione Italia (EUR), IVA 22%, magazzino collegato a canale e corriere manuale, zona Italia, opzione «Ritiro in negozio» 0 €. La cassa non segnala più prerequisiti mancanti; vende solo prodotti pubblicati (gli 82 DEMO sono in bozza). Tariffe di spedizione a domicilio non inventate: da impostare con i prezzi reali.
+- **Modalità «dati reali» nel pannello originale:** motore `frontend/ishtar-lab/moduli/` (motore.mjs, moduli.js, elenco.mjs, moduli.css). I moduli collegati sostituiscono i dati demo con quelli del database e traducono le azioni delle pagine originali in chiamate API; il server resta la fonte, le modifiche rifiutate tornano al valore salvato. Copia dei dati demo conservata (`ishtar:snapshot-demo`) e indicatore discreto «Dati reali / Dati demo» per passare dall'una all'altra. Id provvisori delle pagine legati agli id del database (alias), così una scheda aperta dopo una creazione resta valida.
+- **Ponte:** rotte `/api/m/<percorso>` generate dai soli `route.ts` esistenti di 18 gruppi e dai metodi che esportano (94 rotte), parametri ammessi in elenco, percorsi estranei respinti; test `verifiche/test_ponte_moduli.py` (4/4).
+- **Clienti collegati e provati nel browser:** creazione dal pulsante originale «Add customer» salvata nel DB, scheda aperta senza errori, newsletter modificata e riletta. Test `verifiche/moduli.test.mjs` 7/7.
+- **Connettori:** diagnosi verificata nel codice: solo Telegram, casella email e chat del sito hanno un flusso dopo il collegamento; gli altri 17 salvano e verificano soltanto le credenziali. La pagina ora lo dice su ogni scheda; descrizioni, campi ed errori tradotti in italiano. Ciclo salva/verifica/scollega provato con una chiave di prova non valida (rifiutata come atteso).
+- **Tutti i moduli del pannello sul database (17 elenchi):** clienti, ordini, bozze, resi, carte regalo, sconti, rivenditori, trattative, campagne, automazioni, pagine, impostazioni, team, avvisi, registro, assistenza, app. Adattatori in `frontend/ishtar-lab/moduli/` (clienti, ordini, sconti, ingrosso, marketing, negozio, sistema), test `verifiche/moduli*.test.mjs`: 113/113 superati con il resto dei test del pannello; ponte 4/4; copia del repository 148/148.
+- **Prove nel browser:** 21 pagine aperte senza errori in modalità dati reali; cliente, codice sconto (crea + pausa), rivenditore e trattativa creati dalle pagine originali e salvati nel database; vendita della cassa (2 pezzi, 24 €) salvata come ordine n.3 con scorte 3→1 e dashboard aggiornata («Sales · last 7 days» e barra laterale). Il clic su «Card approved» non si è potuto completare nel browser integrato perché la finestra non disegnava (animazione ferma): la vendita è stata provata creando l'ordine nello stato del pannello come fa la cassa.
+- **Correzioni di robustezza:** orologio del pannello reale in modalità dati reali (`kit-BLRx7j0_.js`: `Fo`, `Bo`, `Z`; in demo resta il 30 ottobre); pagina Cassa e Negozio online non si rompono senza i record demo «lucia» e «coast» (`channels-DYxXzfFW.js`); finestra «Aggiungi rivenditore» quando «New deal» non ha rivenditori (`moduli/guardie.js`); annullare una carta regalo chiede conferma esplicita; copia della demo estesa a tutti gli elenchi e ricostruita dal backup su disco; obiettivo giornaliero e nome del proprietario presi dal browser finché il database non li ha.
+- **Pulizia:** prodotti, clienti, codici, rivenditori e trattative di prova rimossi; restano nel database solo tre vendite di cassa di prova annullate e voci di registro delle prove.
+- **Documentazione:** nuova nota `piani di implementazione/02 Roadmap/Dalla A alla Z - completare Ishtar Lab.md`; aggiornati Stato delle funzioni, Backlog (Markdown e CSV: 3 righe fatte, 11 parziali, con prova) e indice del vault.
+- **Non fatto:** generazione testi con il connettore Claude (serve aggiungere l'SDK Anthropic al backend, da concordare); sincronizzazione con siti, Google, Meta (mancano scelte e account del titolare); collezioni sul database (rotte di scrittura assenti); repository GitHub non aggiornato con queste modifiche.
+
+### Revisione finale e memoria del progetto (21 novembre, sera)
+
+- **Backend:** portati anche i subscriber della versione 2 `marketing-campagna.ts` e `marketing-benvenuto.ts`; senza il primo, «Invia campagna» non spediva nulla. Typecheck pulito, API riavviata. Automazione «benvenuto» spenta: il piano vuole le automazioni spente per impostazione. Nessuna email inviata, la casella locale Mailpit è vuota. Restano non portati, perché non servono alla v1: il job `riepilogo-avvisi` e le migrazioni v2 `spostata_il` e `numero`, usate solo dal codice della v2.
+- **Prove ripetute con il database vuoto:**
+  - 35 pagine aperte senza errori, ordini, bozze, resi e analisi compresi; 17 elenchi reali.
+  - Andata e ritorno tra demo e dati reali dalla finestra «Origine dei dati»: 582 ordini, 168 clienti e 6 collaboratori ripristinati, data demo 30 ottobre; poi di nuovo dati reali al 21 novembre.
+  - Vendita in cassa ripetuta con il calcolo esatto del pannello: ordine n.4 salvato, scorte 3→2, poi annullato e prodotto rimosso.
+- **Correzione:** il numero del primo ordine con l'elenco vuoto era «-Infinity» (`channels` e `index`: `Math.max(0, …)`). Alias delle prove azzerati.
+- **Memoria del progetto:** creato il vault `_memoria/` di redx con indice, Mappa, Continuità, Prossimi passi, Procedure e diario.
+  - Lo script della skill `checkpoint-sessione` ora riconosce i progetti esterni alla raccolta registrati in `~/.claude/skills/checkpoint-sessione/progetti-esterni.json`. Il comportamento per la raccolta è stato verificato invariato.
+  - Il file precedente dello script è in `backup/codice/checkpoint.py.prima-esterni`.
+
+## 2026-11-21 (notte) — Connettori semplici e import dai negozi
+
+- **Ricerca:** tabella per fornitore (login in locale o solo HTTPS, cosa creare una volta, permessi minimi, revisione) nella nota `Connettori - accesso semplice e import dai negozi`; fonti in `99 Fonti/Connettori 2026-11-21/`.
+- **Decisioni del titolare:** solo questo PC ora, online più avanti; app sviluppatore una volta con guida; sito privato con API REST documentate; Ishtar Lab prevale.
+- **App sviluppatore una volta sola:** nuova tabella cifrata `connector_app`; scollegare l'account non la cancella. Pagina con passo 1 (app, guida, indirizzo di ritorno da copiare) e passo 2 (collegamento), campi tecnici in «Avanzate».
+- **Shopify:** collegamento automatico con client credentials (token di 24 ore rinnovato dal server); online, «Accedi con Shopify» con firma HMAC verificata.
+- **Import in sola lettura con anteprima** da Shopify, WooCommerce e API personalizzata: prodotti con varianti e scorte, clienti, ordini. Legami esterni, deduplica, provenienza; applicazione a pezzi e senza doppioni. Ordini come record esterni.
+- **Correzioni dalla ricerca:**
+  - TikTok desktop;
+  - Pinterest e Fatture in Cloud su localhost; Fatture in Cloud con token in JSON e permessi in sola lettura;
+  - X senza client_id nel corpo; Instagram con risposta in `data[]`;
+  - Plausible v2, Sendcloud v3, Stripe con chiave ristretta, Resend «solo invio».
+- **Sicurezza:** `rete-pubblica.ts` gestisce paginazione e POST senza indebolire i controlli. Link «successivo» accettati solo sullo stesso sito, percorsi dell'API personalizzata solo relativi. L'import richiede i permessi su prodotti e clienti. Ponte con allowlist e test.
+- **Verifiche:**
+  - backup creato e verificato prima delle migrazioni;
+  - test: backend 468 (erano 412), copia repository 148, pannello 118, ponte 7; typecheck pulito;
+  - prova sul database con un negozio finto: 11 controlli superati e pulizia completa;
+  - pagina controllata nel browser.
+- **Non fatto:** nessun account reale collegato; ordini importati non ancora nella pagina Ordini; nessuna sincronizzazione automatica.
+- **Rifiniture dopo la revisione:**
+  - rinnovo del token Shopify solo quando serve;
+  - avviso «da verificare» ripristinato dove i dettagli non sono provati;
+  - test del giro di login completo;
+  - campi GraphQL Shopify verificati su 2026-10;
+  - messaggi d'errore dei siti in italiano;
+  - codegen aggiornato;
+  - script `prova-connettori.mjs` adattato (non eseguito).
+
+## 2026-11-21 (notte) — Verifica dei connettori senza account
+
+Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verificare che funzionino.
+
+- **API personalizzata dal vivo**, con l'API pubblica di test DummyJSON (dati finti):
+  - verifica del collegamento riuscita;
+  - anteprima di 194 prodotti, 208 clienti e 208 ordini;
+  - import via HTTP di 3 elementi per tipo, senza doppioni al secondo giro;
+  - pulizia completa. Rapporto in `verifiche/prova-reale-api-2026-11-21.json`.
+- **Shopify:** query validate con il parser GraphQL contro lo schema della documentazione 2026-10 (5 test).
+- **Migliorie:**
+  - parametri dell'offset configurabili;
+  - campo dell'elenco trovato da solo;
+  - script `pulisci-import-fonte.ts`, che toglie solo i record creati dall'import.
+- **Prima di scrivere dati di prova:** backup `backup/20261121-213300` creato e verificato.
+- **Test:** backend 474, copia repository 148, pannello 118, ponte 7; typecheck pulito.
+
+
+## 2026-12-20 — Collezioni nel database e storico di magazzino della cassa
+
+- Collezioni: nuove rotte `POST /admin/catalogo/collezioni`, `POST` e `DELETE /admin/catalogo/collezioni/:id` (regole, lucchetto, indirizzo unico, un prodotto in una sola collezione, prodotti staccati prima di eliminare). Adattatore del pannello scrivibile e registrato (l'eliminazione resta solo nell'API); il salvataggio a ogni tasto non sovrascrive più ciò che si sta scrivendo (`cambiateIntanto`) e un nome vuoto non si invia (`RIMANDA`).
+- Cassa: vendite e annulli finiscono nello storico del Magazzino con movimenti «già applicati» (`gia_applicato`), senza toccare di nuovo la giacenza; un errore dello storico va nel log e non ferma la vendita.
+- Corretto un doppio scarico in `ordini/lib/evasione.ts` (`conStorico`): con le righe riservate, preparazione, riapertura e resi sommavano di nuovo una variazione già fatta da Medusa.
+- Verifiche: backend 500 test e typecheck, pannello 123, ponte 7, copia del repository 148; prova dal vivo delle collezioni (API e pannello) e di una vendita più annullo in cassa, con giacenza riportata a 0. Backup `backup/20261220-224050` verificato prima delle modifiche.
+- Non fatto: pulsanti di annullo e resi nella scheda ordine, GitHub; la correzione di `conStorico` è provata con test e lettura del codice, non con un ordine online riservato sul database.
+
+## 2026-12-21 — Annullo e resi dalla scheda ordine, storico misto, ramo GitHub
+
+- Scheda ordine: «Annulla ordine» / «Annulla vendita» con conferma e «Crea reso», iniettati con le classi originali, solo in modalità dati reali e negli stati validi (`moduli/azioni-ordine.mjs`, `azioni-ordine.js`, `salvaOra` in `moduli.js`). Il reso usa l'id della riga quando lo stesso prodotto è su due righe.
+- Storico scorte: evasione mista divisa in parte già applicata (solo storico) e resto (movimento vero), con test e prova sul database.
+- GitHub: ramo `feat/annullo-resi-storico-dati-reali` in `_pr-github/ishtar-lab`, unito con il main del collaboratore; dopo il sì del titolare push e pull request #13 verso main (https://github.com/reda10nafil/ishtar-lab/pull/13), unibile senza conflitti.
+- Verifiche: backend 505 e typecheck, pannello 138, ponte 7; ramo unito: backend 505, typecheck, 279 + 26 test. Prove dal vivo nel pannello e sul database, dati ripuliti.
+- Trovato: `backup_ishtar.py ripristina` fallisce sull'istanza viva (vincolo ereditato `cat_seller_pkey`); usata la procedura con database nuovo e scambio dei nomi.
+
+## 2026-12-21 (notte) — Packing board, board dei resi, correzione della board dell'ingrosso
+
+- Analisi del pannello di riferimento in dieci gruppi e piano completato (`piani di implementazione/02 Roadmap/Riferimento esterno - schermate da ricostruire.md`); avanzamento in `Riferimento esterno - avanzamento.md`.
+- Nuova packing board degli ordini nella pagina All orders e nuova board dei resi nella pagina Returns, iniettate con le classi originali (`moduli/board.js`, `vista-board.js`, `board-ordini.*`, `board-resi.*`). Transizioni Flip dal punto di rilascio; un passo per volta, con conferma per spedire e rimborsare.
+- Board dell'ingrosso: corretto il salto all'origine dopo il rilascio (patch di una istruzione in `channels-DYxXzfFW.js`, originale salvato in `backup/codice/`) e la colonna in volo coperta dalle altre (CSS).
+- Verifiche: pannello 159, ponte 7; prove dal vivo nel pannello e sul database con dati di prova, poi tolti con `tools/ripristina_sicuro.py` al backup `20261221-004241`.
+
+
+## 2026-12-21 (notte, seguito) — Clienti per spesa e a rischio, ordini in ordine di data
+
+- Nuovo riquadro «Spesa e rischio di abbandono» nella pagina Customers › Segments (`moduli/clienti-valore.mjs`, `clienti-valore.js`): segmenti esclusivi con quota della spesa, clienti da ricontattare che aprono la scheda, giorni dall'ultimo ordine, soglie scelte nel pannello e salvate nel browser. Nessun invio.
+- Cambio di comportamento: nei dati reali gli ordini arrivano al pannello dal più vecchio (`moduli/ordini.mjs`), come vuole il pannello originale. Corregge «Latest order» in People, l'ultimo ordine del cliente e l'ordine della ricerca e della scheda cliente.
+- Board e riquadro usano l'orologio del pannello (simulato nella demo); pollice dei selettori in comune; niente stili d'entrata ereditati nelle viste nuove (il riquadro spariva dopo l'apertura di un cliente).
+- Verifiche: pannello 167, ponte 7; prove in demo e sui dati reali con dati di prova, poi tolti con `tools/ripristina_sicuro.py` al backup `20261221-013416`.
+
+## 2026-12-21 (notte, seguito) — Recensioni dei clienti
+
+- Backend: nuovo modulo `recensioni` (tabella `recensione`, migrazione `Migration20261221010022`) e rotte `/admin/recensioni`, `/[id]/stato`, `/[id]/risposta` con permessi `customers` e voci del registro. Una recensione per cliente e prodotto; acquisto verificato calcolato dagli ordini; nessuna cancellazione.
+- Pannello: scheda Reviews in Customers (tab, menu laterale e menu del telefono) con voto medio, da approvare, distribuzione dei voti, filtri, pubblica/nascondi e risposta del negozio (`moduli/recensioni.mjs`, `recensioni.js`); recensioni dimostrative nella demo. Ponte: gruppo `recensioni`.
+- `clienti-valore.js`: niente animazioni GSAP su elenchi vuoti (toglie gli avvisi in console col database vuoto).
+- Verifiche: backend 513, typecheck, pannello 172, ponte 8; prove nel pannello vero con dati reali e demo. Dati di prova tolti con `tools/ripristina_sicuro.py` al backup `20261221-020426`. Dopo un ripristino a un backup precedente serve `runtime.mjs migrate`.
+
+## 2026-12-21 (notte, seguito) — Finanza: conto economico e registro spese
+
+- Backend: nuovo modulo `spese` (tabella `spesa`, migrazione `Migration20261221015235`), rotte `/admin/spese` e `/admin/spese/:id` (GET, POST, DELETE morbida), permesso `spese` (view, edit), `contabilita` in sola lettura, voci del registro.
+- Pannello: scheda Finance in Analytics con indicatori, conto economico per periodo, barre dei 12 mesi e registro spese (`moduli/spese.mjs`, `finanza.mjs`, `finanza.js`). Meccanica delle schede aggiunte estratta in `moduli/scheda-ospite.js` e usata anche da Reviews. Ponte: gruppo `spese`.
+- `moduli/ordini.mjs`: resi con la data del rimborso (`refundT`), ordini con il denaro del database (`money`: totale, incassi, rimborsi). Il conto usa gli incassi veri, perché nei negozi online il prezzo delle righe è senza IVA.
+- Nei dati reali niente conti a zero se ordini, resi o spese non sono stati letti. Nella demo non compaiono più spese e recensioni del database.
+- Verifiche: backend 522, typecheck, pannello 185, ponte OK; scenario reale confrontato a mano, rifiuti simulati, demo, 390 px, console pulita. Dati di prova tolti con `tools/ripristina_sicuro.py` al backup `20261221-025430`. Dopo un ripristino a un backup precedente serve `runtime.mjs migrate`.
+
+## 2026-12-21 (mattina) — Fatture, riscontro del titolare e piano di rifacimento
+
+- Fatture (registro dei crediti verso i rivenditori, non fiscale): modulo backend `fatture` con migrazione `Migration20261221031256`, rotte `/admin/fatture` (bozza, modifica, cancellazione morbida, `/stato` con numerazione per anno senza doppioni), permesso `fatture`, gruppo del ponte; nel pannello scheda «Invoices» in Analytics (`moduli/fatture.mjs`, `moduli/fatture.js`). Provate via API e a 1440 px nei dati reali; dati di prova tolti ripristinando `backup/20261221-041555`. Restano demo, rifiuti simulati, 390 px e una nuova prova di stampa.
+- Riscontro del titolare: nel pannello non ritrova quasi nulla del riferimento, telefono, tablet e computer non sono curati, traduzione del browser e lingue danno problemi, voci del menu messe sotto gruppi che non c'entrano. Verificato: nei dati reali il database è quasi vuoto (5 ordini annullati, 0 clienti) e le funzioni si vedono solo in demo; la pagina People del riferimento non è stata fatta; packing board come selettore e non come scheda; Finance e Invoices dentro Analytics invece che voci proprie; moduli aggiunti in italiano dentro un pannello inglese; a 820 px la board è tagliata.
+- Loop autonomo fermato. Nuovo piano `piani di implementazione/02 Roadmap/Riferimento esterno - piano di rifacimento.md` (accertamenti, menu, lingue IT/EN, layout desktop-tablet-telefono, Customers e Orders come nel riferimento, Finances e Invoices come sezioni proprie, grafici) e nuova regola di «fatto» (screenshot accanto al riferimento, due lingue, mandati al titolare). Righe del file di avanzamento rietichettate «logica fatta, forma da rifare». Note di analisi copiate nel vault (`Riferimento esterno - analisi/`), script dei dati di prova in `tools/dati-prova-riferimento.mjs`.
+- Grafo del codice (graphify) rigenerato con `.graphifyignore` (esclusi backup, archivio storico, versione 2, clone GitHub, bundle compilati, `.codex-update`).
+- Verifiche: backend 535/535, typecheck 0, pannello 197/197, ponte OK. Nessun commit.
+
+## 2026-12-21 (pomeriggio) — Riferimento esterno, Fase 0: accertamenti e decisioni
+
+- Nota `piani di implementazione/02 Roadmap/Riferimento esterno - accertamenti.md` con screenshot in `outputs/riferimento-accertamenti/` (13 pagine nostre e 9 del riferimento a 1280, 1440, 1920, 820 e 390 px; nostro pannello in «Dati demo»).
+- Instradamento: un indirizzo di primo livello sconosciuto disegna la Overview, una scheda sconosciuta ricade sulla prima. Una pagina vera si aggiunge come Chats (7 punti nel kit e nell'index, confrontati con l'archivio storico). Provato via `page.route`, senza toccare i file: la scheda `#/orders/packing` registrata nel kit dà testata, schede, briciola e titolo giusti con il corpo vuoto.
+- Lingua: stringhe inglesi nei bundle, italiane nei moduli aggiunti, formati misti. Traduzione del browser simulata (testo avvolto in `<font>`): numeri e contatori della cornice si bloccano, titoli tradotti lettera per lettera, frasi a pezzi. Prova dello strato sul runtime JSX del kit: menu, schede, briciola, titolo, sottotitolo con numeri, chip e segnaposto tradotti, contatore che continua ad aggiornarsi; i moduli aggiunti richiedono una funzione `t()` a parte.
+- Layout: board ordini con la quarta colonna tagliata a 1280, due colonne e mezza a 820 e pagina di circa 6.000 px; testi tagliati in Finance; tabella delle fatture stretta a 820; Settings e Help sotto la sfumatura del menu a 1280×800.
+- Menu: Finance e Invoices sotto Analytics e Packing board come selettore dentro All orders sono fuori posto rispetto al riferimento (gruppo Money e scheda di Orders).
+- Decisioni di progettazione e risposte alle 15 domande, prese con il consulente, nella sezione «Decisioni» di `Riferimento esterno - avanzamento.md`. Script delle prove in `tools/prove-schermo/`.
+- Nessun file del pannello o del backend modificato. Profilo Playwright riportato su «Dati reali», browser chiuso, `.playwright-mcp/` vuota.
+
+**Prossimo:** fase 1 (menu e pagine vere Finances, Invoices, scheda Packing board), a partire dalla prova della pagina fittizia via `page.route`.
+
+## 2026-12-21 (sera) — Riferimento esterno, Fase 1: menu e pagine vere
+
+- Finances (`wallet`; schede Profit & loss, Payouts, Expenses) e Invoices (`file`) diventano pagine vere, nel nuovo gruppo **Money** del menu insieme a Discounts. Registrate nei punti già usati per Chats: elenco delle pagine e schede nel kit, moduli, menu, nomi e ricerca rapida nell'index. Pagine sottili (`moduli/pagina-finanze.js`, `pagina-fatture.js`, aiuto comune `pagina-modulo.js`) che montano le sezioni di `finanza.js` e `fatture.js`; Payouts dice onestamente che nessun sistema di pagamento è collegato.
+- Settings e Help fissi in fondo al menu, sopra il riquadro dell'obiettivo: raggiungibili a 1280×800 e nel menu ridotto.
+- Packing board: scheda `#/orders/packing` di Orders con contatore degli ordini da preparare, sottotitolo ed Export; la board si monta nella scheda (via il selettore «Elenco / Packing board»).
+- `moduli/navigazione.js`: i vecchi `#/analytics/finance` e `#/analytics/invoices` portano alle pagine nuove (anche nello script del primo disegno di `index.html`); il menu scorre fino alla voce aperta e torna su per Settings e Help; il foglio «More» del telefono si chiude quando la finestra torna larga.
+- Bundle `kit`, `index` e `orders` modificati con `tools/modifica-bundle.mjs` (ogni testo trovato una sola volta, originali in `backup/codice/*.originale-20261221`, comando `verifica`).
+- Corretti durante le prove: importo «−» che andava a capo nel conto economico; menu che non scorreva aprendo una pagina da zero.
+- Verifiche: pannello 209/209 (12 test nuovi in `verifiche/moduli-navigazione.test.mjs`), ponte OK, Playwright in dati reali e demo a 1280, 1440, 1920, 1100, 820 e 390 px, console senza errori; confronti affiancati con il riferimento in `outputs/riferimento-fase1/confronto/`. Backend non toccato. Profilo Playwright su «Dati reali», browser chiuso, `.playwright-mcp/` vuota. Nessun commit.
+- Nuova nota `piani di implementazione/02 Roadmap/Da dove arrivano i dati.md`, in risposta alla domanda del titolare.
+
+**Prossimo:** fase 2 (lingue IT/EN), a partire dalle prove (a)(b)(c) della sezione «Decisioni».
+
+## 2026-12-21 (notte) — Setup del metodo e board nella larghezza
+
+- Setup richiesto dal titolare: `CLAUDE.md` nella radice (puntatore ad AGENTS.md, `.ai-style-rules.md`, PROJECT.md, vault e mappa, senza duplicarli); grafo graphify aggiornato (`.graphifyignore` con `**/.codex-update/`); mappa Wayfinder in `.scratch/riferimento-esterno/` (mappa e 13 ticket con le dipendenze: board, lingue, Drafts, provenienze, fasi 3-7). find-skills: nessuna skill nuova utile.
+- Board (packing, resi, ingrosso): il foglio originale imponeva colonne di almeno 240 px e da 1280 in giù la quarta colonna usciva con la barra grigia. Ora (`moduli/moduli.css`) quattro colonne intere da 900 px di spazio, due intere per vista sul tablet con aggancio, 82% sul telefono; barra sottile glass solo dove si scorre. `moduli/board.js`: col dito lo scorrimento orizzontale parte anche da una scheda.
+- `avvia_pannello.py`: coda d'attesa del server 128 (con 5 Windows rifiutava connessioni e la pagina restava senza moduli). Server del pannello riavviato.
+- Provenienza delle vendite: verificato che nessun ordine registra la fonte (solo cassa, ingrosso, «online» per esclusione) e che le fonti della dashboard sono fisse. Progetto del grafico e spiegazione dell'attendibilità in `piani di implementazione/02 Roadmap/Provenienza delle vendite - progetto del grafico.md`.
+- Verifiche: pannello 209/209, ponte OK; prove Playwright `tools/prove-schermo/prova-board-larghezze.js` e `prova-board-gesti.js` in demo e dati reali; screenshot in `outputs/riferimento-fase1/board/` mandati al titolare. Profilo su «Dati reali», browser chiuso. Nessun commit.
+
+**Prossimo:** fase 2 (lingue IT/EN), dalle prove (a)(b)(c); poi Drafts.
+
+## 2026-12-21 (notte, dopo) — Board: quattro colonne anche a 1024
+
+- Il titolare ha visto la board a 1024 con due colonne per vista e ha scritto che una gran parte restava nascosta. In `frontend/ishtar-lab/moduli/moduli.css` la soglia dei «due per vista» scende da 900 a 860 px di spazio: a 1024 (menu ridotto) quattro colonne di 204 px; due per vista solo sotto, cioè 820 e 390.
+- Nelle schede delle board (packing, resi, ingrosso) nome e «numero · luogo» vanno a capo invece di troncarsi coi puntini (succedeva già a 1100 e 1280), e il totale passa alla riga sotto quando non c'è posto (nei resi a 1000-1024 usciva dalla colonna).
+- Registrate in avanzamento le misure della sessione «rifacimento»: gruppo Money del menu tagliato a 1280×800 e 1440×900 (ticket 15), board vuota senza messaggio se il modulo non si carica (ticket 11), richiesta dei suoni (ticket 14, in attesa del titolare).
+- Verifiche: `tools/prove-schermo/prova-board-1024.js` (nessun testo tagliato né fuori colonna, pagina ferma, nessuna richiesta fallita), console senza avvisi, `node --test verifiche/*.test.mjs` verde. Browser di prova chiuso, profilo su «Dati reali».
+
+## 2026-12-21 (notte, dopo) — Menu: gruppo Money visibile sugli schermi bassi
+
+- Ticket 15. Con Orders aperto il menu era alto 824 px e a 1280×800 se ne vedevano 486: Finances, Invoices e Discounts erano sotto il taglio (a 1440×900 Discounts). In `frontend/ishtar-lab/moduli/moduli.css`, col menu pieno e meno di 960 px di altezza, voci 32 px, sottovoci 28 e margini più corti; sotto 760 px il riquadro dell'obiettivo si nasconde (come nel menu a icone originale) e le righe scendono a 30/26. Il menu che deve scorrere mostra una barra sottile.
+- Verifiche: `tools/prove-schermo/prova-menu-money.js` su 13 pagine e 6 misure. Money intero senza scorrere a 1280×800, 1440×900 e 1280×720 su ogni pagina; 1920×1080 e menu a icone invariati; pillola sulla voce aperta anche dopo un ridimensionamento. A 1366×650 con 3-4 sottovoci si scorre ancora. Pannello 209/209, console pulita, browser chiuso, profilo su «Dati reali».
+
+## 2026-12-21 (notte, dopo) — Suoni dei clic
+
+- Ticket 14, su richiesta del titolare: ricordava una goccia a ogni clic e una voce nelle impostazioni per spegnerla. Nel codice non c'era mai stata, quindi è nuova: `frontend/ishtar-lab/moduli/suoni.mjs` (preferenza per dispositivo in `localStorage`, accesa di default; un suono ogni 70 ms al massimo; campi di testo esclusi) e `moduli/suoni.js`. La goccia è sintetizzata con Web Audio, senza file e a volume basso. L'audio parte solo al primo clic. Suona su pulsanti, link, schede, voci di menu, interruttori e schede delle board. In Settings › Appearance c'è la riga «Sounds» con l'interruttore del pannello.
+- Verifiche: `verifiche/moduli-suoni.test.mjs` (6 test, pannello 215/215); `tools/prove-schermo/prova-suoni.js`: con l'interruttore spento nessun suono, nei campi di testo nessun suono, clic ravvicinati deduplicati, console pulita. Browser di prova chiuso.
+
+## 2026-12-21 (pomeriggio) — Fase 2: italiano e inglese in tutto il pannello
+
+- Ticket 02-04 della mappa del riferimento esterno. Prima il pannello era in inglese e le schermate aggiunte in italiano. Ora c'è un selettore «Lingua / Language» in Settings › Appearance, salvato per dispositivo, con ricarica al cambio; senza scelta vale l'italiano. `<html lang>`, `translate="no"` e la lingua dei formati si impostano nello script del primo disegno di `index.html`.
+- Nuova cartella `frontend/ishtar-lab/lingua/`: nucleo `lingua.mjs` (`t()` per i moduli, `tr()` per il pannello, formati), `strato.js` (avvolge `jsx`/`jsxs` del kit), `guardia.mjs` (i testi scritti da persone non si traducono), `selettore.js`, 11 dizionari in `testi/`, `LEGGIMI.md`. Moduli, catalogo, connettori e chat passano i testi da `t()`/`tr()`; il credito della licenza in `branding-ui.mjs` si traduce, l'attribuzione resta.
+- `tools/bundle-fase2.mjs`: formati di date e importi nella lingua scelta (anche importo compatto «5,2k €», percentuali, variazioni), ricerca ⌘K e Aiuto che trovano le parole italiane, zona del catalogo dei prodotti riportata in inglese come il resto del bundle, chiave di contesto per il pulsante «New». Originale dell'Aiuto in `backup/codice/help-CflCBVmm.js.originale-20261221`.
+- Corretti durante le prove: una voce del dizionario traduceva l'id di una scheda e Clienti apriva Segmenti (gli id delle schede ora non si traducono mai); filtri al singolare accanto a filtri al plurale; testi del server (automazioni, notifiche «Out of stock», catalogo delle app, 121 frasi del registro delle attività nel feed della Panoramica, cronologia degli ordini) rimasti in inglese con i dati reali.
+- Verifiche: `node --test verifiche/*.test.mjs` 223/223, ponte 10 test OK, `node tools/modifica-bundle.mjs verifica` 6/6, `node --check` sui file toccati. Playwright in demo e in «Dati reali»: giro di 16 pagine e 39 schede in IT e EN, prova dei clic su menu, finestre e fogli, ogni scheda aperta giusta, guardia sullo strato vero; giro ripetuto sul codice finale: restano solo dati. Console senza errori nei giri; nei dati reali 8 avvisi GSAP «target not found» già noti. 60 screenshot senza scorrimento orizzontale, 8 coppie mandate al titolare. Profilo su «Dati reali», browser chiuso. Nessun commit.
+
+## 2026-12-21 (sera) — Pulsante della lingua in alto
+
+- Il titolare non trovava come cambiare lingua: la scelta stava solo in Settings › Appearance, sotto il tema. Ora c'è anche un pulsante «IT / EN» nella barra in alto, prima di quello del tema (`lingua/selettore.js`, classe originale `.ibtn`; stile in `moduli/moduli.css`). Mostra la lingua attuale e un clic passa all'altra. Sul telefono resta nascosto come il pulsante del tema.
+- Verifiche: pannello 223/223; Playwright a 1280, 1440, 1920 e 820: visibile, nessuno scorrimento orizzontale, IT → EN → IT salvato e ricaricato, console senza errori; a 390 nascosto. Browser chiuso, lingua salvata tolta.
+- Elenco di controllo `piani di implementazione/02 Roadmap/Riferimento esterno - cosa manca.md` (scritto da un agente sulle dieci note di analisi, avanzamento, ticket e codice): 288 righe, una per funzione delle dieci aree analizzate, con stato e ticket (27 «da verificare»: sei pagine del riferimento non sono ancora analizzate); sezione «Senza ticket» (98 righe, 43 non fatte), discordanze fra le fonti e conteggi. Collegato da mappa, avanzamento e PROJECT.md; regola: si aggiorna a ogni ticket chiuso. Nessun codice cambiato.
+
+## 2026-12-21 (pomeriggio, sessione laterale) — Fase 4: Customers come nel riferimento
+
+- Ticket 09. Segmenti dei clienti allineati alle Decisioni (domanda 3): un gruppo per cliente, precedenza Wholesale → VIP → New → At risk → Regular, VIP da 500 € (prima 200 €, senza Wholesale e con un gruppo «Senza ordini»). Logica in `frontend/ishtar-lab/moduli/clienti-valore.mjs`, 13 test in `verifiche/moduli-clienti-valore.test.mjs`.
+- People (bundle `customers` con `tools/bundle-fase4.mjs`, 23 coppie, originale in `backup/codice/`): chip esclusivi che sommano Tutti, colonna Segmento al posto di Newsletter, «Non registrato» / «Nessun ordine ancora» in Ultimo ordine, stato vuoto «Nessun cliente ancora» con Aggiungi cliente, avviso se il database conta più clienti di quelli letti, rivenditori contati come il gruppo Ingrosso nel sottotitolo.
+- Scheda del cliente: telefono, pillola del segmento, «Ultimi ordini» (gli ultimi sei, anche oltre 30 giorni, come il riferimento), piede con Chiudi, Email (`mailto:`) e Nuovo ordine (foglio col cliente già scelto). `moduli/clienti.mjs`: telefono e nota privata dal database, la nota ora si salva.
+- Segments (`moduli/clienti-valore.js`, `moduli/moduli.css`): cinque schede come il riferimento (pillola, numero, regola, spesa · quota) al posto delle sei originali e del riquadro «Spesa e rischio»; elenco del gruppo scelto in tre colonne che apre la scheda; soglie modificabili; riquadro dei giorni dall'ultimo ordine; «Scrivi al gruppo» con oggetto e messaggio che apre una bozza nel programma di posta (Ccn, solo chi ha il consenso) o copia gli indirizzi: nessun invio.
+- Lingue: voci EN in `lingua/testi/moduli-clienti.mjs`, IT e regole (singolare e plurale) in `lingua/testi/pannello-pagine-a.mjs`, voci non più usate tolte; `lingua/guardia.mjs` protegge telefono e nota.
+- Verifiche: pannello 231/231, ponte 10/10, `modifica-bundle verifica` 7/7. Playwright (`tools/prove-schermo/foto-clienti.js`): IT ed EN a 1920/1440/1280/1100/820/390 in demo, «Dati reali» con clienti finti via `page.route` (scritture bloccate), pulsante IT/EN, console pulita tranne un errore già presente nel bundle originale. Confronti in `outputs/riferimento-fase4/confronto/`. Profilo su «Dati reali», browser chiuso. Elenco di controllo, sezione 7: 25 fatte e provate, 2 in forma diversa; discordanza 2 chiusa.
+
+## 2026-12-21 (sera, sessione laterale) — Ticket 10: Recensioni come nel riferimento
+
+- Prima un confronto a schermo in sola lettura con la pagina Reviews del riferimento (1920/1440/1280/1100/820/390, risposta aperta, filtri, scheda cliente): differenze voce per voce nella sezione 8 di `piani di implementazione/02 Roadmap/Riferimento esterno - cosa manca.md`.
+- Pagina rifatta (`frontend/ishtar-lab/moduli/recensioni.js`, `recensioni.mjs`, `moduli.css`): ogni recensione è una scheda di vetro a sé in griglia con le colonne del riferimento (4/3/2/2/1/1, container query); chip in una riga propria; bordo d'attenzione sulle in attesa; data relativa con l'ora (`quandoRecensione`); prodotto in riquadro con miniatura, nome e prezzo; azioni in fondo con icone; risposta del negozio in riquadro tinto con «<negozio> ha risposto · quando», Modifica e Togli in fondo; editor dentro la scheda con Pubblica e Nascondi attivi; media con due decimali. Solo classi e token originali, nessun bundle toccato; testi nuovi con `t()` e voce inglese in `lingua/testi/moduli-clienti.mjs`.
+- Corretto durante le prove: l'attributo `data-stato` della scheda faceva scattare il filtro a ogni clic dentro la scheda (Rispondi non si apriva e la tastiera finiva sulle scorciatoie del pannello); ora la scheda usa `data-rec-stato` e il filtro ascolta solo i chip.
+- Decisione 8 applicata: «acquisto verificato» valeva per qualsiasi ordine non annullato; ora solo ordini pagati e non rimborsati per intero (`captured`, `partially_refunded`) in `api/admin/recensioni/lib/regole.ts`, con lo stato del pagamento da `leggiOrdini` (`lib/comune.ts`) e ricalcolo a ogni GET dell'elenco (`route.ts`). Nella demo la spunta segue l'ordine (`verificataNellaDemo`), anche per le recensioni demo già salvate; la recensione da una stella viene da un ordine rimborsato.
+- Verifiche: pannello 234/234 (3 test nuovi), ponte 10/10, backend unitari 536/536 e typecheck pulito, `modifica-bundle verifica` ok. Playwright: `tools/prove-schermo/foto-recensioni.js` in IT ed EN alle sei larghezze (colonne uguali al riferimento, 16 schede, nessuna fuori dal bordo, nessuno scorrimento orizzontale, editor chiuso con Esc senza salvare); `prova-recensioni-reali.js` in «Dati reali» con server finto (nessuna scrittura al database); console senza errori. Catture affiancate in `outputs/riferimento-t10/confronto/`, mandate al titolare. Backup `backup/20261221-173040` verificato prima del backend.
+- Resta: riavviare l'API (`node backend/infra/runtime.mjs stop`, poi `start`) perché la regola nuova valga anche nel database; non fatto, l'API non era stata avviata da questa sessione.
+
+## 2026-12-22 (notte) — Grafo aggiornato e passaggio a una sessione nuova
+
+- Grafo del codice aggiornato con `graphify update .` (11.503 nodi, 31.178 collegamenti, 547 comunità; restano gli avvisi già noti su SQL e sui file con errori di sintassi).
+- Controllati i lavori delle sessioni laterali T09 (Customers) e T10 (Recensioni): pannello 234/234, ponte OK, `modifica-bundle verifica` 7/7, ticket 09 e 10 chiusi.
+- Vault: «redx - Prossimi passi» indica il prossimo passo vero (prima la scelta superata «fase 2»): risposte del titolare su riavvio dell'API e «Scrivi al gruppo», elenco «cosa manca» da completare, poi ticket 11, 08, 12, 05, 13. Il lavoro continua in una sessione nuova, su richiesta del titolare.
+
+## 2026-12-22 (mattina) — Elenco «cosa manca» completato, API riavviata
+
+- Risposte del titolare: sì al riavvio dell'API; «Scrivi al gruppo» (Customers › Segments) resta una bozza nel programma di posta. Decisione registrata in elenco, mappa, ticket 09, avanzamento, PROJECT.md e Prossimi passi.
+- Riavvio dell'API: backup `backup/20261222-052759` creato e verificato, poi `node backend/infra/runtime.mjs stop` e `start` (fermati e riavviati anche Postgres, Redis, storage e mailpit della copia). `medusa start` legge `src/` (nessuna build compilata): la regola della Decisione 8 è in uso. A schermo non si vede ancora: il database ha 0 recensioni e 5 ordini annullati senza cliente; nessun dato di prova creato, perché un ordine di prova resterebbe nel database.
+- Elenco di controllo `piani di implementazione/02 Roadmap/Riferimento esterno - cosa manca.md` completato: sei pagine del riferimento analizzate in sola lettura (note `Riferimento esterno - analisi/11-sconti.md` … `16-aiuto.md`), sezioni 11-16, righe «da verificare» guardate a schermo (da 23 a 13, chiuse le discordanze sui Consegnati della board), ogni riga non fatta e ogni difetto annotato con un ticket. Nuovi ticket T16-T24 in `.scratch/riferimento-esterno/issues/`; T11, T12 e T13 elencano le loro voci una per una; mappa aggiornata.
+- Nuovo `tools/elenco_cosa_manca.py`: rigenera dalle tabelle la coda dell'elenco (righe senza ticket, voci «in blocco», conteggi per stato e per sezione, quante voci mancano) e con `--voci Tnn` le righe di un ticket. Oggi: 353 righe, 66 da fare per intero, 130 forma diversa, 28 bloccate, 13 da guardare, 7 decise no, 109 fatte e provate.
+- Nuovi script delle prove in `tools/prove-schermo/` (`leggi-sei-pagine-riferimento.js`, `leggi-sottopagine-riferimento.js`, `leggi-sei-pagine-nostre.js`, `verifica-righe-elenco.js`); catture in `outputs/riferimento-elenco/`. Browser chiuso, profilo su «Dati reali». Nessun file del pannello cambiato, nessun commit.
+
+## 2026-12-22 (tarda mattina) — Giudizio del titolare sulle catture, T11 avviato
+
+- Il titolare ha guardato le catture di lingue (fase 2), clienti (T09) e recensioni (T10) senza chiedere correzioni; annotato nei ticket 04, 09 e 10. Customers › Segments spiegato in chat (stessi gruppi di People, con peso sulla spesa, soglie e «Scrivi al gruppo»), nessuna modifica chiesta. T04 resta aperto solo per la lingua alla prima apertura.
+- Ticket 11 (Orders) avviato in una sessione laterale, con le proposte tieni/allinea del ticket.
+- Grafo del codice aggiornato (`graphify update .`). Vault: Mappa, Continuità e Prossimi passi confermati.
+- GitHub non toccato: pull request #13 ancora aperta; il lavoro dal 21/12 notte in poi è solo in questa copia. Nessun commit.

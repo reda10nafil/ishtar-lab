@@ -1,0 +1,76 @@
+// Modifica dei bundle compilati del pannello (fasi 1, 2 e 4 del rifacimento, 21/12/2026). Uso, dalla radice di redx:
+//   node tools/modifica-bundle.mjs prova [--finta]  → genera tools/prove-schermo/prova-fase1.js dal modello, con le
+//                                                     modifiche dentro (--finta: pagine Finances/Invoices di prova)
+//   node tools/modifica-bundle.mjs applica          → copia gli originali in backup/codice/ (se mancano) e riscrive i file
+//   node tools/modifica-bundle.mjs verifica         → controlla che i file serviti siano originale + modifiche
+//   node tools/modifica-bundle.mjs ripristina       → rimette gli originali
+// Parte sempre dalla copia originale, così si può rilanciare. Legge e scrive in utf8 e non stampa mai il contenuto
+// dei file (il kit contiene un indirizzo email).
+import { readFileSync, writeFileSync, existsSync, copyFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MODIFICHE as MODIFICHE_FASE1, DATA, applicaModifiche } from './bundle-fase1.mjs';
+import { MODIFICHE_FASE2 } from './bundle-fase2.mjs';
+import { MODIFICHE_FASE4 } from './bundle-fase4.mjs';
+
+// Fase 1 (navigazione), fase 2 (lingue) e fase 4 (clienti) insieme, nell'ordine: per ogni file prima le coppie della
+// fase 1, poi della 2, poi della 4.
+const MODIFICHE = {};
+for (const fonte of [MODIFICHE_FASE1, MODIFICHE_FASE2, MODIFICHE_FASE4]) {
+  for (const [nome, coppie] of Object.entries(fonte)) MODIFICHE[nome] = [...(MODIFICHE[nome] || []), ...coppie];
+}
+
+const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ASSETS = join(RADICE, 'frontend', 'ishtar-lab', 'assets');
+const BACKUP = join(RADICE, 'backup', 'codice');
+const originale = nome => join(BACKUP, `${nome}.originale-${DATA}`);
+const leggi = p => readFileSync(p, 'utf8');
+
+function prova(finta) {
+  const modello = leggi(join(RADICE, 'tools', 'prove-schermo', 'modello-fase1.js'));
+  const segnaposto = '/*MODIFICHE*/';
+  if (modello.split(segnaposto).length !== 2) throw new Error('modello: segnaposto assente o ripetuto');
+  const dentro = `const MODIFICHE = ${JSON.stringify(MODIFICHE)};\n  const applicaModifiche = ${applicaModifiche.toString()};\n  const FINTA = ${finta};`;
+  writeFileSync(join(RADICE, 'tools', 'prove-schermo', 'prova-fase1.js'), modello.replace(segnaposto, () => dentro), 'utf8');
+  console.log(`prova-fase1.js generata (pagine ${finta ? 'finte' : 'vere'})`);
+}
+
+function applica() {
+  for (const [nome, coppie] of Object.entries(MODIFICHE)) {
+    const servito = join(ASSETS, nome);
+    if (!existsSync(originale(nome))) {
+      applicaModifiche(leggi(servito), coppie, `${nome} (servito)`); // il file servito deve essere ancora originale
+      copyFileSync(servito, originale(nome));
+      console.log(`${nome}: originale copiato in backup/codice/`);
+    }
+    const base = leggi(originale(nome));
+    const nuovo = applicaModifiche(base, coppie, nome);
+    writeFileSync(servito, nuovo, 'utf8');
+    if (leggi(servito) !== nuovo) throw new Error(`${nome}: rilettura diversa`);
+    console.log(`${nome}: ${coppie.length} modifiche, ${base.length} → ${nuovo.length} caratteri`);
+  }
+}
+
+function verifica() {
+  let ok = true;
+  for (const [nome, coppie] of Object.entries(MODIFICHE)) {
+    const uguale = leggi(join(ASSETS, nome)) === applicaModifiche(leggi(originale(nome)), coppie, nome);
+    console.log(`${nome}: ${uguale ? 'ok' : 'DIVERSO'}`);
+    ok &&= uguale;
+  }
+  if (!ok) process.exitCode = 1;
+}
+
+function ripristina() {
+  for (const nome of Object.keys(MODIFICHE)) {
+    copyFileSync(originale(nome), join(ASSETS, nome));
+    console.log(`${nome}: originale rimesso`);
+  }
+}
+
+const comando = process.argv[2];
+if (comando === 'prova') prova(process.argv.includes('--finta'));
+else if (comando === 'applica') applica();
+else if (comando === 'verifica') verifica();
+else if (comando === 'ripristina') ripristina();
+else { console.error('comandi: prova [--finta] | applica | verifica | ripristina'); process.exitCode = 2; }

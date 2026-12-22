@@ -1,3 +1,5 @@
+import {t} from '../lingua/lingua.mjs';
+
 export function parseCSV(text) {
   text=text.replace(/^\uFEFF/,'');
   const header=text.split(/\r?\n/)[0];
@@ -11,12 +13,12 @@ export function parseCSV(text) {
     else if((c==='\r'||c==='\n')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}
     else cell+=c;
   }
-  if(quoted)throw Error('Virgolette non chiuse nel CSV');
+  if(quoted)throw Error(t('Virgolette non chiuse nel CSV'));
   row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
   const headers=rows.shift()?.map(s=>s.trim());
-  if(!headers?.length||new Set(headers).size!==headers.length||headers.some(h=>!h))throw Error('Intestazioni CSV vuote o duplicate');
-  if(rows.length>10000)throw Error('Massimo 10.000 righe per file');
-  for(let i=0;i<rows.length;i++)if(rows[i].length!==headers.length)throw Error(`Record ${i+2}: numero di colonne diverso dall’intestazione`);
+  if(!headers?.length||new Set(headers).size!==headers.length||headers.some(h=>!h))throw Error(t('Intestazioni CSV vuote o duplicate'));
+  if(rows.length>10000)throw Error(t('Massimo 10.000 righe per file'));
+  for(let i=0;i<rows.length;i++)if(rows[i].length!==headers.length)throw Error(t('Record {n}: numero di colonne diverso dall’intestazione',{n:i+2}));
   return {headers,rows,delimiter};
 }
 // Cella vuota: null ("non indicato"), distinta dallo zero. Separatori: con punto e virgola insieme è decimale quello che
@@ -27,7 +29,7 @@ export function parseCSV(text) {
 export function numberCSV(value,convenzione=null) {
   const grezzo=String(value??'').trim();
   if(!grezzo)return null;
-  const invalido=()=>Error(`Numero non valido: ${value}`);
+  const invalido=()=>Error(t('Numero non valido: {valore}',{valore:value}));
   let s=grezzo.replace(/[€\s ]/g,'').replace(/^\+/,'');
   if(/^[.,]\d+$/.test(s))s='0'+s;
   if(!/^\d[\d.,]*$/.test(s))throw invalido();

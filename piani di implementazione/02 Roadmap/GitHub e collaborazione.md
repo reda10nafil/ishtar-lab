@@ -45,3 +45,7 @@ Per l'esito di questa sincronizzazione consultare PROJECT.md e il rapporto local
 ## Seconda consegna del 12 novembre
 
 Inclusa la seconda app nella cartella versione 2, mantenendo la prima nella radice. Partire da [[Consegna tecnica al collaboratore]], [[Versione 2 - origine e differenze]] e [[Segnalazioni ricevute e verifiche]]. Il vault include tutte le note esistenti più queste tre guide. La consegna prevista v0.2.0-handoff-20261112 è di sviluppo; controllarne la pubblicazione su GitHub. In alternativa scaricare il ramo main, perché gli ZIP dell'8 novembre non hanno la seconda app. Nessun segreto o DB privato necessario per leggere/sviluppare i sorgenti; accesso di lettura pubblico, modifiche tramite fork/PR.
+
+## Autorizzazione specifica a satria64
+
+Il 12 novembre il titolare ha autorizzato sulla [issue #1](https://github.com/reda10nafil/ishtar-lab/issues/1#issuecomment-6822964299) le correzioni individuate da satria64 tramite fork e pull request, subordinandole al mantenimento di licenza, titolarita e avvisi esistenti. L'eventuale inclusione futura del suo nome nella licenza verra valutata separatamente: testo e titolarita restano ora invariati. Nessun accesso diretto in scrittura o merge automatico. Copia esatta del commento in licensing/AUTORIZZAZIONE-satria64-2026-11-12.md nella radice.
