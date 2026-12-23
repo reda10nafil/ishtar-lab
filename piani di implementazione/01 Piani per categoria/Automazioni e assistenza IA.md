@@ -1,13 +1,13 @@
 ---
 title: "Automazioni e assistenza IA"
-updated: 2026-11-07
+updated: 2026-12-23
 type: documentazione-progetto
 tags: [ishtar-lab, piano, ai]
 ---
 
 # Automazioni e assistenza IA
 
-## Stato reale al 7 novembre 2026
+## Punto di partenza (7 novembre 2026, superato dalla tabella sotto)
 
 Non è stato verificato un agente che gestisca il negozio. Anthropic e altri servizi compaiono come connettori: questo non dimostra generazione, analisi o esecuzione di attività. Nessuna automazione periodica viene attivata da questi piani.
 
@@ -15,7 +15,23 @@ Evidenze: modules/connectors/catalogo.ts; richiesta dell'utente e stato delle in
 
 ## Interventi proposti
 
-Tutti gli elementi seguenti sono **da fare**; la priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+
+<!-- backlog: inizio, scritto da tools/backlog.py -->
+7 voci: 0 fatte, 0 parziali, 7 da fare. Delle 7 aperte dipendono da: account esterno 6, titolare 1.
+
+| ID | Priorità | Intervento | Stato | Prova e cosa manca |
+|---|---|---|---|---|
+| AI-01 | P2 | Bozze di descrizioni e attributi con revisione | Da fare | **Manca (account esterno):** Una chiave di un servizio di IA. |
+| AI-02 | P2 | Limiti di spesa e consenso operativo | Da fare | **Manca (account esterno):** Dipende da AI-01. |
+| AI-03 | P2 | Code di lavoro idempotenti | Da fare | **Manca (account esterno):** Dipende da AI-01. |
+| AI-04 | P2 | Anteprima di ogni azione esterna | Da fare | **Manca (account esterno):** Dipende da AI-01. |
+| AI-05 | P2 | Accesso ai dati minimo e separato | Da fare | **Manca (account esterno):** Dipende da AI-01. |
+| AI-06 | P3 | Riepiloghi e suggerimenti verificabili | Da fare | Lo Spunto della Dashboard è calcolato dai dati, senza IA (T16). **Manca (account esterno):** Dipende da AI-01. |
+| AI-07 | P3 | Pianificazioni soltanto su richiesta | Da fare | **Manca (titolare):** Solo su richiesta. |
+<!-- backlog: fine -->
+
+### Criteri di accettazione
 
 | ID | Priorità | Risultato e prova di accettazione |
 |---|---|---|

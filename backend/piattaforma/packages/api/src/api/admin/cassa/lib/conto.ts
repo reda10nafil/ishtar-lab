@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { invalido } from "../../../utili"
+import { alCentesimo as arrotonda, invalido } from "../../../utili"
 import { minimoDi, VALORE_ARTICOLI } from "../../sconti/minimo"
 import { leggiPromozioni, statoDi, tipoDi } from "../../sconti/promozioni"
 import type { ContestoCassa } from "./contesto"
@@ -14,12 +14,20 @@ export type RigaConto = {
   taglia: string
   quantita: number
   totale: number
+  /** Non arrotondato: si arrotonda il totale del conto. */
   sconto: number
 }
 
-const arrotonda = (valore: number) => Math.round(valore * 100) / 100
-
 const subtotaleDi = (righe: RigaConto[]) => arrotonda(righe.reduce((totale, r) => totale + r.totale, 0))
+
+/**
+ * Sconto e totale: si arrotonda una volta sola, sul totale, come fa Medusa sull'ordine. Riga per riga (19,99 e 14,70 con il
+ * 15%) il conto ballava di un centesimo rispetto all'ordine e la vendita veniva rifiutata ogni volta.
+ */
+export function chiudiConto(subtotale: number, sconti: number[]) {
+  const totale = arrotonda(Math.max(0, subtotale - sconti.reduce((somma, s) => somma + s, 0)))
+  return { totale, sconto: arrotonda(subtotale - totale) }
+}
 
 const FRASI_STATO: Record<string, (codice: string) => string> = {
   in_pausa: (c) => `${c} is paused`,
@@ -67,14 +75,14 @@ async function scontiPerRiga(scope: MedusaContainer, righe: RigaConto[], codice:
 }
 
 /** Aliquota di ogni riga, se è configurata. Senza aliquote il conto dice che l'IVA non è impostata. */
-async function aliquote(scope: MedusaContainer, righe: RigaConto[], paese: string, valuta: string) {
+export async function aliquote(scope: MedusaContainer, righe: { id: string; prodotto_id: string; quantita: number; prezzo: number }[], paese: string, valuta: string) {
   try {
     const linee = await scope.resolve(Modules.TAX).getTaxLines(
       righe.map((r) => ({
-        id: r.offerta.id,
-        product_id: r.offerta.prodotto_id,
+        id: r.id,
+        product_id: r.prodotto_id,
         quantity: r.quantita,
-        unit_price: r.offerta.prezzo,
+        unit_price: r.prezzo,
         currency_code: valuta,
       })),
       { address: { country_code: paese } }
@@ -108,11 +116,11 @@ export async function calcolaConto(scope: MedusaContainer, { valuta, paese }: Co
   if (minimo && righe.length && subtotale < minimo) throw invalido(`${codice} needs a basket of at least €${minimo.toFixed(2)}`)
 
   const sconti = await scontiPerRiga(scope, righe, codice, valuta)
-  const conSconto = righe.map((r) => ({ ...r, sconto: arrotonda(sconti.get(r.offerta.id) ?? 0) }))
-  const sconto = arrotonda(conSconto.reduce((totale, r) => totale + r.sconto, 0))
+  const conSconto = righe.map((r) => ({ ...r, sconto: sconti.get(r.offerta.id) ?? 0 }))
+  const { totale, sconto } = chiudiConto(subtotale, conSconto.map((r) => r.sconto))
   if (codice && righe.length && sconto <= 0) throw invalido(`${codice} doesn't apply to these products`)
 
-  const perAliquota = paese && righe.length ? await aliquote(scope, conSconto, paese, valuta) : new Map<string, number>()
+  const perAliquota = paese && righe.length ? await aliquote(scope, conSconto.map((r) => ({ id: r.offerta.id, prodotto_id: r.offerta.prodotto_id, quantita: r.quantita, prezzo: r.offerta.prezzo })), paese, valuta) : new Map<string, number>()
   const iva = perAliquota.size
     ? arrotonda(
         conSconto.reduce((totale, r) => {
@@ -122,7 +130,7 @@ export async function calcolaConto(scope: MedusaContainer, { valuta, paese }: Co
       )
     : null
 
-  return { righe: conSconto, subtotale, sconto, iva, totale: arrotonda(subtotale - sconto), codice }
+  return { righe: conSconto, subtotale, sconto, iva, totale, codice }
 }
 
 export type Conto = Awaited<ReturnType<typeof calcolaConto>>

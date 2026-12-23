@@ -25,8 +25,9 @@ import { nomeCategoria } from './spese.mjs';
 const cent = v => Math.round((Number(v) || 0) * 100);
 const euro = c => Math.round(c) / 100;
 
+/** Dalle righe, in centesimi. Si arrotonda la riga, non il prezzo: con l'IVA un pezzo può valere 8,0667 (contoOrdine). */
 export const totaleOrdine = o =>
-  (o?.lines || []).reduce((s, r) => s + cent(r.price) * (Number(r.qty) || 0), 0) - cent(o?.discount) + cent(o?.shipping);
+  (o?.lines || []).reduce((s, r) => s + cent((Number(r.price) || 0) * (Number(r.qty) || 0)), 0) - cent(o?.discount) + cent(o?.shipping);
 
 /** Giorno di una spesa ("AAAA-MM-GG") come mezzanotte locale: il conto ragiona per giorni del negozio. */
 export function giornoSpesa(testo) {

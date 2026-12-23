@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { interroga } from "../../utili"
 import { leggiImpostazioni } from "../impostazioni/lettura"
+import { aliquote } from "./lib/conto"
 import { contestoCassa } from "./lib/contesto"
 import { prodottiInVendita } from "./lib/in-vendita"
 import { CANALE_CASSA } from "./lib/vendita"
@@ -30,5 +31,9 @@ async function incassoDiOggi(req: AuthenticatedMedusaRequest) {
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const contesto = await contestoCassa(req.scope)
   const [prodotti, oggi, impostazioni] = await Promise.all([prodottiInVendita(req.scope, contesto.valuta), incassoDiOggi(req), leggiImpostazioni(req.scope)])
-  res.json({ mancanti: contesto.mancanti, prodotti, oggi, indirizzo: impostazioni.negozio.indirizzo })
+  const perProdotto = contesto.paese && prodotti.length
+    ? await aliquote(req.scope, prodotti.map((p) => ({ id: p.id, prodotto_id: p.id, quantita: 1, prezzo: p.prezzo_min })), contesto.paese, contesto.valuta)
+    : new Map<string, number>()
+  // `aliquota` null: l'IVA non è configurata, e la cassa non la mostra.
+  res.json({ mancanti: contesto.mancanti, prodotti: prodotti.map((p) => ({ ...p, aliquota: perProdotto.get(p.id) ?? null })), oggi, indirizzo: impostazioni.negozio.indirizzo })
 }

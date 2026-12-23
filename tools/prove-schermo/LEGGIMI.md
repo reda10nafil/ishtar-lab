@@ -193,3 +193,6 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     `node tools/prove-schermo/esegui.mjs reale tools/prove-schermo/chat-finte.js tools/prove-schermo/prova-chat.js` (idem `foto-chat.js`).
     `chat-finte.js` risponde al posto del server: cliente e ordini sono inventati, nessun invio parte.
   - `foto-menu.js`: in demo il contatore di Chat è zero; per vederlo lanciarlo in `reale` dopo `chat-finte.js`.
+- Piani, ticket 01 (23/12), quadratura. `prova-quadratura.js` in `reale` mostra scheda, reso e cassa con ordini veri presi dalla copia del database; nel
+  database del negozio non scrive nulla. Prima `ISHTAR_TIENI_DATI=<file fuori dal progetto> node backend/infra/prova-resi.mjs quadratura`, poi
+  `DATI=<file> FOTO=<cartella> node tools/prove-schermo/esegui.mjs reale tools/prove-schermo/prova-quadratura.js`.

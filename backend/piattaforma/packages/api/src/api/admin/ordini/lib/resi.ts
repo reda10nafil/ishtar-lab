@@ -14,11 +14,11 @@ import {
   requestItemReturnWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { confirmReturnReceiveWorkflow } from "@mercurjs/core/workflows"
-import { valida } from "../../../utili"
+import { alCentesimo, valida } from "../../../utili"
 import { autore, inFilaOrdine, nonValido, servizioOrdini } from "./comune"
 import { conStorico } from "./evasione"
 import { dati, leggiLegami, leggiOrdini, MASSIMO_ORDINI, ordineAssente, type OrdineGrezzo } from "./lettura"
-import { DESTINAZIONI, destinazioneDi, faseDi, rimborsoDi, unitario, type Destinazione, type ResoGrezzo, type Rimborso } from "./resi-regole"
+import { daRimborsare, rimborsabileDi, DESTINAZIONI, destinazioneDi, faseDi, rimborsoDi, unitario, type Destinazione, type ResoGrezzo, type Rimborso } from "./resi-regole"
 import { aziendaDellaRiga, rendibiliDi } from "./richieste"
 
 export { destinazioneDi, faseDi, type FaseReso, type ResoGrezzo } from "./resi-regole"
@@ -76,7 +76,11 @@ function schedaReso(r: ResoGrezzo, ordine: OrdineGrezzo | undefined, nomi: Map<s
     }
   })
   const azienda = aziendaDelReso(r, ordine, aziende)
-  const dovuto = -Number(ordine?.summary?.pending_difference ?? 0)
+  const importo = alCentesimo(importoReso(r, ordine))
+  const incassato = (ordine?.payment_collections ?? [])
+    .flatMap((c) => c.payments ?? [])
+    .filter((p) => p.captured_at)
+    .reduce((s, p) => s + Number(p.amount) - (p.refunds ?? []).reduce((x, y) => x + Number(y.amount), 0), 0)
   return {
     id: r.id,
     numero: r.display_id,
@@ -87,8 +91,8 @@ function schedaReso(r: ResoGrezzo, ordine: OrdineGrezzo | undefined, nomi: Map<s
     creato_il: r.created_at,
     ricevuto_il: r.received_at,
     fase: faseDi(r),
-    importo: importoReso(r, ordine),
-    rimborsabile: dovuto > 0 ? dovuto : 0,
+    importo,
+    rimborsabile: rimborsabileDi(importo, -Number(ordine?.summary?.pending_difference ?? 0), incassato),
     rimborso: rimborsoDi(r),
     destinazione: destinazioneDi(r),
     voci,
@@ -242,12 +246,14 @@ const DatiRimborso = z.object({
 
 async function rimborsa(req: AuthenticatedMedusaRequest, reso: ResoGrezzo, ordine: OrdineGrezzo, corpo: unknown) {
   if (faseDi(reso) !== "ricevuto") throw nonValido("Mark this return received before refunding it")
-  const { importo, motivo_id, nota } = valida(DatiRimborso, corpo)
+  const { importo: chiesto, motivo_id, nota } = valida(DatiRimborso, corpo)
+  const importo = alCentesimo(chiesto)
   const pagamenti = (ordine.payment_collections ?? []).flatMap((c) => c.payments ?? []).filter((p) => p.captured_at)
-  const pagamento = pagamenti.find((p) => Number(p.amount) - (p.refunds ?? []).reduce((s, x) => s + Number(x.amount), 0) >= importo)
+  const resto = (p: (typeof pagamenti)[number]) => Number(p.amount) - (p.refunds ?? []).reduce((s, x) => s + Number(x.amount), 0)
+  const pagamento = pagamenti.find((p) => alCentesimo(resto(p)) >= importo)
   if (!pagamento) throw nonValido(pagamenti.length ? "This amount is more than what can be refunded" : "Take the payment before refunding it")
   try {
-    await refundPaymentWorkflow(req.scope).run({ input: { payment_id: pagamento.id, amount: importo, created_by: req.auth_context.actor_id, note: nota, refund_reason_id: motivo_id } })
+    await refundPaymentWorkflow(req.scope).run({ input: { payment_id: pagamento.id, amount: daRimborsare(importo, resto(pagamento)), created_by: req.auth_context.actor_id, note: nota, refund_reason_id: motivo_id } })
   } catch (errore) {
     if (/refund more|outstanding/i.test((errore as Error).message)) throw nonValido("This amount is more than what is owed to the customer")
     throw errore

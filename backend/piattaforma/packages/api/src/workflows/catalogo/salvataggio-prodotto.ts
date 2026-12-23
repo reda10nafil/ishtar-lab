@@ -5,7 +5,7 @@ import { updateProductsWorkflow, updateProductVariantsWorkflow, useQueryGraphSte
 import { createOffersWorkflow, createProductsWorkflow, createSellerStockLocationsWorkflow, updateOffersWorkflow } from "@mercurjs/core/workflows"
 import { classificaEsito, compensazioniFallite } from "./esito"
 import { annullaMovimenti, applicaMovimenti, ConflittoScorte, metadatiLivello, statoLivello, type Applicato, type ConteggioPannello, type MovimentoPannello } from "./movimenti"
-import { fotografiaProdotto, ripristinoProdotto, type FotografiaProdotto } from "./ripristino"
+import { CHIAVI_PANNELLO, fotografiaProdotto, ripristinoProdotto, type FotografiaProdotto } from "./ripristino"
 
 /*
  * Salvataggio di un prodotto «tutto o niente». Prima ogni passaggio (prodotto, deposito, offerte, scorte, scheda) era un
@@ -90,9 +90,6 @@ export const creaProdottoCatalogoWorkflow = createWorkflow("ishtar-crea-prodotto
 
   return new WorkflowResponse(id)
 })
-
-/** Chiavi dei metadati che il salvataggio del pannello scrive: le uniche da rimettere se viene annullato. */
-const CHIAVI_PANNELLO = ["ishtar_v1", "genere"]
 
 /**
  * Passo che fotografa il prodotto prima dell'aggiornamento e, se il salvataggio viene annullato, lo riscrive per intero:

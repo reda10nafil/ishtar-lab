@@ -12,7 +12,7 @@ import {
   updateDraftOrderItemWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { MercurModules } from "@mercurjs/types"
-import { interroga, nonTrovato, valida } from "../../../utili"
+import { conLucchettoVoci, interroga, nonTrovato, valida } from "../../../utili"
 import { servizioIngrosso } from "../../ingrosso/comune"
 import { leggiScorte } from "../../magazzino/lib/scorte"
 import { autore, inFilaOrdine, nonValido, servizioOrdini } from "./comune"
@@ -297,7 +297,10 @@ async function assegnaRighe(req: AuthenticatedMedusaRequest, bozza: BozzaGrezza)
   return assegnate
 }
 
-/** Riserva le stesse scorte che riserverebbe il checkout: l'evasione poi le scala. */
+/**
+ * Riserva le stesse scorte che riserverebbe il checkout: l'evasione poi le scala. Disponibilità e riserva stanno sotto lo
+ * stesso lucchetto: due ordini confermati insieme non prendono tutti e due l'ultimo pezzo.
+ */
 async function riserva(req: AuthenticatedMedusaRequest, assegnate: Assegnata[]) {
   const { data } = await interroga(req).graph({
     entity: "offer",
@@ -306,18 +309,22 @@ async function riserva(req: AuthenticatedMedusaRequest, assegnate: Assegnata[]) 
   })
   type Offerta = { id: string; inventory_item_link?: { required_quantity?: number; inventory_item?: { id: string } | null }[] | null }
   const perOfferta = new Map((data as unknown as Offerta[]).map((o) => [o.id, o]))
-  const { righe } = await leggiScorte(req)
-  const voci = assegnate.flatMap((a) =>
-    (perOfferta.get(a.offerta)?.inventory_item_link ?? []).flatMap((legame) => {
-      const riga = righe.find((r) => r.articolo_id === legame.inventory_item?.id && r.azienda_id === a.azienda)
-      if (!riga) return []
-      const quantita = Number(a.riga.quantity) * (legame.required_quantity ?? 1)
-      if (riga.disponibili < quantita) throw nonValido(`Not enough stock for ${a.riga.product_title ?? a.riga.title}: ${riga.disponibili} left`)
-      return [{ line_item_id: a.riga.id, inventory_item_id: riga.articolo_id, location_id: riga.deposito_id, quantity: quantita }]
-    })
-  )
-  if (!voci.length) return []
-  return req.scope.resolve(Modules.INVENTORY).createReservationItems(voci)
+  const legamiDi = (a: Assegnata) => perOfferta.get(a.offerta)?.inventory_item_link ?? []
+  const articoli = assegnate.flatMap((a) => legamiDi(a).flatMap((l) => l.inventory_item?.id ?? []))
+  return conLucchettoVoci(req, articoli, async () => {
+    const { righe } = await leggiScorte(req)
+    const voci = assegnate.flatMap((a) =>
+      legamiDi(a).flatMap((legame) => {
+        const riga = righe.find((r) => r.articolo_id === legame.inventory_item?.id && r.azienda_id === a.azienda)
+        if (!riga) return []
+        const quantita = Number(a.riga.quantity) * (legame.required_quantity ?? 1)
+        if (riga.disponibili < quantita) throw nonValido(`Not enough stock for ${a.riga.product_title ?? a.riga.title}: ${riga.disponibili} left`)
+        return [{ line_item_id: a.riga.id, inventory_item_id: riga.articolo_id, location_id: riga.deposito_id, quantity: quantita }]
+      })
+    )
+    if (!voci.length) return []
+    return req.scope.resolve(Modules.INVENTORY).createReservationItems(voci)
+  })
 }
 
 /** Mercur accetta una sola azienda per ordine: con più aziende vale l'elenco nei metadati e il legame riga-offerta. */
@@ -352,7 +359,9 @@ export function confermaBozza(req: AuthenticatedMedusaRequest, id: string, corpo
     try {
       await convertDraftOrderWorkflow(req.scope).run({ input: { id } })
     } catch (errore) {
-      if (riservate.length) await req.scope.resolve(Modules.INVENTORY).deleteReservationItems(riservate.map((r: { id: string }) => r.id))
+      await conLucchettoVoci(req, riservate.map((r) => r.inventory_item_id), async () => {
+        if (riservate.length) await req.scope.resolve(Modules.INVENTORY).deleteReservationItems(riservate.map((r) => r.id))
+      })
       req.scope.resolve<Logger>(ContainerRegistrationKeys.LOGGER).warn(`Bozza ${id} non convertita: ${(errore as Error).message}`)
       throw nonValido("This draft could not become an order: check its items")
     }

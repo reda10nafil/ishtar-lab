@@ -6,7 +6,7 @@ import { prossimoPasso } from "./evasione"
 import type { Indirizzo, OrdineGrezzo } from "./lettura"
 import { puoAnnullare, puoIncassare } from "./pagamento"
 import { destinazioneDi, faseDi, leggiResi, type ResoGrezzo } from "./resi"
-import { rendibiliDi, rigaDiRichiesta, type Richiesta } from "./richieste"
+import { rendibiliDi, rigaDiRichiesta, valoriDi, type Richiesta } from "./richieste"
 import { riga, type Unico } from "./unico"
 
 export type Nota = { id: string; testo: string; chi: string; quando: string }
@@ -100,7 +100,8 @@ export async function scheda(req: AuthenticatedMedusaRequest, u: Unico) {
     indirizzo: indirizzoDi(primo.shipping_address),
     fatturazione: indirizzoDi(primo.billing_address),
     consegna: u.ordini.flatMap((o) => (o.shipping_methods ?? []).map((m) => ({ nome: m.name, importo: Number(m.amount) }))),
-    importi: { articoli: somma("item_total"), spedizione: somma("shipping_total"), tasse: somma("tax_total"), sconti: somma("discount_total"), totale: u.totale },
+    // `spedizione_piena`: prima di un eventuale codice sulla spedizione. Con `pieno` e `pagato` delle righe il pannello rifà il conto.
+    importi: { spedizione_piena: u.ordini.flatMap((o) => o.shipping_methods ?? []).reduce((s, m) => s + valoriDi(m, Number(m.amount)).pieno, 0), articoli: somma("item_total"), spedizione: somma("shipping_total"), tasse: somma("tax_total"), sconti: somma("discount_total"), totale: u.totale },
     codici: codiciDi(u.ordini),
     pagamenti,
     incassato: pagamenti.filter((p) => p.incassato_il).reduce((s, p) => s + p.importo, 0),

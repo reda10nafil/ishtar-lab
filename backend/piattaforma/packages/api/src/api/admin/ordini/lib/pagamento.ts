@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
+import { Modules } from "@medusajs/framework/utils"
 import { cancelOrderWorkflow, capturePaymentWorkflow, createOrUpdateOrderPaymentCollectionWorkflow, markPaymentCollectionAsPaid } from "@medusajs/medusa/core-flows"
-import { interroga } from "../../../utili"
+import { alCentesimo, interroga } from "../../../utili"
 import { inFilaOrdine, nonValido } from "./comune"
 import { leggiUnico, type Unico } from "./unico"
 
@@ -22,10 +23,13 @@ export const puoIncassare = (u: Unico) =>
 /** Un'autorizzazione si incassa; un ordine nato da una bozza non ha pagamento e si segna come pagato. */
 async function segnaPagato(req: AuthenticatedMedusaRequest, ordineId: string) {
   await createOrUpdateOrderPaymentCollectionWorkflow(req.scope).run({ input: { order_id: ordineId } })
-  const { data } = await interroga(req).graph({ entity: "order", fields: ["payment_collections.id", "payment_collections.status"], filters: { id: ordineId } })
-  const incassi = (data[0] as unknown as { payment_collections?: { id: string; status: string }[] } | undefined)?.payment_collections
+  const { data } = await interroga(req).graph({ entity: "order", fields: ["payment_collections.id", "payment_collections.status", "payment_collections.amount"], filters: { id: ordineId } })
+  const incassi = (data[0] as unknown as { payment_collections?: { id: string; status: string; amount: number }[] } | undefined)?.payment_collections
   const incasso = incassi?.find((c) => c.status === "not_paid")
   if (!incasso) throw nonValido("There is nothing left to pay on this order")
+  // Il totale con l'IVA può avere più di due decimali (19,99 + 22% = 24,3878): si incassano centesimi interi.
+  const importo = alCentesimo(Number(incasso.amount))
+  if (importo !== Number(incasso.amount)) await req.scope.resolve(Modules.PAYMENT).updatePaymentCollections(incasso.id, { amount: importo })
   await markPaymentCollectionAsPaid(req.scope).run({ input: { order_id: ordineId, payment_collection_id: incasso.id, captured_by: req.auth_context.actor_id } })
 }
 

@@ -396,6 +396,8 @@ export function meseMese(stato = {}, ora, opzioni = {}, n = 12) {
  * Quanto resta di ogni riga di un ordine dopo i rimborsi: [{pid, c (centesimi), pezzi}]. Un ordine rimborsato per intero non
  * conta; i pezzi di un reso rimborsato escono dalla riga del loro prodotto; un rimborso senza prodotto (sconto dato dopo,
  * denaro del database) toglie a tutte le righe la stessa parte e lascia i pezzi, che il cliente ha tenuto.
+ * Il valore di una riga è ciò che il cliente ha pagato: dal database `paid`; senza (demo) il prezzo, meno la sua parte dello
+ * sconto dell'ordine. Così i prodotti sommati danno il ricavo dell'ordine senza la spedizione (prova-quadratura).
  */
 function righeTrattenute(o, resi) {
   const valore = cent(valoreOrdine(o)), resta = cent(ricavoOrdine(o, resi));
@@ -405,10 +407,13 @@ function righeTrattenute(o, resi) {
     if (r?.step === 3 && r.pid && String(r.order) === String(o.id)) tornati.set(String(r.pid), (tornati.get(String(r.pid)) || 0) + (Number(r.qty) || 0));
   }
   const parte = tornati.size || !valore ? 1 : resta / valore;
+  const pieno = (o.lines || []).reduce((s, r) => s + cent((Number(r?.price) || 0) * (Number(r?.qty) || 0)), 0);
+  const scontato = pieno > 0 ? Math.max(0, 1 - cent(o.discount) / pieno) : 1;
   return (o.lines || []).filter(r => r?.pid).map(r => {
     const qty = Number(r.qty) || 0, via = Math.min(qty, tornati.get(String(r.pid)) || 0);
     if (via) tornati.set(String(r.pid), tornati.get(String(r.pid)) - via);
-    return { pid: r.pid, c: Math.round(cent(r.price) * (qty - via) * parte), pezzi: qty - via };
+    const perPezzo = Number.isFinite(r.paid) ? (qty ? r.paid * 100 / qty : 0) : (Number(r.price) || 0) * 100 * scontato;
+    return { pid: r.pid, c: Math.round(perPezzo * (qty - via) * parte), pezzi: qty - via };
   });
 }
 

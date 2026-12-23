@@ -50,6 +50,7 @@ test('righe rendibili: i pezzi li conta il server, solo con un prodotto del cata
       riga('ordli_4', { titolo: 'Borsa Tela', sku: 'SKU-002', quantita: 2, spedite: 0, preparate: 2, prezzo: 20 }),
     ],
   });
+  assert.equal(righeRendibili({ righe: [riga('x', { rendibili: 1, quantita: 3, prezzo: 19.99, pagato: 50.9745 })] }, risolvi)[0].prezzo.toFixed(4), '16.9915', 'si rende quanto è stato pagato, con sconto e IVA');
   assert.deepEqual(righeRendibili(s, risolvi), [{ rid: 'ordli_1', pid: 'prod_A', titolo: 'Sneaker Urban', max: 2, prezzo: 50 }]);
 });
 
