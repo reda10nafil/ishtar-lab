@@ -58,8 +58,12 @@ describe("regole delle spese", () => {
     }
     expect(schedaSpesa(riga)).toEqual({
       id: "spe_1", data: "2026-12-03", fornitore: "Tessuti Rossi", categoria: "merce", importo: 12.5, iva: 2.25,
-      ricevuta: true, nota: null, creata_il: "2026-12-03T10:00:00.000Z",
+      ricevuta: true, file: null, nota: null, creata_il: "2026-12-03T10:00:00.000Z",
     })
+    // Il file esce con nome, tipo e grandezza; la chiave dell'archivio mai.
+    const conFile = schedaSpesa({ ...riga, ricevuta_chiave: "ricevute/spe_1-01ABC.pdf", ricevuta_nome: "fattura.pdf", ricevuta_tipo: "application/pdf", ricevuta_byte: 2048 })
+    expect(conFile.file).toEqual({ nome: "fattura.pdf", tipo: "application/pdf", byte: 2048 })
+    expect(JSON.stringify(conFile)).not.toContain("01ABC")
   })
 
   it("una modifica passa al database solo i campi presenti, con gli importi in centesimi", () => {

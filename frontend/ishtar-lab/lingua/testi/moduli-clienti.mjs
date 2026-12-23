@@ -129,6 +129,14 @@ export const EN = {
   'Recensione nascosta.': 'Review hidden.',
   'Risposta tolta.': 'Reply removed.',
   'Risposta salvata.': 'Reply saved.',
+  'Elimina per sempre': 'Delete for good',
+  'Eliminare la recensione di {nome}?': 'Delete {nome}’s review?',
+  'Spariscono per sempre il voto e il testo del cliente.': 'The customer’s rating and text are gone for good.',
+  'Spariscono per sempre il voto, il testo del cliente e la risposta del negozio.': 'The customer’s rating and text and the shop’s reply are gone for good.',
+  'Non si può annullare. Nel registro attività resta chi l’ha eliminata e quando, senza il testo. Se vuoi solo toglierla dal negozio, basta nasconderla.':
+    'This can’t be undone. The activity log keeps who deleted it and when, not the text. If you only want it out of the shop, hide it.',
+  'Non si può annullare. Se vuoi solo toglierla dal negozio, basta nasconderla.': 'This can’t be undone. If you only want it out of the shop, hide it.',
+  'Recensione eliminata.': 'Review deleted.',
   'Recensioni dei clienti': 'Customer reviews',
   'Quello che i clienti scrivono dei prodotti: pubblica, nascondi e rispondi.': 'What customers write about your products: publish, hide and reply.',
 
@@ -137,7 +145,7 @@ export const EN = {
     'Reviews come from customers: in the panel you publish them, hide them and reply.',
   'Il testo e il voto di una recensione restano quelli del cliente.': 'A review’s text and rating stay as the customer wrote them.',
   'Una recensione si pubblica o si nasconde: non torna in attesa.': 'A review is published or hidden: it can’t go back to pending.',
-  'Una recensione non si cancella: si nasconde.': 'A review can’t be deleted: hide it instead.',
+  'Una recensione si elimina solo dal suo pulsante, dopo la conferma.': 'A review can only be deleted from its own button, after you confirm.',
   'La città si salva aggiungendo un indirizzo al cliente: non è stata modificata.': 'The town is saved by adding an address to the customer: it wasn’t changed.',
   'Questa modifica del cliente non si può salvare nei dati reali.': 'This change to the customer can’t be saved in live data.',
 };

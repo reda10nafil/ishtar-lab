@@ -5,8 +5,8 @@ import { codiciDi } from "./codici"
 import { prossimoPasso } from "./evasione"
 import type { Indirizzo, OrdineGrezzo } from "./lettura"
 import { puoAnnullare, puoIncassare } from "./pagamento"
-import { faseDi, leggiResi, type ResoGrezzo } from "./resi"
-import { rigaDiRichiesta, type Richiesta } from "./richieste"
+import { destinazioneDi, faseDi, leggiResi, type ResoGrezzo } from "./resi"
+import { rendibiliDi, rigaDiRichiesta, type Richiesta } from "./richieste"
 import { riga, type Unico } from "./unico"
 
 export type Nota = { id: string; testo: string; chi: string; quando: string }
@@ -68,7 +68,7 @@ function cronologia(u: Unico, resi: ResoGrezzo[], pagamenti: VocePagamento[]): V
   }
   for (const r of resi) {
     voci.push({ titolo: `Return R-${r.display_id} requested`, dettaglio: null, quando: r.created_at })
-    if (r.received_at) voci.push({ titolo: `Return R-${r.display_id} received`, dettaglio: null, quando: r.received_at })
+    if (r.received_at) voci.push({ titolo: `Return R-${r.display_id} received`, dettaglio: destinazioneDi(r) === "scarta" ? "Discarded" : null, quando: r.received_at })
     if (faseDi(r) === "annullato" && r.canceled_at) voci.push({ titolo: `Return R-${r.display_id} cancelled`, dettaglio: null, quando: r.canceled_at })
   }
   return voci.sort((a, b) => b.quando.localeCompare(a.quando))
@@ -93,7 +93,7 @@ export async function scheda(req: AuthenticatedMedusaRequest, u: Unico) {
     ...riga(u),
     gruppo_id: u.gruppo_id,
     ordini: u.ordini.map((o) => ({ id: o.id, numero: o.display_id, stato: o.status })),
-    righe: u.ordini.flatMap((o) => (o.items ?? []).map((r) => ({ ...rigaDiRichiesta(r), azienda_id: u.richieste.find((x) => x.righe.some((y) => y.id === r.id))?.azienda_id ?? null }))),
+    righe: u.ordini.flatMap((o) => (o.items ?? []).map((r) => ({ ...rigaDiRichiesta(r), rendibili: rendibiliDi(r, u.canale === "cassa"), azienda_id: u.richieste.find((x) => x.righe.some((y) => y.id === r.id))?.azienda_id ?? null }))),
     richieste: u.richieste,
     citta: u.citta,
     telefono: primo.shipping_address?.phone ?? primo.customer?.phone ?? null,

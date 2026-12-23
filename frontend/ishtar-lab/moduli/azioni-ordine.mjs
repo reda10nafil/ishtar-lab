@@ -12,12 +12,12 @@ const FASI_APERTE = ['richiesto', 'approvato', 'ricevuto'];
 const intero = v => Number(v) || 0;
 const soldi = v => Math.round((Number(v) || 0) * 100) / 100 || 0;
 
-// Righe che si possono rendere: spedite, tolte quelle già in reso o rese (stesso conto del server), e collegate a un
-// prodotto del catalogo (l'adattatore dei resi lo richiede).
+// Righe che si possono rendere: quanti pezzi lo dice il server (`rendibili`: spediti, o usciti dal banco per una vendita
+// della cassa, meno quelli già in reso o rientrati), e collegate a un prodotto del catalogo (l'adattatore dei resi lo richiede).
 export function righeRendibili(scheda, risolvi = () => null) {
   const out = [];
   for (const r of scheda?.righe || []) {
-    const max = intero(r.spedite) - intero(r.in_reso) - intero(r.rese);
+    const max = intero(r.rendibili);
     const pid = risolvi({ sku: r.sku, titolo: r.titolo });
     if (max > 0 && pid) out.push({ rid: r.id, pid, titolo: String(r.titolo ?? ''), max, prezzo: soldi(r.prezzo) });
   }
@@ -25,13 +25,13 @@ export function righeRendibili(scheda, risolvi = () => null) {
 }
 
 // Pulsanti da mostrare. La vendita della cassa ha il suo annullo (rimette le scorte) e il server lo accetta finché non è
-// già annullata: la sua `azioni.annulla` è falsa perché la merce è già uscita dal banco.
+// già annullata e non ha resi: la sua `azioni.annulla` è falsa perché la merce è già uscita dal banco.
 export function azioniOrdine({ scheda, ordine, risolvi } = {}) {
   if (!scheda || scheda.annullato) return { annulla: false, reso: [], resoAperto: false };
   const cassa = scheda.canale === 'cassa' || ordine?.channel === 'shop';
   const resoAperto = (scheda.resi || []).some(r => FASI_APERTE.includes(r.fase));
   return {
-    annulla: cassa ? true : Boolean(scheda.azioni?.annulla),
+    annulla: cassa ? !(scheda.resi || []).some(r => r.fase !== 'annullato') : Boolean(scheda.azioni?.annulla),
     reso: resoAperto ? [] : righeRendibili(scheda, risolvi),
     resoAperto,
   };
@@ -40,15 +40,24 @@ export function azioniOrdine({ scheda, ordine, risolvi } = {}) {
 // Elenco degli ordini senza quello annullato: un elenco nuovo, l'originale non cambia.
 export const senzaOrdine = (ordini = [], id) => ordini.filter(o => String(o?.id) !== String(id));
 
+// Dove va il pezzo rientrato (campo `dest` del reso, `destinazione` sul server): di nuovo in vendita, o scartato. Un pezzo
+// difettoso parte da «scarta», gli altri da «rimetti»; sceglie sempre la persona.
+export const DESTINAZIONI = [
+  { id: 'rimetti', etichetta: t('Rimetti in vendita') },
+  { id: 'scarta', etichetta: t('Scarta') },
+];
+export const destinazioneProposta = motivo => (motivo === 'difetto' ? 'scarta' : 'rimetti');
+
 // Reso nella forma del pannello (ordini.mjs, «returns»), più la riga scelta (rid) per l'adattatore. Controlla la quantità
-// prima di toccare lo stato.
-export function nuovoReso({ ordine, riga, quantita, motivo, ora, id }) {
+// prima di toccare lo stato. Al banco il pezzo è già in negozio: il reso nasce ricevuto, con la sua destinazione.
+export function nuovoReso({ ordine, riga, quantita, motivo, ora, id, dest = 'rimetti' }) {
   if (!riga?.rid || !riga.pid) throw new Error(t('Scegli il prodotto da rendere.'));
   const qty = Number(quantita);
   if (!Number.isInteger(qty) || qty < 1 || qty > riga.max) throw new Error(t('Indica una quantità da 1 a {max}.', { max: riga.max }));
   return {
     id, order: ordine.id, t: ora, reason: String(motivo ?? '').trim().slice(0, 500),
-    pid: riga.pid, qty, step: 0, refund: soldi(qty * riga.prezzo), rid: riga.rid,
+    pid: riga.pid, qty, step: ordine.channel === 'shop' ? 2 : 0, refund: soldi(qty * riga.prezzo), rid: riga.rid,
+    ...(ordine.channel === 'shop' ? { dest } : {}),
   };
 }
 
@@ -72,9 +81,8 @@ export function firmaOrdine(server, id) {
   return JSON.stringify([ordine, suoiResi]);
 }
 
-// «Avvia un reso» dalla pagina Resi (ticket 11, passaggio C): ordini da cui si può partire, dal più recente. Niente cassa
-// (al banco non c'è reso), solo ordini già spediti o consegnati, senza un reso ancora aperto e con almeno un pezzo non
-// ancora reso. Nei dati reali decide poi la scheda del server (righeRendibili).
+// «Avvia un reso» dalla pagina Resi (ticket 11, passaggio C): ordini da cui si può partire, dal più recente. Ordini già
+// spediti o consegnati e vendite della cassa (ticket 23), senza un reso ancora aperto e con almeno un pezzo non ancora reso. Nei dati reali decide poi la scheda del server (righeRendibili).
 const SPEDITI = ['shipped', 'delivered', 'collected'];
 const giaResi = (resi, ordine, pid) => resi
   .filter(r => String(r?.order) === String(ordine) && String(r?.pid) === String(pid))
@@ -82,7 +90,7 @@ const giaResi = (resi, ordine, pid) => resi
 
 export function ordiniRendibili(ordini = [], resi = []) {
   return ordini
-    .filter(o => o && o.channel !== 'shop' && SPEDITI.includes(o.fulfil))
+    .filter(o => o && SPEDITI.includes(o.fulfil))
     .filter(o => !resi.some(r => String(r?.order) === String(o.id) && intero(r.step) < 3))
     .filter(o => (o.lines || []).some(l => intero(l.qty) - giaResi(resi, o.id, l.pid) > 0))
     .sort((a, b) => intero(b.t) - intero(a.t));

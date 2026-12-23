@@ -176,3 +176,10 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     `errori: []`; in `daGuardare` solo le schede di Impostazioni a 390, che scorrono. Negozio, Team e Avvisi mostrano l'email: non mandarle.
   - `foto-impostazioni-riferimento.js`: le stesse pagine del riferimento, in sola lettura.
   - `giro-console.js` va lanciato due volte, `demo` e `reale`, anche insieme.
+
+- Ticket 23 (23/12), resi, recensioni e ricevute. Tutte con `esegui.mjs`; ogni scrittura si ferma prima del ponte.
+  - `prova-resi.js` (`demo` e `reale`, anche insieme, mezzo minuto): scelta all'arrivo, reso di una vendita della cassa, rimborso.
+    Attesi: `falliti: 0`, `inattese: []`, `errori: []`. In demo le scorte non cambiano: il catalogo è quello vero.
+  - `prova-recensioni-ricevute.js` (`demo` e `reale`): eliminazione, avviso, file della ricevuta. Attesi: `falliti: []`, `errori: []`.
+  - `foto-t23.js` (`demo`, circa quattro minuti: lanciarla in background): sette stati IT/EN alle cinque larghezze, più il tema chiaro.
+    Attesi: `errori: []`; in `misure` solo le schede di Ordini a 390, che scorrono. Con più di due finestre insieme Chromium è caduto.

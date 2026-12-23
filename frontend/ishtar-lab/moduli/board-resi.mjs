@@ -1,7 +1,7 @@
 // Board dei resi, dal cliente al magazzino, senza DOM né rete (verifiche/moduli-board-resi.test.mjs).
 //
 // Le colonne sono le fasi dei resi del pannello (stato.returns[].step, 0–3), le stesse della pagina Resi e delle rotte
-// /admin/ordini/resi: richiesto, approvato (etichetta inviata, pacco in viaggio), ricevuto, rimborsato. Un reso va solo
+// /admin/ordini/resi: richiesto, approvato (pacco in viaggio; mai per una vendita della cassa, che nasce ricevuta), ricevuto, rimborsato. Un reso va solo
 // avanti, un passo per volta; il passo lo fa la funzione originale della pagina Resi (scorte al ricevimento, conferma
 // dell'importo al rimborso, ordine segnato rimborsato), che nei dati reali salva l'adattatore dei resi (ordini.mjs).
 // Annullare (fase «annullato» del database) si può solo prima che il pacco arrivi.

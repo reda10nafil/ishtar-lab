@@ -4,7 +4,7 @@ import { z } from "@medusajs/framework/zod"
  * Registro delle spese del negozio: regole senza database (test in __tests__/regole.unit.spec.ts).
  * La data è un giorno del calendario del negozio (AAAA-MM-GG), non un istante: una mezzanotte salvata in UTC
  * cadrebbe nel giorno, e a volte nel mese, prima. Gli importi si salvano in centesimi interi; il pannello parla in euro.
- * La ricevuta è solo un segno «c'è / non c'è»: nessun file viene caricato.
+ * `ricevuta` è il segno «c'è / non c'è»; il file si allega e si toglie con la sua rotta (ricevute.ts).
  */
 export const CATEGORIE_SPESA = [
   "merce", // acquisto di capi e accessori da rivendere
@@ -88,12 +88,16 @@ export type SpesaSalvata = {
   importo_centesimi: number
   iva_centesimi: number | null
   ricevuta: boolean
+  ricevuta_chiave?: string | null
+  ricevuta_nome?: string | null
+  ricevuta_tipo?: string | null
+  ricevuta_byte?: number | null
   nota: string | null
   autore: string | null
   created_at: Date | string
 }
 
-/** Scheda per il pannello: importi in euro, senza l'autore (resta nel registro attività). */
+/** Scheda per il pannello: importi in euro, senza l'autore (resta nel registro attività) e senza la chiave del file. */
 export const schedaSpesa = (s: SpesaSalvata) => ({
   id: s.id,
   data: s.data,
@@ -102,6 +106,7 @@ export const schedaSpesa = (s: SpesaSalvata) => ({
   importo: euro(s.importo_centesimi),
   iva: euro(s.iva_centesimi),
   ricevuta: Boolean(s.ricevuta),
+  file: s.ricevuta_chiave ? { nome: s.ricevuta_nome ?? "", tipo: s.ricevuta_tipo ?? "", byte: Number(s.ricevuta_byte) || 0 } : null,
   nota: s.nota ?? null,
   creata_il: new Date(s.created_at).toISOString(),
 })

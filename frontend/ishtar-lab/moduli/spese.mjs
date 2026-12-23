@@ -1,7 +1,8 @@
 // Registro delle spese (stato.expenses) del pannello ↔ API /admin/spese.
-// Forma nel pannello: {id, date:"AAAA-MM-GG", supplier, category, amount, vat|null, receipt, note, t}
-// Gli importi sono in euro, IVA inclusa; la data è il giorno del calendario del negozio. La ricevuta è solo un segno:
-// nessun file viene caricato. Nella demo le spese restano nel browser (speseDemo).
+// Forma nel pannello: {id, date:"AAAA-MM-GG", supplier, category, amount, vat|null, receipt, file|null, note, t}
+// Gli importi sono in euro, IVA inclusa; la data è il giorno del calendario del negozio. `receipt` è il segno
+// «c'è / non c'è»; `file` ({name, type, size}) c'è solo se la ricevuta è allegata (T23): si allega e si toglie con la sua
+// rotta (ricevute.js), mai con le differenze dello stato. Nella demo le spese restano nel browser (speseDemo).
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-conti.mjs. Gli id delle categorie
 // non cambiano, solo il nome mostrato.
 import { ms, campiCambiati, NonSupportato } from './motore.mjs';
@@ -51,6 +52,7 @@ export const spesaDaServer = s => ({
   amount: due(s.importo) || 0,
   vat: s.iva == null ? null : due(s.iva),
   receipt: Boolean(s.ricevuta),
+  file: s.file ? { name: testo(s.file.nome), type: testo(s.file.tipo), size: Number(s.file.byte) || 0 } : null,
   note: testo(s.nota),
   t: ms(s.creata_il) ?? 0,
 });
@@ -150,7 +152,7 @@ export function speseDemo(ora) {
       voci.push({
         id: `exp-demo-${n}`, date: giorno(d), supplier: fornitore, category: categoria,
         // Piccole variazioni fisse fra un mese e l'altro, perché il grafico non sia piatto.
-        amount: due(importo * (1 + ((n * 7) % 5 - 2) / 40)), vat: null, receipt: ricevuta, note: '', t: d.getTime(),
+        amount: due(importo * (1 + ((n * 7) % 5 - 2) / 40)), vat: null, receipt: ricevuta, file: null, note: '', t: d.getTime(),
       });
     }
   }

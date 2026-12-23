@@ -4,7 +4,8 @@
 // Fino al 21/12/2026 era la scheda ospite Analytics › Finance; i vecchi indirizzi portano qui (index.html, navigazione.js).
 // Il 22/12/2026 (T12) rifatta sul riferimento: «Registra spesa» sta nella testata della pagina (pagina-finanze.js chiama
 // IshtarModuli.pagine.finanze.nuova), il periodo è una riga sopra gli indicatori, la riga del registro apre la modifica
-// (con Elimina e Duplica) e la pillola della ricevuta cambia la spunta. Decisioni D1-D8 nel ticket
+// (con Elimina e Duplica) e la pillola della ricevuta cambia la spunta. Dal 23/12 (T23) la ricevuta si allega davvero,
+// dalla graffetta della riga o dalla finestra: allora la pillola apre il file (ricevute.js). Decisioni D1-D8 nel ticket
 // .scratch/riferimento-esterno/issues/12-finanze-fatture-fase6.md.
 // I conti li fa finanza.mjs sugli ordini, sui resi e sulle spese dello stato. Le spese (stato.expenses) nei dati reali
 // le carica e le salva l'adattatore (spese.mjs); nella demo restano nel browser (spese dimostrative exp-demo-…).
@@ -18,7 +19,9 @@ import { h, oraPannello } from './board.js';
 import {
   contoEconomico, serieMensile, periodo, precedente, variazione, costoVenduto, righeEstratto, csvEstratto, scalaEntrateUscite,
 } from './finanza.mjs';
-import { CATEGORIE_SPESA, nomeCategoria, coloreCategoria, filtraSpese, speseDemo, erroreSpesa } from './spese.mjs';
+import { CATEGORIE_SPESA, nomeCategoria, coloreCategoria, filtraSpese, speseDemo, erroreSpesa, spese as adattatoreSpese } from './spese.mjs';
+import { grandezza, eImmagine } from './ricevute.mjs';
+import { scegliFile, preparaFile, inviaFile, togliFile, leggiFile } from './ricevute.js';
 import { t, soldi, data, giorno as giornoCalendario, locale, lingua } from '../lingua/lingua.mjs';
 
 const FILTRO = 'ishtar:finanza-filtro';
@@ -31,6 +34,7 @@ const ICONE = {
   piu: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
   cerca: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>',
   scarica: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"></path><path d="m7.5 10.5 4.5 4.5 4.5-4.5"></path><path d="M5 19.5h14"></path></svg>',
+  graffetta: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 11.8-6.6 6.6a4.2 4.2 0 0 1-6-6l7.2-7.2a2.8 2.8 0 0 1 4 4l-7.2 7.2a1.4 1.4 0 0 1-2-2l6.5-6.5"></path></svg>',
   vuota: '<svg class="ico ico--lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"></path><path d="M9 8.5h6M9 12h4"></path></svg>',
   grafico: '<svg class="ico ico--lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"></path><path d="M7 16v-5M12 16V7M17 16v-3"></path></svg>',
   banca: '<svg class="ico ico--lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4.5l8.5 5"></path><path d="M5.5 10v7M10 10v7M14 10v7M18.5 10v7"></path><path d="M3.5 19.5h17"></path></svg>',
@@ -211,13 +215,20 @@ function htmlStrumenti(tutte, filtro) {
     <div class="chips" role="group" aria-label="${t('Ricevuta')}"><button type="button" class="chip" data-ricevuta aria-pressed="${filtro.senzaRicevuta}">${t('Senza ricevuta')}<span class="badge">${tutte.filter(s => !s.receipt).length}</span></button></div></div>`;
 }
 
+// Con il file allegato la pillola lo apre; senza, cambia la spunta (D8) e la graffetta accanto allega il file.
+function htmlRicevuta(s, dis) {
+  if (s.file) return `<button type="button" class="pill pill--good il-fin__ricevuta" data-apri-file title="${h(t('Apri {nome}', { nome: s.file.name }))}"${dis}>${ICONE.graffetta}${t('Allegata')}</button>`;
+  return `<button type="button" class="pill ${s.receipt ? 'pill--good' : 'pill--warn'} il-fin__ricevuta" data-spunta aria-pressed="${s.receipt}" title="${s.receipt ? t('Segna la ricevuta come mancante') : t('Segna la ricevuta come presente')}"${dis}>${s.receipt ? t('Presente') : t('Manca')}</button>`
+    + `<button type="button" class="ibtn ibtn--sm ibtn--flat" data-allega aria-label="${h(t('Allega la ricevuta di {fornitore}', { fornitore: s.supplier }))}" title="${t('Allega il file')}"${dis}>${ICONE.graffetta}</button>`;
+}
+
 function htmlSpese(tutte, filtro, occupato) {
   const elenco = filtraSpese(tutte, filtro);
   const dis = occupato ? ' disabled' : '';
   let corpo, titolo, sotto;
   if (!tutte.length) {
     titolo = t('Registro spese');
-    sotto = t('La ricevuta è un promemoria: nessun file viene caricato.');
+    sotto = t('Di ogni spesa puoi allegare la ricevuta, in PDF o in foto.');
     corpo = `<div class="empty"><span class="empty__icon">${ICONE.vuota}</span><b>${t('Nessuna spesa registrata')}</b>
       <p>${t('Affitto, merce, spedizioni, stipendi: registrale qui e il conto economico le sottrae dagli incassi.')}</p><button type="button" class="btn btn--sm btn--primary" data-nuova${dis}>${ICONE.piu}${t('Registra spesa')}</button></div>`;
   } else if (!elenco.length) {
@@ -229,13 +240,13 @@ function htmlSpese(tutte, filtro, occupato) {
       <td data-label="${t('Fornitore')}"><span class="il-fin__fornitore"><i class="il-fin__pallino" style="background:${coloreCategoria(s.category)}"></i><span class="il-fin__cella"><button type="button" class="il-fin__apri" data-modifica${dis}>${h(s.supplier)}</button>${s.note ? `<small class="muted il-fin__nota-riga">${h(s.note)}</small>` : ''}</span></span></td>
       <td data-label="${t('Categoria')}">${h(nomeCategoria(s.category))}</td>
       <td data-label="${t('Data')}" class="muted hide-sm">${h(dataSpesa(s.date))}</td>
-      <td data-label="${t('Ricevuta')}"><button type="button" class="pill ${s.receipt ? 'pill--good' : 'pill--warn'} il-fin__ricevuta" data-spunta aria-pressed="${s.receipt}" title="${s.receipt ? t('Segna la ricevuta come mancante') : t('Segna la ricevuta come presente')}"${dis}>${s.receipt ? t('Presente') : t('Manca')}</button></td>
+      <td data-label="${t('Ricevuta')}"><span class="il-fin__ric">${htmlRicevuta(s, dis)}</span></td>
       <td class="r amt" data-label="${t('Importo')}"><span class="il-fin__cella il-fin__cella--r">${eur(s.amount)}${s.vat ? `<small class="muted">${t('IVA {importo}', { importo: eur(s.vat) })}</small>` : ''}</span></td></tr>`).join('');
     const totale = elenco.reduce((x, s) => x + Math.round(s.amount * 100), 0) / 100;
     titolo = nSpese(elenco.length);
     sotto = `${eur(totale)} · ${elenco.length === tutte.length ? t('tutte le date, dalla più recente') : t('con i filtri scelti, dalla più recente')}`;
     corpo = `<div class="table-wrap"><table class="table table--stack il-fin__registro"><thead><tr><th>${t('Fornitore')}</th><th>${t('Categoria')}</th><th>${t('Data')}</th><th>${t('Ricevuta')}</th><th class="r">${t('Importo')}</th></tr></thead>
-      <tbody>${righe}</tbody></table></div><p class="il-fin__piede muted">${t('La ricevuta è un promemoria: nessun file viene caricato. Tocca la pillola per cambiarla, la riga per modificare.')}</p>`;
+      <tbody>${righe}</tbody></table></div><p class="il-fin__piede muted">${t('Tocca la pillola per dire se la ricevuta c’è, la graffetta per allegare il file (PDF o foto, fino a 10 MB), la riga per modificare.')}</p>`;
   }
   return `${htmlStrumenti(tutte, filtro)}<section class="card card--flush il-fin__spese"${occupato ? ' aria-busy="true"' : ''}><div class="chead"><div class="chead__text"><h2>${h(titolo)}</h2><p>${sotto}</p></div></div>
     <div aria-live="polite">${corpo}</div></section>`;
@@ -288,7 +299,7 @@ export function installaFinanza(moduli) {
   const torna = origine => () => { const el = origine?.isConnected ? origine : testata(); el?.focus?.(); };
 
   // Il ridisegno riscrive la sezione: il fuoco torna sul controllo equivalente (stessa riga, stesso tipo), se c'è ancora.
-  const SEGNI = ['data-spunta', 'data-modifica', 'data-periodo', 'data-ricevuta', 'data-esporta', 'data-nuova', 'data-tutte'];
+  const SEGNI = ['data-spunta', 'data-apri-file', 'data-allega', 'data-modifica', 'data-periodo', 'data-ricevuta', 'data-esporta', 'data-nuova', 'data-tutte'];
   function posizione(el) {
     if (!sezione || !el || !sezione.contains(el)) return null;
     const segno = SEGNI.find(a => el.hasAttribute(a));
@@ -314,23 +325,73 @@ export function installaFinanza(moduli) {
   // Durante il salvataggio i pulsanti sono spenti e il fuoco cade: alla fine torna dov'era (la riga, anche dopo
   // «Salva modifiche», o la pillola) oppure, se la riga non c'è più, al pulsante della testata.
   async function salva(muta, riuscita, messaggio, ritorno = null) {
-    if (nonLetto()) return;
+    if (nonLetto()) return false;
+    let salvata = true;
     const dove = ritorno ?? posizione(document.activeElement);
     cambia(s => { s.expenses = muta([...(s.expenses || [])]); });
     if (reale()) {
       occupato = true;
       disegna();
       try { await moduli.salvaOra(); } finally { occupato = false; }
-      if (riuscita(moduli.server.get('expenses') || [])) moduli.avviso(messaggio);
-    } else moduli.avviso(messaggio);
+      salvata = riuscita(moduli.server.get('expenses') || []);
+    }
+    if (salvata && messaggio) moduli.avviso(messaggio);
     disegna();
     if (dove && fuocoPerso() && !rimetti(dove)) testata()?.focus();
+    return salvata;
+  }
+
+  // File della ricevuta: prima si salva quello che è in corso, poi il file va all'archivio (nella demo resta nel browser)
+  // e l'elenco si rilegge. `file` null toglie quello che c'è. Vero se è andata a buon fine.
+  async function cambiaFile(id, file, messaggio, errore = t('Il file non è stato salvato: {errore}'), ritorno = null) {
+    if (nonLetto()) return false;
+    const dove = ritorno ?? posizione(document.activeElement);
+    let riuscita = false;
+    occupato = true;
+    disegna();
+    try {
+      if (reale()) await moduli.salvaOra();
+      if (file) await inviaFile(moduli, id, file); else await togliFile(moduli, id);
+      if (reale()) await moduli.carica([adattatoreSpese]);
+      else cambia(s => { const x = (s.expenses || []).find(v => String(v.id) === String(id)); if (x) { x.file = file ? { name: file.name, type: file.type, size: file.size } : null; x.receipt = Boolean(file); } });
+      riuscita = true;
+      moduli.avviso(messaggio);
+    } catch (e) { moduli.avviso(errore.replace('{errore}', e.message), true); } finally { occupato = false; }
+    disegna();
+    if (dove && fuocoPerso() && !rimetti(dove) && !rimetti({ ...dove, segno: 'data-apri-file', valore: '' }) && !rimetti({ ...dove, segno: 'data-allega', valore: '' })) testata()?.focus();
+    return riuscita;
+  }
+
+  async function scegli() {
+    const scelto = await scegliFile();
+    if (!scelto) return null;
+    try { return await preparaFile(scelto); } catch (e) { moduli.avviso(e.message, true); return null; }
+  }
+
+  async function allega(spesa, origine) {
+    const dove = posizione(origine);
+    const file = await scegli();
+    if (file) await cambiaFile(spesa.id, file, t('Ricevuta allegata.'), undefined, dove);
+  }
+
+  // Il file si guarda dentro il pannello: immagine o PDF. «Scarica» lo salva con il suo nome.
+  async function apriFile(spesa, origine) {
+    let url;
+    try { url = URL.createObjectURL(await leggiFile(moduli, spesa.id, spesa.file.type)); } catch (e) { moduli.avviso(e.message, true); return; }
+    const nome = h(spesa.file.name);
+    const { d, chiudi } = finestra(t('Ricevuta di {fornitore}', { fornitore: spesa.supplier }), `
+      <div class="il-fin__anteprima">${eImmagine(spesa.file.type) ? `<img src="${url}" alt="${nome}">` : `<iframe src="${url}" title="${nome}"></iframe>`}</div>
+      <p class="il-help">${nome} · ${h(grandezza(spesa.file.size))}</p>
+      <footer><button type="button" class="btn" data-indietro>${t('Chiudi')}</button><a class="btn btn--primary" href="${url}" download="${nome}">${ICONE.scarica}${t('Scarica')}</a></footer>`, () => { URL.revokeObjectURL(url); torna(origine)(); });
+    d.classList.add('il-fin-dialog--file');
+    d.querySelector('[data-indietro]').onclick = chiudi;
+    d.querySelector('[data-indietro]').focus();
   }
 
   // Nuova spesa (spesa null, eventualmente da un modello: Duplica) o modifica di una registrata.
   function modulo(spesa, origine, modello = null) {
     const nuova = !spesa;
-    const x = spesa ?? modello ?? { date: oggi(), supplier: '', category: 'merce', amount: '', vat: null, receipt: false, note: '' };
+    const x = spesa ?? modello ?? { date: oggi(), supplier: '', category: 'merce', amount: '', vat: null, receipt: false, file: null, note: '' };
     const piede = nuova
       ? `<button type="button" class="btn" data-indietro>${t('Annulla')}</button><button type="submit" class="btn btn--primary">${t('Registra')}</button>`
       : `<span class="il-fin__sinistra"><button type="button" class="btn" data-elimina>${t('Elimina')}</button><button type="button" class="btn" data-duplica>${t('Duplica')}</button></span><button type="button" class="btn" data-indietro>${t('Annulla')}</button><button type="submit" class="btn btn--primary">${t('Salva modifiche')}</button>`;
@@ -343,6 +404,7 @@ export function installaFinanza(moduli) {
         <label class="il-field"><span>${t('di cui IVA (€, facoltativa)')}</span><input name="vat" type="number" inputmode="decimal" min="0" step="0.01" value="${x.vat == null ? '' : h(x.vat)}"></label>
         <label class="il-field il-full"><span>${t('Nota (facoltativa)')}</span><input name="note" maxlength="500" autocomplete="off" value="${h(x.note)}"></label>
         <label class="il-full il-fin__spunta"><input name="receipt" type="checkbox"${x.receipt ? ' checked' : ''}> ${t('Ho la ricevuta o la fattura')}</label>
+        <div class="il-full il-fin__file" data-file></div>
       </div>
       <p class="il-form-error" role="alert"></p>
       <footer>${piede}</footer></form>`, torna(origine));
@@ -350,9 +412,33 @@ export function installaFinanza(moduli) {
     d.querySelector('[data-indietro]').onclick = chiudi;
     if (!nuova) {
       d.querySelector('[data-elimina]').onclick = () => { chiudi(); elimina(spesa, origine); };
-      d.querySelector('[data-duplica]').onclick = () => { chiudi(); modulo(null, origine, { ...spesa, date: oggi(), receipt: false }); };
+      d.querySelector('[data-duplica]').onclick = () => { chiudi(); modulo(null, origine, { ...spesa, date: oggi(), receipt: false, file: null }); };
     }
-    form.onsubmit = e => {
+    // Il file scelto o tolto qui vale solo quando si salva la spesa, come gli altri campi.
+    let scelto = null, tolto = false;
+    const riquadro = d.querySelector('[data-file]');
+    function mostraFile(fuoco) {
+      const c = scelto ?? (tolto ? null : x.file) ?? null;
+      const spunta = form.elements.receipt;
+      if (c) spunta.checked = true;
+      spunta.disabled = Boolean(c);
+      riquadro.innerHTML = c
+        ? `<span class="il-fin__file-nome">${ICONE.graffetta}<span title="${h(c.name)}">${h(c.name)}</span><small class="muted">${h(grandezza(c.size))}</small></span>
+          <span class="il-fin__file-azioni">${scelto ? '' : `<button type="button" class="btn btn--sm" data-vedi>${t('Apri')}</button>`}<button type="button" class="btn btn--sm" data-scegli>${t('Sostituisci')}</button><button type="button" class="btn btn--sm" data-leva>${t('Togli il file')}</button></span>`
+        : `<button type="button" class="btn btn--sm" data-scegli>${ICONE.graffetta}${t('Allega il file')}</button><small class="muted">${t('PDF, JPG, PNG o WebP, fino a 10 MB')}</small>`;
+      riquadro.querySelector('[data-scegli]').onclick = async () => {
+        const file = await scegli();
+        if (!file || !d.isConnected) return;
+        scelto = file; tolto = false; mostraFile(true);
+      };
+      const leva = riquadro.querySelector('[data-leva]');
+      if (leva) leva.onclick = () => { if (scelto) scelto = null; else tolto = true; if (!(x.file && !tolto)) spunta.checked = false; mostraFile(true); };
+      const vedi = riquadro.querySelector('[data-vedi]');
+      if (vedi) vedi.onclick = () => { chiudi(); apriFile(spesa, origine); };
+      if (fuoco) riquadro.querySelector('[data-scegli]').focus();
+    }
+    mostraFile();
+    form.onsubmit = async e => {
       e.preventDefault();
       const el = form.elements;
       const dati = {
@@ -365,11 +451,23 @@ export function installaFinanza(moduli) {
       chiudi();
       if (nuova) {
         const prima = new Set(elencoAttuale().map(s => String(s.id)));
-        const voce = { ...dati, id: `exp-${Date.now()}`, t: oraPannello() };
-        salva(l => [voce, ...l], server => server.some(s => !prima.has(String(s.id)) && s.supplier === voce.supplier && s.date === voce.date && s.amount === voce.amount), t('Spesa registrata.'));
+        // Il file parte dopo la spesa, che nasce con la spunta del modulo; allegandolo la spunta la mette il server.
+        const voce = { ...dati, file: null, id: `exp-${Date.now()}`, t: oraPannello() };
+        let id = voce.id;
+        const trovata = server => { const s = server.find(v => !prima.has(String(v.id)) && v.supplier === voce.supplier && v.date === voce.date && v.amount === voce.amount); if (s) id = s.id; return Boolean(s); };
+        if (await salva(l => [voce, ...l], trovata, scelto ? '' : t('Spesa registrata.')) && scelto) {
+          await cambiaFile(id, scelto, t('Spesa registrata con la sua ricevuta.'), t('La spesa è registrata, ma il file no: {errore}'));
+        }
       } else {
+        const dove = posizione(document.activeElement);
+        if (tolto && !scelto && !await cambiaFile(spesa.id, null, t('File della ricevuta tolto.'), undefined, dove)) return;
         const uguale = s => ['date', 'supplier', 'category', 'amount', 'vat', 'receipt', 'note'].every(k => (s[k] ?? null) === (dati[k] ?? null) || (k === 'note' && !s[k] && !dati[k]));
-        salva(l => l.map(s => (String(s.id) === String(spesa.id) ? { ...s, ...dati } : s)), server => server.some(s => String(s.id) === String(spesa.id) && uguale(s)), t('Spesa aggiornata.'));
+        if (uguale(elencoAttuale().find(s => String(s.id) === String(spesa.id)) ?? {}) && (scelto || tolto)) {
+          if (scelto) await cambiaFile(spesa.id, scelto, t('Ricevuta allegata.'), undefined, dove);
+          return;
+        }
+        const salvata = await salva(l => l.map(s => (String(s.id) === String(spesa.id) ? { ...s, ...dati } : s)), server => server.some(s => String(s.id) === String(spesa.id) && uguale(s)), scelto ? '' : t('Spesa aggiornata.'), dove);
+        if (salvata && scelto) await cambiaFile(spesa.id, scelto, t('Spesa aggiornata, ricevuta allegata.'), t('La spesa è aggiornata, ma il file no: {errore}'), dove);
       }
     };
     form.elements[nuova && !modello ? 'supplier' : 'amount'].focus();
@@ -382,6 +480,7 @@ export function installaFinanza(moduli) {
     d.querySelector('[data-indietro]').onclick = chiudi;
     d.querySelector('[data-conferma]').onclick = () => {
       chiudi();
+      if (!reale() && spesa.file) togliFile(moduli, spesa.id).catch(() => {});
       salva(l => l.filter(s => String(s.id) !== String(spesa.id)), server => !server.some(s => String(s.id) === String(spesa.id)), t('Spesa eliminata.'));
     };
     d.querySelector('[data-indietro]').focus();
@@ -460,10 +559,12 @@ export function installaFinanza(moduli) {
       if (b?.disabled) return;
       if (b?.matches('[data-nuova]')) { if (!nonLetto()) modulo(null, b); return; }
       const riga = e.target.closest('tr[data-id]');
-      if (!riga || occupato || (b && !b.matches('[data-modifica], [data-spunta]'))) return;
+      if (!riga || occupato || (b && !b.matches('[data-modifica], [data-spunta], [data-allega], [data-apri-file]'))) return;
       const spesa = elencoAttuale().find(x => String(x.id) === riga.dataset.id);
       if (!spesa || nonLetto()) return;
       if (b?.matches('[data-spunta]')) spunta(spesa);
+      else if (b?.matches('[data-allega]')) allega(spesa, b);
+      else if (b?.matches('[data-apri-file]')) apriFile(spesa, b);
       else modulo(spesa, riga.querySelector('[data-modifica]'));
     });
     s.addEventListener('change', e => {

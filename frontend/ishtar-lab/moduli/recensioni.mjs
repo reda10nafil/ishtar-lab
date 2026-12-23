@@ -1,9 +1,9 @@
 // Recensioni dei clienti (stato.reviews) ↔ API Ishtar Lab /admin/recensioni. Funzioni pure e adattatore
 // (verifiche/moduli-recensioni.test.mjs). Il pannello modera e risponde: le recensioni non nascono qui, il testo del
-// cliente non cambia e non si cancellano.
+// cliente non cambia. Si cancellano per sempre solo una alla volta e solo dopo la conferma (T23, 23/12/2026).
 // Testi con t() (fase 2, lingue): inglese in lingua/testi/moduli-clienti.mjs. I testi delle recensioni (anche quelli
 // dimostrativi) e le risposte sono dati: non si traducono.
-import { ms, campiCambiati, NonSupportato } from './motore.mjs';
+import { ms, campiCambiati, NonSupportato, unoAllaVolta } from './motore.mjs';
 import { t, locale } from '../lingua/lingua.mjs';
 
 const P = '/api/m/recensioni';
@@ -35,11 +35,16 @@ export const recensioneDaServer = r => ({
 // Campi che il pannello può toccare: stato e risposta, con le loro date (la pagina le mostra subito, il server le riscrive).
 const MODIFICABILI = new Set(['status', 'publishedT', 'reply', 'replyT']);
 
+// Cancellazione definitiva: parte solo per la recensione appena confermata nella finestra. Una riga sparita dallo stato per
+// un altro motivo (cambio di modalità, errore di una pagina) non cancella niente dal database.
+let daEliminare = null;
+export const confermaEliminazione = id => { daEliminare = id == null ? null : String(id); };
+
 export const recensioni = {
   chiave: 'reviews',
   gruppo: 'recensioni',
   etichetta: t('recensioni'),
-  rileggi: [],
+  rileggi: ['notices'],   // l'avviso «da approvare» sparisce quando la recensione si pubblica, si nasconde o si elimina
   async carica(api) {
     return ((await api(P)).recensioni || []).map(recensioneDaServer);
   },
@@ -55,8 +60,12 @@ export const recensioni = {
     if (nuovoStato) await api(`${P}/${seg(prima.id)}/stato`, 'POST', { stato: nuovoStato });
     if (cambiati.includes('reply')) await api(`${P}/${seg(prima.id)}/risposta`, 'POST', { testo: testo(dopo.reply) });
   },
-  async elimina() {
-    throw new NonSupportato(t('Una recensione non si cancella: si nasconde.'));
+  async elimina(x, ctx) {
+    const confermata = daEliminare === String(x.id);
+    daEliminare = null;
+    if (!confermata) throw new NonSupportato(t('Una recensione si elimina solo dal suo pulsante, dopo la conferma.'));
+    unoAllaVolta(ctx, 'reviews', t('recensioni'));
+    await ctx.api(`${P}/${seg(x.id)}`, 'DELETE');
   },
 };
 

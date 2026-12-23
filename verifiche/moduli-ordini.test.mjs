@@ -500,9 +500,21 @@ test('Approve, Mark received, Refund → azioni del reso; rimborso con l’impor
   await resi.aggiorna({ ...R, step: 1 }, { ...R, step: 3 }, contesto(api));
   assert.deepEqual(chiamate, [
     { path: '/api/m/ordini/resi/return_1/approva', method: 'POST', body: {} },
-    { path: '/api/m/ordini/resi/return_1/ricevi', method: 'POST', body: {} },
+    { path: '/api/m/ordini/resi/return_1/ricevi', method: 'POST', body: { destinazione: 'rimetti' } },
     { path: '/api/m/ordini/resi/return_1/rimborsa', method: 'POST', body: { importo: 89.9 } },
   ]);
+});
+
+test('arrivo di un reso: la destinazione parte col passo e torna uguale dal server, da sola non si cambia', async () => {
+  const { api, chiamate } = finta();
+  const prima = { ...R, step: 1 };
+  await resi.aggiorna(prima, { ...prima, step: 2, dest: 'scarta' }, contesto(api));
+  assert.deepEqual(chiamate, [{ path: '/api/m/ordini/resi/return_1/ricevi', method: 'POST', body: { destinazione: 'scarta' } }]);
+  const riletto = resoDaServer({ ...RESO, fase: 'ricevuto', destinazione: 'scarta' }, { pidRiga: new Map([['ordli_9', 'prod_A']]) });
+  assert.deepEqual([riletto.step, riletto.dest], [2, 'scarta']);
+  assert.equal('dest' in R, false);
+  await assert.rejects(resi.aggiorna(riletto, { ...riletto, dest: 'rimetti' }, contesto(api)), NonSupportato);
+  await assert.rejects(resi.aggiorna(R, { ...R, step: 1, dest: 'scarta' }, contesto(api)), NonSupportato);
 });
 
 test('resi: indietro o altre modifiche non salvabili, pid riparato ignorato', async () => {

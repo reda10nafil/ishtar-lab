@@ -8,9 +8,12 @@ import { trovaServizio } from "../../../modules/connectors/catalogo"
 import type ConnectorsModuleService from "../../../modules/connectors/service"
 import { CONVERSAZIONI_MODULE } from "../../../modules/conversazioni"
 import type ConversazioniModuleService from "../../../modules/conversazioni/service"
+import { RECENSIONI_MODULE } from "../../../modules/recensioni"
+import type RecensioniModuleService from "../../../modules/recensioni/service"
 import { interroga } from "../../utili"
 import { leggiScorte, scorteBasse } from "../magazzino/lib/scorte"
 import { chatInAvviso } from "./lib/chat"
+import { recensioneInAvviso } from "./lib/recensioni"
 
 export type Profilo = "admin" | "azienda"
 export type Gravita = "info" | "attesa" | "errore"
@@ -237,6 +240,18 @@ export const FONTI: Fonte[] = [
         take: MASSIMO_PER_FONTE,
       })
       return daLeggere.map(chatInAvviso)
+    },
+  },
+  {
+    id: "recensioni",
+    etichetta: "Reviews to approve",
+    descrizione: "When a customer review is waiting to be published.",
+    profilo: "admin",
+    permesso: ["customers", "view"],
+    calcola: async ({ req }) => {
+      const recensioni = req.scope.resolve<RecensioniModuleService>(RECENSIONI_MODULE)
+      const inAttesa = await recensioni.listRecensiones({ stato: "in_attesa" }, { order: { created_at: "DESC" }, take: MASSIMO_PER_FONTE })
+      return inAttesa.map(recensioneInAvviso)
     },
   },
   {

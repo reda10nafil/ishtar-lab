@@ -81,14 +81,14 @@ export const RUOLI_ADMIN: Ruolo[] = [
   {
     id: "contabilita",
     etichetta: "Accounting",
-    descrizione: "Reads orders, margins and payouts without changing anything.",
+    descrizione: "Reads orders, margins and payouts. Records and edits expenses, nothing else.",
     permessi: {
       ...BASE_ADMIN,
       orders: "view",
       customers: "view",
       evasioni: "view",
       margini: "view",
-      spese: "view",
+      spese: "edit", // Decisione 13 del titolare (22/12/2026)
       fatture: "view",
       payouts: "view",
       outfit: "view",

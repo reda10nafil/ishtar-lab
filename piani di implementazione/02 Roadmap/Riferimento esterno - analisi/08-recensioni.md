@@ -103,3 +103,10 @@ Vincoli: nessun testo, codice, CSS o immagine copiati dal sito di riferimento. L
 - Non verificato: ricerca, ordinamento e filtri per stelle o prodotto nella sezione Reviews del riferimento; scheda prodotto del riferimento; richieste di recensione.
 - Non verificato nel pannello locale: nulla da verificare oltre alla assenza di moduli (ricerca nel DOM e menu).
 - Gli indicatori del riferimento cambiavano tra caricamenti (media da 0,57 a 2,85): non usare le cifre come riferimento numerico.
+
+## Aggiornamento del 23/12/2026 (ticket 23): avviso ed eliminazione
+
+- **Avviso.** Una recensione da approvare compare nella campanella («Nuova recensione da 4 stelle di …») e porta a Clienti › Recensioni. Resta finché non si pubblica o si nasconde. Si spegne in Impostazioni › Avvisi. Solo dentro il pannello: nessuna email.
+- **Eliminazione definitiva.** Cestino sulla scheda; la conferma parte da «Torna indietro», Esc non elimina. Rotta `DELETE /admin/recensioni/:id`; nel registro restano chi, quando e l'identificativo, mai il testo né il nome del cliente.
+- **Al titolare resta la parte legale:** quando una richiesta di un cliente obbliga a eliminare.
+- **Prove:** `backend/infra/prova-recensioni-ricevute.mjs` dal vivo su record creati ed eliminati dalla prova; `tools/prove-schermo/prova-recensioni-ricevute.js` in demo e «Dati reali».

@@ -7,7 +7,7 @@ tags: [ishtar-lab, roadmap, riferimento-esterno, controllo]
 
 # Riferimento esterno: cosa manca, voce per voce
 
-Stato al **23/12/2026**: App, Impostazioni e Aiuto (sezioni 14, 15 e 16) aggiornate a fine T21; menu, barra in alto e telefono (righe T18 delle sezioni 0, 10 e 12) aggiornati a fine T18; Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
+Stato al **23/12/2026**: resi, recensioni e ricevute (righe T23 delle sezioni 4, 8 e 9) aggiornate a fine T23; App, Impostazioni e Aiuto (sezioni 14, 15 e 16) aggiornate a fine T21; menu, barra in alto e telefono (righe T18 delle sezioni 0, 10 e 12) aggiornati a fine T18; Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
 
 **Completato il 22/12/2026.** Le sei pagine che mancavano (Discounts, Chats, Email, Apps, Settings, Help center) hanno le sezioni 11-16, con note di analisi `11-sconti.md` … `16-aiuto.md` e confronto a schermo nuovo (riferimento in sola lettura, nostro pannello in «Dati demo»). Le righe «da verificare» delle sezioni 0-10 sono state guardate a schermo dove si poteva; quelle che restano dicono perché. Ogni riga non fatta e ogni difetto annotato ha un ticket (T16-T24 nuovi; T11, T12 e T13 nominano ora le loro voci una per una). Conteggi ed elenchi in fondo: `python tools/elenco_cosa_manca.py`.
 
@@ -184,8 +184,8 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Pulsante per avviare un reso | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** «Avvia un reso» nella testata dei Resi: chiede l'ordine (spedito, senza reso aperto), poi prodotto, quantità e motivo; demo nello stato del browser, dati reali POST /api/m/ordini/resi. «Rimborsa» resta nella scheda ordine |
 | Dettaglio del reso in pannello laterale (ordine, data, canale, stato, importo, motivo, articoli e prezzi) | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** `#/orders/returns/R-n`: stato e importo, tappe, motivo, articoli, rimborso, cliente, ordine e canale; nel piè il passo successivo (Approva / Segna ricevuto / Rimborsa con conferma) e «Apri l'ordine» |
 | (titolare) Passo «in viaggio» fra approvato e ricevuto | fatto e provato | T11 · fase 5 | **22/12 (T11-C):** anche nell'elenco, come stato del reso |
-| (titolare) Scelta al ricevimento: rimetti a magazzino o scarta | manca | T23 | Oggi il ricevimento rimette sempre a magazzino (+1 una volta, avanz.) |
-| (titolare) Resi delle vendite al banco | manca | T23 | Deciso sì, dopo le fasi 1-7 (Decisioni, domanda 2); nella mappa solo fra «Not yet specified» |
+| (titolare) Scelta al ricevimento: rimetti a magazzino o scarta | fatto e provato | T23 | **23/12:** «Segna ricevuto» chiede dove va il pezzo, da elenco, scheda e board; un pezzo difettoso propone «Scarta»; la scheda dice «Rimessa in vendita» o «Scartata» (nota 04) |
+| (titolare) Resi delle vendite al banco | fatto e provato | T23 | **23/12:** da «Rimborsa» della vendita o da «Avvia un reso»: nasce ricevuto, con la destinazione, poi si conferma il rimborso; una vendita con un reso non si annulla più (nota 04) |
 
 ## 5. Products › Catalog, Stock, Collections (nota 05)
 
@@ -315,8 +315,8 @@ Aggiornata il 21/12/2026 a fine fase 4 (T09): prove a schermo in «Dati demo» (
 | Telefono 390: indicatori e chip | fatto, forma diversa | T10 | Confronto T10: nel riferimento indicatori e chip scorrono di lato (il secondo indicatore e «Hidden» tagliati). Noi due indicatori affiancati e la distribuzione sotto, chip che vanno a capo: si tiene, il titolare non vuole parti nascoste (riscontro sulle board) |
 | Collegamento dalla scheda cliente alle sue recensioni | deciso di non farlo | T10 | Confronto T10: il riferimento non lo ha. La scheda di un cliente mostra numeri, ultimi ordini, nota, Chiudi · Email · Nuovo ordine, nessuna voce sulle recensioni (`riferimento/scheda-cliente-1440.png`); la risposta del ticket 10 lo chiude. Da noi c'è il verso opposto: il nome nella recensione apre la scheda del cliente |
 | Richiesta di recensione dopo l'acquisto (email) | deciso di non farlo | nessuno | Limiti: niente invii reali; l'automazione resta bloccata (avanz., domanda 9) |
-| (decisione) Avviso nel pannello per una recensione nuova | manca | T23 | Deciso sì, dopo le fasi 1-7 (Decisioni, domanda 9); nella mappa solo fra «Not yet specified» |
-| (decisione) Cancellazione definitiva con conferma e registro | manca | T23 | Deciso sì, dopo le fasi 1-7 (domanda 7) |
+| (decisione) Avviso nel pannello per una recensione nuova | fatto e provato | T23 | **23/12:** nella campanella finché aspetta l'approvazione, porta a Clienti › Recensioni; interruttore in Impostazioni › Avvisi; nessun invio esterno (nota 08) |
+| (decisione) Cancellazione definitiva con conferma e registro | fatto e provato | T23 | **23/12:** cestino sulla scheda, conferma che parte da «Torna indietro», voce nel registro senza testo né nome (nota 08) |
 | (decisione) Recensioni dei clienti dal negozio online | bloccato da negozio online in HTTPS | T22 | Domanda 6: rotta pubblica con controlli anti-spam quando c'è il negozio |
 | (decisione) Acquisto verificato solo per ordini pagati e non rimborsati per intero | da verificare | T10 | Decisione 8. Prima di T10 valeva qualsiasi ordine non annullato. Ora: `acquistato` in `api/admin/recensioni/lib/regole.ts` conta solo `captured` e `partially_refunded`, con lo stato del pagamento ricalcolato da `leggiOrdini`; l'elenco (GET) ricalcola la spunta a ogni lettura, perché un rimborso fatto dopo la tolga. Nella demo la spunta segue l'ordine (pagato sì, rimborsato o in attesa no), anche per le recensioni demo già salvate; la recensione da una stella di una demo nuova viene da un ordine rimborsato. **Provato solo con i test** (backend 536 verdi e typecheck, pannello 234): il ricalcolo nella GET non ha ancora girato, perché l'API va riavviata (non fatto in T10). A schermo è provato solo che il pannello mostra la spunta come arriva dal server (server finto); le 16 recensioni demo salvate stanno su ordini pagati, quindi nessuna cattura mostra una scheda senza spunta. Limite: la lettura prende al massimo 2.000 ordini dei clienti recensori, i più recenti. **22/12:** API riavviata col sì del titolare (backup `backup/20261222-052759` verificato); `medusa start` legge `src/` (nessuna build compilata), quindi è in uso il codice nuovo, e la GET risponde. A schermo non si vede ancora: il database ha 0 recensioni e 5 ordini, tutti annullati e senza cliente. Una prova vera chiede una recensione su un ordine non pagato di un cliente (verificata con la regola vecchia, non con la nuova); gli ordini non si cancellano e le recensioni non hanno un comando per toglierle, quindi nessun dato di prova creato |
 
@@ -346,7 +346,7 @@ Aggiornata il 21/12/2026 a fine fase 4 (T09): prove a schermo in «Dati demo» (
 | Expenses: solo spese senza ricevuta | fatto e provato | T12 · fase 6 | Chip «Senza ricevuta» con il numero (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Expenses: numero e totale delle spese mostrate | fatto e provato | T12 · fase 6 | «N spese» e totale nella testata della card (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Expenses: colonne fornitore con codice, categoria, data, ricevuta, importo | fatto, forma diversa | T12 · fase 6 | Data, fornitore con nota, categoria, ricevuta sì/manca, importo con IVA; nessun codice della spesa (codice) |
-| Expenses: allegare o togliere il file della ricevuta | manca | T23 | Oggi solo la spunta «ho la ricevuta». Deciso sì (foto o PDF) dopo le fasi 1-7 (domanda 15); nella mappa solo fra «Not yet specified» |
+| Expenses: allegare o togliere il file della ricevuta | fatto e provato | T23 | **23/12:** PDF o foto fino a 10 MB dalla riga o dalla finestra; si apre nel pannello, si scarica, si sostituisce e si toglie; la spunta «ho la ricevuta» resta per la carta (nota 09) |
 | Expenses: riga senza ricevuta segnalata | fatto e provato | T12 · fase 6 | Pillola «Manca»/«Presente» che cambia la spunta senza aprire la riga; provata in «Dati reali» con un 403 simulato (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Expenses: finestra nuova spesa (data, fornitore, categoria, importo, IVA, ricevuta, ricorrente) | fatto e provato | T12 · fase 6 | Il riferimento ha solo fornitore, categoria, importo e ricevuta; noi in più data, IVA e nota. Modifica dal clic sulla riga con Elimina e Duplica (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Expenses: spese ricorrenti | deciso di non farlo | T12 · fase 6 | D8 del ticket 12: la finestra del riferimento non le ha; «Duplica» (data di oggi, senza ricevuta) al loro posto |
@@ -525,10 +525,10 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 268 |
+| fatto e provato | 273 |
 | fatto, forma diversa | 42 |
 | logica fatta, manca a schermo | 0 |
-| manca | 5 |
+| manca | 0 |
 | deciso di non farlo | 10 |
 | bloccato da | 27 |
 | da verificare | 1 |
@@ -542,12 +542,12 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 1 Dashboard (nota 01) | 34 | 3 | 0 | 0 | 0 | 5 | 0 | 42 |
 | 2 Ordini › All orders e scheda ordine (nota 02) | 21 | 7 | 0 | 0 | 0 | 0 | 0 | 28 |
 | 3 Orders › Packing board (nota 03) | 20 | 3 | 0 | 0 | 0 | 0 | 0 | 23 |
-| 4 Orders › Returns (nota 04) | 12 | 0 | 0 | 2 | 0 | 0 | 0 | 14 |
+| 4 Orders › Returns (nota 04) | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
 | 5 Products › Catalog, Stock, Collections (nota 05) | 30 | 4 | 0 | 0 | 0 | 0 | 0 | 34 |
 | 6 Analytics › Sales, Visitors, Checkout funnel (nota 06) | 15 | 5 | 0 | 0 | 0 | 7 | 0 | 27 |
 | 7 Customers › People e Segments (nota 07) | 25 | 2 | 0 | 0 | 0 | 0 | 0 | 27 |
-| 8 Customers › Reviews (nota 08) | 11 | 2 | 0 | 2 | 2 | 1 | 1 | 19 |
-| 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 17 | 1 | 0 | 1 | 3 | 5 | 0 | 27 |
+| 8 Customers › Reviews (nota 08) | 13 | 2 | 0 | 0 | 2 | 1 | 1 | 19 |
+| 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 18 | 1 | 0 | 0 | 3 | 5 | 0 | 27 |
 | 10 Invoices (nota 10) | 15 | 6 | 0 | 0 | 3 | 0 | 0 | 24 |
 | 11 Discounts (nota 11) | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 16 |
 | 12 Chats (nota 12) | 11 | 0 | 0 | 0 | 0 | 1 | 0 | 12 |
@@ -560,9 +560,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 5** (manca 5, logica fatta ma non a schermo 0).
+- **Da fare per intero: 0** (manca 0, logica fatta ma non a schermo 0).
 - Da portare alla forma del riferimento: 42 (la funzione c'è già; per alcune la proposta è tenerle così).
 - Da guardare a schermo, con il motivo nella riga: 1.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 10.
-- Fatte e provate: 268.
+- Fatte e provate: 273.

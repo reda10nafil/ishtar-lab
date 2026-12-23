@@ -59,7 +59,7 @@ test('stato del reso: le fasi della board, con «In viaggio» dopo l’approvazi
   assert.equal(aperto(reso('R-1', { step: 3 })), false);
 });
 
-test('riepilogo: resi e quota sugli ordini in 30 giorni (senza cassa), rimborsato in 30 giorni, motivo più frequente di sempre', () => {
+test('riepilogo: resi e quota sugli ordini in 30 giorni (cassa compresa), rimborsato in 30 giorni, motivo più frequente di sempre', () => {
   const ordini = [
     ...Array.from({ length: 8 }, (_, i) => ordine(`o${i + 1}`, { t: ORA - (i + 1) * G })),
     ordine('o9', { t: ORA - 40 * G }),
@@ -74,7 +74,7 @@ test('riepilogo: resi e quota sugli ordini in 30 giorni (senza cassa), rimborsat
   ];
   const r = riepilogoResi(resi, { ordini, ora: ORA });
   assert.equal(r.resi, 2);
-  assert.equal(r.quota, 2 / 8);
+  assert.equal(r.quota, 2 / 9);
   assert.equal(r.rimborsato, 30);
   assert.equal(r.aperti, 1);
   assert.equal(r.totale, 5);
@@ -154,12 +154,23 @@ test('testi della pagina con i numeri al singolare e al plurale', () => {
   assert.equal(TESTI.reso('R-3'), 'Reso R-3');
 });
 
-test('Avvia un reso: ordini spediti senza cassa, senza reso aperto e con qualcosa ancora da rendere, dal più recente', () => {
+test('dettaglio: dove torna il denaro e dove è andata la merce', () => {
+  const vedi = (o, r) => { const d = dettaglioReso(reso('R-1', { order: 'o1', ...r }), { ordini: [ordine('o1', o)] }); return [d.cassa, d.dove, d.merce]; };
+  assert.deepEqual(vedi({}, { step: 1 }), [false, TESTI.dove, null]);
+  assert.deepEqual(vedi({}, { step: 2, dest: 'rimetti' }), [false, TESTI.dove, 'Rimessa in vendita']);
+  assert.deepEqual(vedi({ channel: 'shop', method: 'Cash' }, { step: 3, dest: 'scarta' }), [true, TESTI.doveContanti, 'Scartata']);
+  assert.deepEqual(vedi({ channel: 'shop', method: 'Card on the till' }, { step: 2 }), [true, TESTI.doveLettore, null]);
+  // Vendita vecchia senza il metodo: non si indovina.
+  assert.equal(vedi({ channel: 'shop', method: 'Shop till' }, { step: 2 })[1], TESTI.doveCassa);
+  assert.equal(vedi({ channel: 'shop' }, { step: 2 })[1], TESTI.doveCassa);
+});
+
+test('Avvia un reso: ordini spediti e vendite della cassa, senza reso aperto e con qualcosa ancora da rendere, dal più recente', () => {
   const ordini = [
     ordine('o1', { t: ORA - 3 * G }),
     ordine('o2', { t: ORA - G }),
     ordine('o3', { fulfil: 'unfulfilled' }),
-    ordine('o4', { channel: 'shop' }),
+    ordine('o4', { t: ORA - 2 * G, channel: 'shop', fulfil: 'collected' }),
     ordine('o5'),
     ordine('o6'),
   ];
@@ -168,7 +179,7 @@ test('Avvia un reso: ordini spediti senza cassa, senza reso aperto e con qualcos
     reso('R-2', { order: 'o6', step: 3, qty: 2 }),
     reso('R-3', { order: 'o1', step: 3, qty: 1 }),
   ];
-  assert.deepEqual(ordiniRendibili(ordini, resi).map(o => o.id), ['o2', 'o1']);
+  assert.deepEqual(ordiniRendibili(ordini, resi).map(o => o.id), ['o2', 'o4', 'o1']);
   assert.equal(cercaOrdine(ordini, '#2')?.id, 'o2');
   assert.equal(cercaOrdine(ordini, ' 2 ')?.id, 'o2');
   assert.equal(cercaOrdine(ordini, 'o1')?.id, 'o1');

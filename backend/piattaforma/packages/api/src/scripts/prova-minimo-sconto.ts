@@ -101,7 +101,7 @@ export default async function ({ container }: ExecArgs) {
     // Carrello: servirà al negozio online.
     const carrello = async (quantity: number) => {
       const { result } = await createCartWorkflow(container).run({
-        input: { region_id: contesto.regione?.id, currency_code: contesto.valuta, sales_channel_id: contesto.canaleId ?? undefined, promo_codes: [codice], items: [{ title: "Prova minimo", quantity, unit_price: 20, requires_shipping: false }] } as never,
+        input: { region_id: contesto.regione?.id, currency_code: contesto.valuta, sales_channel_id: contesto.canaleId ?? undefined, promo_codes: [codice], items: [{ title: "Prova minimo", quantity, unit_price: 20, is_tax_inclusive: true, requires_shipping: false }] } as never,
       })
       fatte.carrelli.push(result.id)
       const { data } = await query.graph({ entity: "cart", fields: ["id", "items.id", "items.adjustments.*"], filters: { id: result.id } })
@@ -111,6 +111,33 @@ export default async function ({ container }: ExecArgs) {
     controlla("carrello da 20 €: nessuno sconto", c1 === 0, c1)
     const c2 = await carrello(2)
     controlla("carrello da 40 €: 4 € di sconto", Math.abs(c2 - 4) < 0.01, c2)
+
+    // IVA: il 10% si toglie da quello che paga il cliente, con prezzi che la comprendono (cassa) e che non la comprendono
+    // (offerte online di oggi). Il minimo guarda il prezzo delle righe. Limite di Medusa 2.22.3: un ordine creato con un
+    // codice riceve lo sconto prima delle tasse, quindi con prezzi senza IVA lo sconto è del 10% del prezzo senza IVA. Da
+    // noi non succede: i codici si usano alla cassa (prezzi con IVA) e nel carrello, mai nelle bozze.
+    const paese = contesto.regione?.id ? ((await query.graph({ entity: "region", fields: ["countries.iso_2"], filters: { id: contesto.regione.id } })).data[0] as unknown as { countries: { iso_2: string }[] }).countries[0]?.iso_2 : undefined
+    const indirizzo = { first_name: "Prova", last_name: "Sconto", address_1: "Via di prova 1", city: "Prova", postal_code: "00000", country_code: paese }
+    const campi = ["id", "total", "original_total", "discount_total", "tax_total", "items.*", "items.tax_lines.*", "items.adjustments.*"]
+    for (const conIva of [true, false]) {
+      const items = [{ title: "Prova IVA", quantity: 2, unit_price: 20, is_tax_inclusive: conIva, requires_shipping: false }]
+      const comuni = { region_id: contesto.regione?.id, currency_code: contesto.valuta, sales_channel_id: contesto.canaleId ?? undefined, promo_codes: [codice], items, shipping_address: indirizzo }
+      const ordine = (await createOrderWorkflow(container).run({ input: { ...comuni, status: OrderStatus.DRAFT, is_draft_order: true, no_notification: true } as never })).result as { id: string }
+      fatte.bozze.push(ordine.id)
+      const cart = (await createCartWorkflow(container).run({ input: comuni as never })).result
+      fatte.carrelli.push(cart.id)
+      for (const [dove, entity, id] of [["bozza", "order", ordine.id], ["carrello", "cart", cart.id]] as const) {
+        const { data } = await query.graph({ entity, fields: campi, filters: { id } })
+        const d = data[0] as unknown as { total: number; original_total: number; tax_total: number }
+        const [totale, pieno] = [Number(d.total), Number(d.original_total)]
+        const atteso = conIva ? 40 : 48.8
+        if (dove === "bozza" && !conIva) {
+          console.log(`--  bozza con prezzi senza IVA: limite noto, il cliente paga ${totale} € su ${pieno} €`)
+          continue
+        }
+        controlla(`${dove}, prezzo ${conIva ? "con" : "senza"} IVA: da ${atteso} € il cliente paga il 10% in meno`, Math.abs(pieno - atteso) < 0.01 && Math.abs(totale - atteso * 0.9) < 0.01, { pieno, totale, iva: Number(d.tax_total) })
+      }
+    }
   } catch (errore) {
     falliti += 1
     console.log(`NO  prova interrotta → ${(errore as Error).message}`)

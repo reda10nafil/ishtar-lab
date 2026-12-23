@@ -81,3 +81,16 @@ Priorità bassa
 - Barre orizzontali per motivo con conteggio totale (il pannello «Why things come back» del riferimento). Priorità media: non è un grafico complesso, basta una lista con barre sotto i tre riquadri.
 - Un riquadro «Refunded» con un trend nel tempo non c'è né nel riferimento né da noi: non serve per ora.
 - Nessun altro grafico nella vista Returns del riferimento.
+
+## Aggiornamento del 23/12/2026 (ticket 23): dove va il pezzo, e resi al banco
+
+- **All'arrivo si sceglie.** «Segna ricevuto» (elenco, scheda, board) apre «Il reso R-n è arrivato: dove va il pezzo?»: «Rimetti in vendita» fa rientrare il pezzo nel magazzino da cui era uscito, «Scarta» no. Il motivo «Difettoso o danneggiato» propone «Scarta»; decide sempre la persona. Chiudere la finestra non cambia niente. Il cliente si rimborsa in tutti e due i casi.
+- **Sul server:** `POST /admin/ordini/resi/:id/ricevi` con `{ destinazione: "rimetti" | "scarta" }` (senza, vale «rimetti» come prima). La scelta resta in `metadata.destinazione` del reso; «Scarta» usa le quantità «dismissed» di Medusa, che non toccano le scorte. Nella cronologia dell'ordine: «Reso R-n ricevuto · scartato».
+- **Vendite della cassa.** Si rendono da «Rimborsa» nella scheda della vendita o da «Avvia un reso». Il pezzo è già al banco, quindi il reso nasce ricevuto con la sua destinazione; poi si conferma il rimborso, che dice di ridare i contanti o di usare il lettore di carte, secondo come ha pagato il cliente; se la vendita non lo riporta, lo dice senza indovinare. Nella scheda restano solo «Ricevuto» e «Rimborsato».
+- **Una vendita con un reso non si annulla più** (anche a reso rimborsato): l'annullo rimetterebbe in magazzino gli stessi pezzi una seconda volta. Il server lo rifiuta, il pannello non mostra il pulsante.
+- **Quanti pezzi si possono rendere** lo dice il server (`rendibili` per riga): spediti, o usciti dal banco per la cassa, meno quelli già in reso, rientrati o scartati. La quota dei resi conta anche le vendite della cassa.
+- **Corretto, c'era già prima:** rendere uno di due pezzi uguali proponeva metà dell'importo giusto, perché Medusa toglie dal totale della riga i pezzi resi ma non dalla quantità. Ora il prezzo pagato per pezzo si salva alla creazione del reso.
+- **Corretto, c'era già prima:** «etichetta inviata per email» non era vero, nessuna etichetta parte dal pannello. Ora dice «in attesa del pacco».
+- **Corretto, c'era già prima:** con una finestra aperta sopra la scheda dell'ordine o del reso, Esc chiudeva la scheda e lasciava la finestra.
+- **Prove:** `backend/infra/prova-resi.mjs` (27 controlli dal vivo su una copia temporanea del database, poi tolta), `tools/prove-schermo/prova-resi.js` (28 controlli in demo, 30 in «Dati reali» con risposte finte: elenco, scheda, board, contanti e carta), `verifiche/bundle-t23.test.mjs`.
+- **Non fatto:** cambio con un altro articolo, reso di più articoli diversi in un colpo solo, etichetta per il corriere (serve un corriere collegato).

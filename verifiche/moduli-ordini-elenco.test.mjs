@@ -103,12 +103,13 @@ test('bundle serviti: le modifiche del ticket 11 sono presenti una sola volta', 
   const { readFileSync } = await import('node:fs');
   const { MODIFICHE_T11 } = await import('../tools/bundle-t11.mjs');
   const { MODIFICHE_T16 } = await import('../tools/bundle-t16.mjs');
+  const { MODIFICHE_T23 } = await import('../tools/bundle-t23.mjs');
   const { superata } = await import('./aiuto-bundle.mjs');
   const ASSETS = new URL('../frontend/ishtar-lab/assets/', import.meta.url);
   for (const [nome, coppie] of Object.entries(MODIFICHE_T11)) {
     const testo = readFileSync(new URL(nome, ASSETS), 'utf8');
     for (const [da, a] of coppie) {
-      if (!superata(nome, a, MODIFICHE_T16)) assert.equal(testo.split(a).length - 1, 1, `${nome}: testo nuovo «${a.slice(0, 50)}»`);
+      if (!superata(nome, a, MODIFICHE_T16, MODIFICHE_T23)) assert.equal(testo.split(a).length - 1, 1, `${nome}: testo nuovo «${a.slice(0, 50)}»`);
       if (!a.includes(da)) assert.equal(testo.split(da).length - 1, 0, `${nome}: testo vecchio rimasto «${da.slice(0, 50)}»`);
     }
   }

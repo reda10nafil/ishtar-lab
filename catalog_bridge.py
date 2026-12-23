@@ -79,7 +79,7 @@ def instrada(metodo, indirizzo):
         except ValueError:
             raise Rifiuto(400, "Parametri non consentiti") from None
         if destinazione:
-            return destinazione, LIMITE_MODULI
+            return destinazione, limite_richiesta(parti.path)
     raise Rifiuto(404, NON_RICONOSCIUTO)
 
 def env(path):
@@ -178,6 +178,15 @@ def destinazione_connettori(path, method, con_query):
     if method not in AZIONI_CONNETTORI[azione]:
         return None
     return f"/admin/connectors/{connettore}" + (f"/{azione}" if azione else "")
+
+
+def limite_richiesta(path):
+    """Byte ammessi nel corpo: 1 MB, tranne le foto dei prodotti e il file della ricevuta di una spesa (10 MB in base64)."""
+    if path == "/api/foto":
+        return 25 * 1024 * 1024
+    if re.fullmatch(r"/api/m/spese/[A-Za-z0-9_-]{1,80}/ricevuta", path):
+        return 15 * 1024 * 1024
+    return 1024 * 1024
 
 
 def destinazione_modulo(path, method, params):

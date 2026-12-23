@@ -259,10 +259,14 @@ export const REGOLE = [
   // Resi: conferma del rimborso e avvisi
   [re(`Refund (${SOLDI})\\?`), 'Rimborsare $1?'],
   [re(`Refund (${SOLDI})`), 'Rimborsa $1'],
-  [/^The money goes back to the card used on #(\S+)\. This can’t be undone\.$/, 'I soldi tornano sulla carta usata per #$1. Non si può annullare.'],
+  [/^The money goes back to the payment used on #(\S+)\. This can’t be undone\.$/, 'I soldi tornano sul pagamento usato per #$1. Non si può annullare.'],
+  [/^Hand the cash back from the till for sale #(\S+)\. This can’t be undone\.$/, 'Ridai i contanti dalla cassa per la vendita #$1. Non si può annullare.'],
+  [/^Give the money back from the till for sale #(\S+), the way the customer paid\. This can’t be undone\.$/, 'Ridai i soldi dalla cassa per la vendita #$1, nel modo in cui ha pagato il cliente. Non si può annullare.'],
+  [/^Refund the card on the till card reader for sale #(\S+), then confirm here\. This can’t be undone\.$/, 'Rimborsa la carta dal lettore della cassa per la vendita #$1, poi conferma qui. Non si può annullare.'],
   [re(`(${SOLDI}) refunded`), '$1 rimborsati'],
-  [/^(\S+) approved — label emailed$/, '$1 approvato — etichetta inviata per email'],
-  [/^(\S+) received back in the workshop$/, '$1 tornato in laboratorio'],
+  [/^(\S+) approved — waiting for the parcel$/, '$1 approvato — in attesa del pacco'],
+  [/^(\S+) received — back on sale$/, '$1 ricevuto — di nuovo in vendita'],
+  [/^(\S+) received — discarded$/, '$1 ricevuto — scartato'],
   // Ricerca rapida
   [/^1 in stock$/, '1 disponibile'],
   [/^([\d.,]+) in stock$/, '$1 disponibili'],

@@ -387,6 +387,20 @@ test('ragione sociale e fuso (T21): dal server al pannello e ritorno, chi non li
   assert.equal(negozioDaServer({ ...NEGOZIO, fuso: undefined }, FONTI, localiDa()).timeZone, '');
 });
 
+test('avviso recensioni (T23): interruttore dalla fonte «recensioni», campanella con la pagina delle recensioni', async () => {
+  const con = attiva => negozioDaServer(NEGOZIO, [...FONTI, { id: 'recensioni', attiva }], localiDa()).alerts.reviews;
+  assert.deepEqual([con(false), con(true)], [false, true]);
+  assert.equal(negozioDaServer(NEGOZIO, FONTI, localiDa({ alerts: { reviews: false } })).alerts.reviews, false, 'server senza la fonte: vale il browser');
+  azzeraLocali();
+  const fonti = [...FONTI, { id: 'recensioni', attiva: true }];
+  const { api, chiamate } = finta(path => (path === '/api/m/avvisi/preferenze' ? { fonti } : { negozio: NEGOZIO }));
+  const prima = negozioDaServer(NEGOZIO, fonti, localiDa());
+  await impostazioni.aggiorna(prima, { ...prima, alerts: { ...prima.alerts, reviews: false } }, contesto(api));
+  assert.deepEqual(chiamate.at(-1).body, { disattivate: ['modifiche', 'recensioni'] });
+  const a = avvisoDaServer({ chiave: 'recensione:rcn_1', titolo: 'New 4-star review from Anna', dettaglio: 'Bella', a: '/recensioni', quando: '2026-12-23T10:00:00Z', gravita: 'attesa', letto: false });
+  assert.deepEqual([a.icon, a.href, a.tone, a.body], ['star', 'customers/reviews', 'warn', 'Bella']);
+});
+
 test('avviso chat (T21): interruttore dalla fonte «chat», campanella con icona e pagina della conversazione', async () => {
   const conChat = attiva => negozioDaServer(NEGOZIO, [...FONTI, { id: 'chat', attiva }], localiDa()).alerts.chats;
   assert.deepEqual([conChat(false), conChat(true)], [false, true]);

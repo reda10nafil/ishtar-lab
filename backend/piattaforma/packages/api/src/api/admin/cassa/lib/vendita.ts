@@ -18,6 +18,8 @@ import { interroga, invalido, rifiutato } from "../../../utili"
 import { chi, inFila } from "../../carte-regalo/comune"
 import { leggiImpostazioni } from "../../impostazioni/lettura"
 import { eseguiScorte } from "../../magazzino/lib/scrittura"
+import { inFilaOrdine } from "../../ordini/lib/comune"
+import { faseDi, leggiResi } from "../../ordini/lib/resi"
 import { calcolaConto, type Conto } from "./conto"
 import { contestoCassa, type ContestoCassa } from "./contesto"
 import { operazioniStorico, vociDaEvasioni, vociDelConto, type VoceStorico } from "./storico"
@@ -323,6 +325,8 @@ async function annulla(req: AuthenticatedMedusaRequest, id: string) {
   const ordine = await leggiPerAnnullo(req, id)
   if (!ordine || ordine.metadata?.canale !== CANALE_CASSA) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Sale not found")
   if (ordine.status === "canceled") throw rifiutato("This sale has already been voided")
+  // L'annullo rimette in magazzino tutta la vendita: con un reso i pezzi rientrerebbero due volte.
+  if ((await leggiResi(req.scope, { order_id: id })).some((r) => faseDi(r) !== "annullato")) throw rifiutato("This sale has a return: refund it from Returns instead of voiding it")
   const rimesse = vociDaEvasioni(ordine.fulfillments ?? [])
   await rimettiScorte(req, ordine)
   await cancelOrderWorkflow(req.scope).run({ input: { order_id: id, canceled_by: req.auth_context.actor_id } })
@@ -334,4 +338,4 @@ async function annulla(req: AuthenticatedMedusaRequest, id: string) {
   return { id, annullata: true }
 }
 
-export const annullaVendita = (req: AuthenticatedMedusaRequest, id: string) => inFila(req, "cassa-vendita", () => annulla(req, id))
+export const annullaVendita = (req: AuthenticatedMedusaRequest, id: string) => inFila(req, "cassa-vendita", () => inFilaOrdine(req, id, () => annulla(req, id)))

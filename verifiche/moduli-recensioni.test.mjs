@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  recensioni, recensioneDaServer, quadroRecensioni, filtraRecensioni, recensioniDemo, STATI_PANNELLO, quandoRecensione, verificataNellaDemo,
+  recensioni, recensioneDaServer, confermaEliminazione, quadroRecensioni, filtraRecensioni, recensioniDemo, STATI_PANNELLO, quandoRecensione, verificataNellaDemo,
 } from '../frontend/ishtar-lab/moduli/recensioni.mjs';
 import elenco from '../frontend/ishtar-lab/moduli/elenco.mjs';
 import { NonSupportato } from '../frontend/ishtar-lab/moduli/motore.mjs';
@@ -37,7 +37,7 @@ test('recensioni: traduzione dal server e registrazione fra gli adattatori', () 
   assert.equal(recensioni.gruppo, 'recensioni');
 });
 
-test('recensioni: carica, pubblica, nasconde, risponde; non si creano, non si cancellano, il testo non cambia', async () => {
+test('recensioni: carica, pubblica, nasconde, risponde; non si creano, il testo non cambia', async () => {
   const { api, chiamate } = finta(path => (path === '/api/m/recensioni' ? { recensioni: [SERVER], riepilogo: {} } : { recensione: SERVER }));
   const ctx = { api, avviso: () => {} };
   const [r] = await recensioni.carica(api);
@@ -66,6 +66,24 @@ test('recensioni: carica, pubblica, nasconde, risponde; non si creano, non si ca
   await assert.rejects(recensioni.crea(r, ctx), NonSupportato);
   await assert.rejects(recensioni.elimina(r, ctx), NonSupportato);
   assert.equal(chiamate.length, 0, 'una modifica non ammessa non manda nulla, neanche la parte ammessa');
+});
+
+test('recensioni: si cancella solo quella appena confermata, una alla volta (T23)', async () => {
+  const { api, chiamate } = finta();
+  const [uno, due] = [recensioneDaServer(SERVER), recensioneDaServer({ ...SERVER, id: 'rcn_2' })];
+  const ctx = (rimaste, prima = [uno, due]) => ({ api, stato: { reviews: rimaste }, server: new Map([['reviews', prima]]) });
+  await assert.rejects(recensioni.elimina(uno, ctx([due])), NonSupportato, 'senza conferma');
+  confermaEliminazione('rcn_2');
+  await assert.rejects(recensioni.elimina(uno, ctx([due])), NonSupportato, 'confermata un’altra');
+  await assert.rejects(recensioni.elimina(due, ctx([uno])), NonSupportato, 'la conferma vale una volta sola');
+  confermaEliminazione('rcn_1');
+  await assert.rejects(recensioni.elimina(uno, ctx([])), NonSupportato, 'due sparite insieme: è un errore della pagina');
+  assert.equal(chiamate.length, 0);
+  confermaEliminazione('rcn_1');
+  await recensioni.elimina(uno, ctx([due]));
+  assert.deepEqual(chiamate.map(c => [c.method, c.path, c.body]), [['DELETE', '/api/m/recensioni/rcn_1', undefined]]);
+  confermaEliminazione(null);
+  await assert.rejects(recensioni.elimina(due, ctx([], [due])), NonSupportato, 'conferma ritirata');
 });
 
 test('recensioni: quadro con media (due decimali, come il riferimento) e distribuzione delle sole pubblicate', () => {

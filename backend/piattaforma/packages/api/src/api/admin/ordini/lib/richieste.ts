@@ -26,6 +26,7 @@ export type RigaRichiesta = {
   spedite: number
   consegnate: number
   in_reso: number
+  /** Rientrate, rimesse in vendita o scartate. */
   rese: number
   prezzo: number
   totale: number
@@ -83,11 +84,21 @@ export const rigaDiRichiesta = (r: Riga): RigaRichiesta => ({
   spedite: numero(r.detail?.shipped_quantity),
   consegnate: numero(r.detail?.delivered_quantity),
   in_reso: numero(r.detail?.return_requested_quantity),
-  rese: numero(r.detail?.return_received_quantity),
+  rese: numero(r.detail?.return_received_quantity) + numero(r.detail?.return_dismissed_quantity),
   prezzo: numero(r.unit_price),
   totale: numero(r.total) > 0 ? numero(r.total) : numero(r.unit_price) * numero(r.quantity),
   cessione: cessioneDi(r.offer?.metadata),
 })
+
+/** Pezzi che si possono ancora rendere. Alla cassa la merce esce dal banco: niente spedizione, vale ciò che è stato consegnato. */
+export const rendibiliDi = (r: Riga, cassa: boolean) =>
+  Math.max(
+    0,
+    numero(cassa ? r.detail?.fulfilled_quantity : r.detail?.shipped_quantity) -
+      numero(r.detail?.return_requested_quantity) -
+      numero(r.detail?.return_received_quantity) -
+      numero(r.detail?.return_dismissed_quantity)
+  )
 
 type Avanzamento = Pick<RigaRichiesta, "quantita" | "preparate" | "spedite" | "consegnate">
 

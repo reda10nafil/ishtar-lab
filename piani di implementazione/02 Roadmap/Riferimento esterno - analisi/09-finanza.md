@@ -123,3 +123,11 @@ Richiedono immissione manuale o un collegamento:
 - Andamento dei versamenti per settimana (lordo e netto): manca. Dipende da Stripe.
 - Riquadro «prossimo versamento» con barra a fasi: manca. Dipende da Stripe.
 - Costo contro ricavo per prodotto (margine per articolo): manca. Dipende dal costo per prodotto.
+
+## Aggiornamento del 23/12/2026 (ticket 23): file della ricevuta
+
+- PDF, JPG, PNG o WebP fino a 10 MB, dalla riga («Allega») o dalla finestra della spesa. Il tipo si legge dal contenuto, non dal nome. Il file si apre nel pannello, si scarica col suo nome, si sostituisce o si toglie (dalla finestra, solo salvando).
+- La spunta «ho la ricevuta» resta per chi tiene la carta; con un file allegato è fissa.
+- **Dove sta:** nell'archivio locale dei file (RustFS), in una cartella non pubblica; si legge solo passando dal pannello con l'accesso alle spese. Colonne nuove su `spesa` (nome, tipo, peso, chiave del file), migrazione che aggiunge soltanto. In demo il file resta nel browser.
+- Eliminare una spesa la toglie dal pannello; riga e file restano nel database e in archivio (come ogni spesa eliminata), così un errore si recupera. Dal pannello però non si possono ripristinare: ticket 24.
+- **Prove:** le stesse del punto «Recensioni», nota 08.
