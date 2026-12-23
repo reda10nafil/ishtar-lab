@@ -157,7 +157,7 @@ function htmlScheda(r, { prodotti, clienti, ordini, editore, occupate, adesso })
 function htmlElenco(elenco, q, filtro, contesto) {
   if (!q.totale) {
     return `<div class="card empty"><span class="empty__icon">${ICONA_VUOTA}</span><b>${t('Nessuna recensione ancora')}</b>
-      <p>${t('Arriveranno dal negozio online quando sarà attivo, oppure da un import. Qui le pubblichi, le nascondi e rispondi.')}</p></div>`;
+      <p>${t('Arriveranno dal negozio online quando sarà attivo, oppure da un’importazione. Qui le pubblichi, le nascondi e rispondi.')}</p></div>`;
   }
   if (!elenco.length) {
     return `<div class="card empty"><span class="empty__icon">${ICONA_VUOTA}</span><b>${t('Nessuna recensione con questo filtro')}</b>

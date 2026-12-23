@@ -218,7 +218,8 @@ export function installaClientiValore() {
       const barre = radice.querySelectorAll('.seg-card__bar i');   // barre delle fasce; nessuna senza dati: GSAP avviserebbe
       if (barre.length) gsap.from(barre, { scaleX: 0, duration: 0.7, ease: 'expo.out', stagger: 0.04, delay: prima ? 0 : 0.2 });
     }
-    if (!prima) gsap.from(radice.querySelectorAll('.il-seg, .il-seg__gruppo, .il-seg__fasce'), { opacity: 0, y: 10, duration: 0.5, ease: 'expo.out', stagger: 0.04, clearProps: 'opacity,transform' });
+    const blocchi = radice.querySelectorAll('.il-seg, .il-seg__gruppo, .il-seg__fasce'); // nessuno senza clienti
+    if (!prima && blocchi.length) gsap.from(blocchi, { opacity: 0, y: 10, duration: 0.5, ease: 'expo.out', stagger: 0.04, clearProps: 'opacity,transform' });
     if (gruppo) {
       const membri = radice.querySelectorAll('.il-seg__membro');
       if (membri.length) gsap.from([...membri].slice(0, 12), { opacity: 0, y: 6, duration: 0.35, ease: 'expo.out', stagger: 0.015, clearProps: 'opacity,transform' });

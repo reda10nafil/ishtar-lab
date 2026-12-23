@@ -20,19 +20,19 @@ async (page) => {
   await page.evaluate(() => localStorage.removeItem('ishtar:suoni'));
   await page.reload(); await pronto();
   out.inizio = await conta();
-  await page.locator('a', { hasText: 'Packing board' }).first().click(); await page.waitForTimeout(400);
+  await page.locator('.view a[href="#/orders/packing"]').first().click(); await page.waitForTimeout(400);
   out.dopoScheda = await conta();
   const campo = page.locator('.view input[type="search"], .view input[type="text"]').first();
   if (await campo.count()) { await campo.click(); await page.keyboard.type('ab'); await page.waitForTimeout(300); }
   out.dopoCampo = await conta();
-  const tab = page.locator('a', { hasText: 'All orders' }).first();
+  const tab = page.locator('.view a[href="#/orders/all"]').first();
   await tab.click(); await page.mouse.click(5, 5); await page.waitForTimeout(10);
   const b = await tab.boundingBox(); await page.mouse.click(b.x + 5, b.y + 5, { clickCount: 1 }); await page.mouse.click(b.x + 6, b.y + 5);
   await page.waitForTimeout(300);
   out.dopoRaffica = await conta();
   // Settings › Appearance
   await page.goto('about:blank'); await page.goto('http://127.0.0.1:4273/ishtar-lab/#/settings'); await pronto();
-  if (!(await page.locator('.view .themes').count())) { await page.getByRole('tab', { name: 'Appearance' }).or(page.locator('.view a, .view button', { hasText: 'Appearance' })).first().click(); await page.waitForTimeout(800); }
+  if (!(await page.locator('.view .themes').count())) { await page.locator('.view a[href="#/settings/appearance"]').first().click(); await page.waitForTimeout(800); }
   const sw = page.locator('[data-il-suoni-interruttore]');
   out.riga = await sw.count();
   out.predefinito = await sw.getAttribute('aria-checked');
@@ -46,12 +46,12 @@ async (page) => {
   // Con i suoni spenti: clic su pagine e schede, nessun suono
   const primaSpenti = await conta();
   await page.goto('about:blank'); await page.goto('http://127.0.0.1:4273/ishtar-lab/#/orders'); await pronto();
-  await page.locator('a', { hasText: 'Packing board' }).first().click(); await page.waitForTimeout(300);
-  await page.locator('a', { hasText: 'Drafts' }).first().click(); await page.waitForTimeout(300);
+  await page.locator('.view a[href="#/orders/packing"]').first().click(); await page.waitForTimeout(300);
+  await page.locator('.view a[href="#/orders/drafts"]').first().click(); await page.waitForTimeout(300);
   out.conSpenti = { suonati: (await conta()).suonati, attivi: await page.evaluate(() => window.IshtarSuoni.attivi()) };
   // Riaccensione: suona una volta per conferma
   await page.goto('about:blank'); await page.goto('http://127.0.0.1:4273/ishtar-lab/#/settings'); await pronto();
-  if (!(await page.locator('.view .themes').count())) { await page.locator('.view a, .view button', { hasText: 'Appearance' }).first().click(); await page.waitForTimeout(800); }
+  if (!(await page.locator('.view .themes').count())) { await page.locator('.view a[href="#/settings/appearance"]').first().click(); await page.waitForTimeout(800); }
   const prima = await conta();
   await page.locator('[data-il-suoni-interruttore]').click(); await page.waitForTimeout(300);
   out.riacceso = { aria: await page.locator('[data-il-suoni-interruttore]').getAttribute('aria-checked'), suoni: (await conta()).suonati - prima.suonati, oscillatori: (await conta()).oscillatori - prima.oscillatori };

@@ -104,8 +104,8 @@ async (page) => {
   await d.locator('[data-dest="rimetti"]').click(); await attesa(1800);
   const dopo = await resoDi(a);
   ok('rimesso in vendita: ricevuto, con la destinazione', dopo.step === 2 && dopo.dest === 'rimetti', dopo);
-  // Il catalogo è quello vero anche in demo: un reso di esempio non ne cambia le scorte (sincronizza.mjs, «ripristina»).
-  if (!reale) ok('demo: la scorta del catalogo vero non cambia', dopo.stock === prima.stock, [prima, dopo]);
+  // In demo la merce resa torna in vendita solo nel browser (catalogo.js): la scorta sale e al server non parte niente.
+  if (!reale) ok('demo: la scorta sale nella pagina e niente parte', dopo.stock === prima.stock + prima.qty && !scritture.length, [prima, dopo, scritture]);
   ok('la scheda dice «Rimessa in vendita»', /Merce Rimessa in vendita/.test(await testo('.drawer')), await testo('.drawer'));
   await page.keyboard.press('Escape'); await attesa(600);
 
@@ -140,7 +140,7 @@ async (page) => {
   const nuovo = (await stato(`s => s.returns.map(r => r.id)`)).find(id => !primaResi.includes(id));
   const r = nuovo && await resoDi(nuovo);
   ok('il reso nasce ricevuto', r?.step === 2 && r?.dest === 'rimetti', r);
-  if (!reale) ok('demo: neanche al banco cambia la scorta vera', r?.stock === scorta, [scorta, r]);
+  if (!reale) ok('demo: al banco la scorta sale nella pagina e niente parte', r?.stock === scorta + r?.qty && !scritture.length, [scorta, r, scritture]);
   if (reale) ok('al server va la destinazione', scritture.at(-1) === '/api/m/ordini/resi {"ordine_id":"order_t23_c","righe":[{"id":"riga_c","quantita":1}],"nota":"Difettoso o danneggiato","destinazione":"rimetti"}', scritture.at(-1));
   if (!await page.locator('.drawer [data-il-reso]').count()) { await page.evaluate(id => { location.hash = `#/orders/returns/${id}`; }, nuovo); await attesa(1000); }
   // I due testi devono dire la stessa cosa, e quella giusta per come ha pagato il cliente.

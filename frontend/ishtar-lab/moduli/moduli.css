@@ -8,6 +8,9 @@
 .il-modalita[data-modo="demo"] i { background: var(--muted, #a1a1aa); }
 .il-modalita[data-modo="parziale"] i { background: var(--warn, #fbbf24); }
 .il-modalita-dialog ul { margin: 8px 0; padding-left: 18px; }
+/* La classe `.modal` del foglio originale mette display:flex: su un <dialog> vale anche da chiuso, e una finestra chiusa con
+   Esc restava disegnata sopra il pannello (connettori, origine dei dati, rivenditore; 23/12/2026). */
+dialog.modal:not([open]) { display: none; }
 /* Pulsanti «Annulla ordine» e «Rimborsa» nel piè della scheda ordine (azioni-ordine.js): bottoni del piè originale. */
 .il-azioni-ordine { display: contents; }
 .drawer__foot > .il-azioni-ordine > .btn { flex: 1; }
@@ -366,7 +369,7 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 .il-fin__ingrosso a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .il-fin__fornitore { display: inline-flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .il-fin__fornitore .il-fin__pallino { margin: 6px 0 0; }
-.il-fin__apri { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.il-fin__apri { min-height: 24px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
 .il-fin__apri:focus-visible, .il-fin__ricevuta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .il-fin__ricevuta { border: 0; font: inherit; cursor: pointer; }
 .il-fin__ricevuta:disabled, .il-fin__apri:disabled { cursor: default; opacity: .6; }

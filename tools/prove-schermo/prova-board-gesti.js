@@ -28,7 +28,11 @@ async (page) => {
   await trascina(await centro(`.view .board > .lane[data-col="unfulfilled"] .dcard[data-id="${id}"]`), await centro('.view .board > .lane[data-col="packed"] .lane__head'));
   out.c1100dopo = await conteggi();
   out.colonnaDopo = await page.evaluate(id => document.querySelector(`.view .board .dcard[data-id="${id}"]`)?.closest('.lane')?.dataset.col, id);
-  await trascina(await centro(`.view .board .dcard[data-id="${id}"]`), await centro('.view .board > .lane[data-col="unfulfilled"] .lane__head'));
+  // La scheda finisce in fondo alla colonna, anche fuori dalla vista: prima si porta a vista, poi si trascina di lato.
+  await page.locator(`.view .board .dcard[data-id="${id}"]`).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500);
+  const ripresa = await centro(`.view .board .dcard[data-id="${id}"]`);
+  await trascina(ripresa, { x: (await centro('.view .board > .lane[data-col="unfulfilled"]')).x, y: ripresa.y });
+  out.colonnaRitorno = await page.evaluate(id => document.querySelector(`.view .board .dcard[data-id="${id}"]`)?.closest('.lane')?.dataset.col, id);
   out.c1100ritorno = await conteggi();
 
   // 820: board fatta scorrere di una colonna, rilascio da «Preparati» su «Spediti» → conferma (annullata con Esc).

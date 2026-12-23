@@ -4,14 +4,19 @@
 // Risultato completo in window.__giroLingua (da salvare con browser_evaluate in outputs/riferimento-fase2/giro-lingua.json). Va lanciato in «Dati demo» (si vedono più testi); alla fine
 // rimette la lingua com'era. Uso: browser_run_code_unsafe con filename.
 async (page) => {
-  const errori = [];
-  page.on('pageerror', e => errori.push('pageerror: ' + e.message.slice(0, 200)));
-  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errori.push(m.type() + ': ' + m.text().slice(0, 200)); });
+  const errori = [], dove = () => page.url().split('#')[1] ?? '';
+  page.on('pageerror', e => errori.push(`${dove()} pageerror: ${e.message.slice(0, 200)}`));
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errori.push(`${dove()} ${m.type()}: ${m.text().slice(0, 200)}`); });
   await page.setViewportSize({ width: 1440, height: 900 });
   const base = 'http://127.0.0.1:4273/ishtar-lab/';
   const linguaPrima = await page.evaluate(() => localStorage.getItem('ishtar:lingua'));
 
-  const raccogli = (lingua) => page.evaluate((lingua) => {
+  const raccogli = (lingua) => page.evaluate(async (lingua) => {
+    // Nomi scritti da chi usa il negozio (prodotti, collezioni, campagne, trattative, fornitori…): non si traducono.
+    const s0 = (await import('/ishtar-lab/assets/kit-BLRx7j0_.js')).wt;
+    const nomi = [...['products', 'collections', 'campaigns', 'deals', 'customers', 'suppliers', 'expenses', 'stockists', 'discounts', 'reviews'].flatMap(k => (Array.isArray(s0[k]) ? s0[k] : []).flatMap(x => [x.name, x.title, x.supplier, x.vendor, x.subject, x.label, x.text, x.body, x.quote])),
+      'Shop all', 'Behind the', 'The Autumn', 'Fatture in Cloud', 'Il tuo stile, in ogni dettaglio.'].filter(x => typeof x === 'string' && x.length > 3).sort((a, b) => b.length - a.length);
+    const senzaNomi = s => nomi.reduce((x, n) => x.split(n).join(' '), s).replace(/\b[a-z]+[’']/gi, ' '); // «all’ingrosso» non è «all»
     const EN = /\b(the|and|of|to|for|with|your|you|is|are|was|be|this|that|from|by|on|at|not|yet|all|add|save|cancel|delete|edit|close|open|show|hide|orders?|customers?|products?|items?|paid|unpaid|drafts?|returns?|refund(?:ed|s)?|shipped|delivered|packed|today|yesterday|week|month|year|days?|hours?|sales|total|search|export|import|settings|help|view|more|less|ready|back|next|done|none|any|each|every|than|over|here|there|what|when|where|who|how|why|can|will|have|has|its|an|new|store|shop|stock|left|last|first)\b/i;
     const IT = /\b(il|lo|gli|di|del|della|dei|delle|che|non|con|una|uno|nessun[oa]?|ancora|questo|questa|sono|ordini|clienti|prodotti|spese|fatture|bozze|resi|pagat[oi]|spedit[oi]|consegnat[oi]|preparat[oi]|oggi|ieri|mese|anno|giorni|salva|annulla|elimina|modifica|chiudi|cerca|tutti|tutte|nuov[oaie]|dati|reali|negozio|cassa|ingrosso)\b/i;
     const re = lingua === 'it' ? EN : IT;
@@ -30,13 +35,13 @@ async (page) => {
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
       if (protetto(s) || ok.includes(s) || s.includes('@')) continue;
-      if (re.test(s)) fuori.add(s.slice(0, 120));
+      if (re.test(senzaNomi(s))) fuori.add(s.slice(0, 120));
     }
     for (const el of document.querySelectorAll('[placeholder], [aria-label], [title]')) {
       if (el.closest('[translate="no"]:not(html)')) continue;
       for (const a of ['placeholder', 'aria-label', 'title']) {
         const v = el.getAttribute(a);
-        if (v && !protetto(v) && !ok.includes(v) && re.test(v)) fuori.add(`@${a}: ${v.slice(0, 100)}`);
+        if (v && !protetto(v) && !ok.includes(v) && re.test(senzaNomi(v))) fuori.add(`@${a}: ${v.slice(0, 100)}`);
       }
     }
     return [...fuori];
@@ -79,5 +84,5 @@ async (page) => {
   // Il codice gira senza fs: il risultato completo resta nella pagina e si salva con browser_evaluate
   // (function: () => window.__giroLingua, filename: outputs/riferimento-fase2/giro-lingua.json).
   await page.evaluate(d => { window.__giroLingua = d; }, { quando: new Date().toISOString(), risultato, errori });
-  return { it: { pagine: risultato.it.pagine, testi: risultato.it.testi, k: risultato.it.ricercaTrovati, mancanti: risultato.it.nMancanti }, en: { pagine: risultato.en.pagine, testi: risultato.en.testi, k: risultato.en.ricercaTrovati, mancanti: risultato.en.nMancanti }, errori: errori.slice(0, 20) };
+  return { it: { pagine: risultato.it.pagine, testi: risultato.it.testi, k: risultato.it.ricercaTrovati, mancanti: risultato.it.nMancanti }, en: { pagine: risultato.en.pagine, testi: risultato.en.testi, k: risultato.en.ricercaTrovati, mancanti: risultato.en.nMancanti }, visti: { it: risultato.it.visti, en: risultato.en.visti }, errori: errori.slice(0, 20) };
 }

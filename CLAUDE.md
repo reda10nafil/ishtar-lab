@@ -21,7 +21,7 @@ File sottile: le regole e lo stato stanno altrove e prevalgono su questo file. L
 - Bundle: `node tools/modifica-bundle.mjs verifica|prova|applica|ripristina`
 - Backup prima di toccare backend o dati: `python tools/backup_ishtar.py crea`, poi `verifica`
 - Backend e typecheck: vedere la tabella «Procedura» in `Riferimento esterno - avanzamento.md`
-- Prove a schermo: `tools/prove-schermo/` (`LEGGIMI.md`, `giro-layout.js`, `affianca.py`)
+- Prove a schermo: `node tools/prove-schermo/tutte.mjs --veloci` dopo ogni modifica, senza opzioni prima di chiudere un ticket; il resto in `tools/prove-schermo/LEGGIMI.md`
 
 ## Grafo del codice
 `graphify-out/GRAPH_REPORT.md` (aggiornare con `graphify update .`; esclusioni in `.graphifyignore`, i bundle compilati sono fuori). Per orientarsi: `graphify query "<domanda>"`.

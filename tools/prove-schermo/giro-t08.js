@@ -8,7 +8,9 @@ async (page) => {
   const LINGUA = globalThis.__T08_LINGUA || 'it';
   const DIR = `C:/Users/reda_/Desktop/redx/outputs/riferimento-t08/giro/${LINGUA}/`;
   const BASE = 'http://127.0.0.1:4273/ishtar-lab/';
-  const LARG = [[1920, 1080], [1440, 900], [1280, 800], [1100, 800], [820, 1180], [390, 844]];
+  // LARGHEZZE=1920,1440 nell'ambiente ne guarda solo alcune: tutte.mjs divide il giro in tre parti che vanno insieme.
+  const SOLO = globalThis.process?.env?.LARGHEZZE?.split(',').map(Number);
+  const LARG = [[1920, 1080], [1440, 900], [1280, 800], [1100, 800], [820, 1180], [390, 844]].filter(([w]) => !SOLO || SOLO.includes(w));
   const SEZIONI = ['#/home', '#/orders/all', '#/products', '#/customers', '#/chats', '#/analytics', '#/marketing', '#/finances',
     '#/invoices', '#/discounts', '#/channels/storefront', '#/apps', '#/settings', '#/help'];
   const misura = () => page.evaluate(() => {
@@ -74,6 +76,7 @@ async (page) => {
   await page.evaluate(l => { if (l) localStorage.setItem('ishtar:lingua', l); else localStorage.removeItem('ishtar:lingua'); }, linguaPrima);
   out.fine = await page.evaluate(() => ({ modalita: window.IshtarModuli.modalita, lingua: localStorage.getItem('ishtar:lingua') }));
   await page.goto('about:blank');
+  out.fine.viste = Object.keys(out).length - 1; // quante ne ha guardate, prima di togliere quelle a posto
   // Nel risultato restano solo le viste con qualcosa da guardare, e di ognuna solo le misure non vuote.
   for (const [k, m] of Object.entries(out)) {
     if (k === 'fine') continue;
