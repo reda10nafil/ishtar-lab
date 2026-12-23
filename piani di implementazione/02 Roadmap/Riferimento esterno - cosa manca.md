@@ -7,7 +7,7 @@ tags: [ishtar-lab, roadmap, riferimento-esterno, controllo]
 
 # Riferimento esterno: cosa manca, voce per voce
 
-Stato al **23/12/2026**: Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
+Stato al **23/12/2026**: menu, barra in alto e telefono (righe T18 delle sezioni 0, 10 e 12) aggiornati a fine T18; Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
 
 **Completato il 22/12/2026.** Le sei pagine che mancavano (Discounts, Chats, Email, Apps, Settings, Help center) hanno le sezioni 11-16, con note di analisi `11-sconti.md` … `16-aiuto.md` e confronto a schermo nuovo (riferimento in sola lettura, nostro pannello in «Dati demo»). Le righe «da verificare» delle sezioni 0-10 sono state guardate a schermo dove si poteva; quelle che restano dicono perché. Ogni riga non fatta e ogni difetto annotato ha un ticket (T16-T24 nuovi; T11, T12 e T13 nominano ora le loro voci una per una). Conteggi ed elenchi in fondo: `python tools/elenco_cosa_manca.py`.
 
@@ -42,15 +42,15 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Gruppo Money con Finances, Invoices, Discounts | fatto e provato | fase 1 · T15 | Intero senza scorrere a 1280×800, 1440×900, 1280×720. A 1366×650 con 3-4 sottovoci Discounts resta sotto di 25-51 px (avanz.) |
 | Finances come voce propria con icona | fatto e provato | fase 1 | Icona portafoglio; i vecchi indirizzi di Analytics rimandano qui (avanz.) |
 | Invoices come voce propria con icona | fatto e provato | fase 1 | Icona documento (avanz.) |
-| Gruppo «conversazioni» con Chats, Email e Apps | fatto, forma diversa | T18 | Da noi Chats sta nel gruppo Store, l'email è la pagina Marketing, Apps sta in Extend (accert., codice index) |
-| Puntini o contatori di notifica sulle voci del menu | fatto, forma diversa | T18 | **22/12:** il riferimento ha contatori su Orders, Products, Chats ed Email; da noi su Ordini e Ingrosso (demo). Chats ha il contatore nel codice, a 0 senza chat (nota 12) |
+| Gruppo «conversazioni» con Chats, Email e Apps | fatto, forma diversa | T18 | **23/12 (T18):** gruppo «Conversazioni» con Chat, Marketing e App, dopo i conti; «Estendi» non c'è più. Forma diversa voluta: l'email è la pagina Marketing, una casella di posta non c'è (T22); «Vendi su» (Negozio online, Cassa, Ingrosso) è in più e chiude il menu |
+| Puntini o contatori di notifica sulle voci del menu | fatto e provato | T18 | **23/12 (T18):** Ordini (da spedire), Prodotti (da riordinare, lo stesso conto di «Sta finendo»), Chat (da leggere) e Ingrosso (richieste nuove); il suggerimento e il nome per chi usa un lettore di schermo dicono che cosa conta il numero; col menu a icone resta il puntino. Manca solo quello dell'email, che non ha una casella (T22) |
 | Menu ridotto a icone sulle finestre medie | fatto e provato | fase 1 · T15 | Sotto 1280 menu a icone, come il riferimento a 820 (accert.). **22/12 (T08):** risolto il difetto «a 1100 con Apps aperta le prime voci escono dalla vista»: sugli schermi bassi (sotto 900 px) le voci scendono a 34 px (32 sotto 800) e il riquadro dell'obiettivo esce; a 1100×800 e 1024×768 con App aperta tutto il menu sta in vista. La pillola della voce aperta non tiene più l'altezza vecchia dopo un ridimensionamento (avanz.) |
-| Barra in basso sul telefono con quattro pagine e «More» | fatto, forma diversa | T18 | Da noi Home, Orders, Products, **Analytics**; il riferimento ha Chats al posto di Analytics (codice index) |
+| Barra in basso sul telefono con quattro pagine e «More» | fatto e provato | T18 | **23/12 (T18):** Home, Ordini, Prodotti, Chat (col numero da leggere) e Altro, come il riferimento; Analisi sta in «Altro» |
 | Foglio «More» del telefono con tutte le pagine | fatto e provato | fase 1 | Si chiude quando la finestra torna larga (avanz.) |
 | Ricerca globale dalla barra in alto | fatto e provato | fase 2 | Ricerca rapida ⌘K con pagine, prodotti, clienti, sconti e azioni; trova anche le parole italiane (avanz., T02) |
 | Campanella delle notifiche con contatore | fatto e provato | nessuno | Campanella vista nella barra in alto (nota 01); il contatore sulla campanella non è stato confrontato **22/12:** contatore visto («Notifiche, 3 da leggere», demo) |
-| Pulsante «Crea» con menu: ordine, prodotto, cliente, codice sconto | fatto, forma diversa | T18 | Da noi «New» con Order, Product, Customer, Discount code, più Campaign e apertura della cassa (codice index). La voce Fattura manca: riga nella sezione 10 |
-| Interruttore tema chiaro/scuro | fatto, forma diversa | T18 | Da noi nella barra in alto e in Settings › Appearance, non in fondo al menu (nota 01, avanz.) |
+| Pulsante «Crea» con menu: ordine, prodotto, cliente, codice sconto | fatto e provato | T18 | **23/12 (T18):** ordine, prodotto, cliente, codice sconto e fattura; da noi anche campagna e apertura della cassa |
+| Interruttore tema chiaro/scuro | fatto, forma diversa | T18 | **23/12 (T18):** forma diversa voluta: sta nella barra in alto, nel menu dell'account (a ogni larghezza, anche sul telefono) e in Impostazioni › Aspetto; in fondo al menu toglierebbe altezza alle voci |
 | Sfondo animato a sfere sfocate | deciso di non farlo | nessuno | Si prendono funzioni e flussi, «mai codice, grafica o marchio» (map.md, Destination; «schermate da ricostruire», Regola). Lo stile vetro c'è già nei token originali |
 | Riga «suono» nelle impostazioni delle notifiche | fatto, forma diversa | T14 (chiuso) | Da noi riga «Sounds» in Settings › Appearance, accesa di default, goccia a ogni clic (scelta del titolare); il riferimento ha un suono di notifica spento di default (avanz.) |
 | (titolare) Scelta italiano/inglese dentro l'app | fatto e provato | T02 · T03 (chiusi) · T04 | Selettore in Settings › Appearance e pulsante IT/EN in alto; 60 screenshot, 8 coppie mandate. 22/12: il titolare le giudica buone, T04 chiuso |
@@ -379,7 +379,7 @@ Aggiornata il 21/12/2026 a fine fase 4 (T09): prove a schermo in «Dati demo» (
 | Nuova fattura: righe libere con quantità meno/più, prezzo, togli e aggiungi riga, totale | fatto, forma diversa | T12 · fase 6 | Quantità in un campo numerico (il riferimento ha − e +), importo della riga a destra, in più termini di pagamento e nota sul documento; righe aggiunte e tolte provate il 21/12 (avanz.). **23/12:** aperta dalla testata a 5 larghezze IT/EN, Esc riporta il fuoco al pulsante; la finestra non è cambiata nel passaggio B |
 | Nuova fattura: salva bozza | fatto, forma diversa | T12 · fase 6 | Provata (avanz.); senza numero finché non esce dalla bozza (Decisioni) |
 | Nuova fattura: invia | deciso di non farlo | T12 · fase 6 | «Segna inviata» senza email (riga Fatture dell'avanzamento; Limiti) |
-| Voce «fattura» nel menu Crea della barra in alto | manca | T18 | Il menu ha ordine, prodotto, cliente, codice sconto, campagna, cassa (codice index) |
+| Voce «fattura» nel menu Crea della barra in alto | fatto e provato | T18 | **23/12 (T18):** «Nuovo» › Fattura e ricerca rapida › Nuova fattura aprono il foglio di Fatture da ogni pagina; se i dati veri non sono ancora letti lo dice e non apre niente |
 
 ## 11. Discounts (nota 11)
 
@@ -410,7 +410,7 @@ Confronto del 22/12/2026: riferimento in sola lettura; da noi nessuna chat né n
 
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
-| Voce Chats nel menu con il contatore dei non letti | fatto, forma diversa | T18 | Contatore nel codice (`ishtar:chat-badge`), a 0 senza chat; la voce sta nel gruppo Store (nota 12) |
+| Voce Chats nel menu con il contatore dei non letti | fatto e provato | T18 | **23/12 (T18):** provata con chat finte (nel database non ce ne sono): sale quando arriva un messaggio, scende quando si legge, uguale in menu, barra del telefono e «Altro» |
 | Testata con sottotitolo sui canali | fatto e provato | T20 | (nota 12) |
 | Schede aperte / chiuse con contatori | fatto, forma diversa | T20 | In corso / Concluse, senza contatori (nota 12) |
 | Ricerca nelle chat | fatto e provato | T20 | (nota 12) |
@@ -497,7 +497,7 @@ Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fu
 - **Analisi:** ~~conversione a 0,00% con migliaia di visite; «↓ 100%» sul mese in corso; «Top earners» e «Top pages» vuote che sembrano rotte; Sales dimostrativa anche in «Dati reali»~~ risolti il 23/12 (T13 A): stati vuoti del kit con la loro spiegazione, confronti solo su periodi coperti dai dati.
 - **Recensioni:** in inglese «Verified purchase» va a capo sotto la data nelle schede strette (a 1920 con 4 colonne e a 1440), mentre in italiano sta sulla stessa riga (T10, si tiene).
 - **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni» in Ultimo ordine e in cima a Tutti gli ordini (9 ordini, «tra 51 giorni») (T24); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
-- **Generale:** «Dati demo» vuota se si passa alla demo subito dopo l'apertura (T24); avvisi GSAP su elenchi vuoti nei dati reali (T24); titolo della pagina con caratteri rovinati (T24); risolti in T08 (22/12): dopo un ridimensionamento il menu teneva l'altezza vecchia fino al cambio pagina; dopo App restava nella vista un elemento nascosto con il titolo dei connettori.
+- **Generale:** ~~«Dati demo» vuota se si passa alla demo subito dopo l'apertura~~ (T24, corretto il 23/12 durante il T18: tornando alla demo si rimettono tutti gli elenchi della copia, anche a server spento o lento); avvisi GSAP su elenchi vuoti nei dati reali (T24); titolo della pagina con caratteri rovinati (T24); risolti in T08 (22/12): dopo un ridimensionamento il menu teneva l'altezza vecchia fino al cambio pagina; dopo App restava nella vista un elemento nascosto con il titolo dei connettori.
 
 ## Senza ticket
 
@@ -525,10 +525,10 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 237 |
-| fatto, forma diversa | 56 |
+| fatto e provato | 242 |
+| fatto, forma diversa | 52 |
 | logica fatta, manca a schermo | 0 |
-| manca | 16 |
+| manca | 15 |
 | deciso di non farlo | 9 |
 | bloccato da | 27 |
 | da verificare | 8 |
@@ -538,7 +538,7 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 
 | Sezione | fp | fd | lm | m | dn | b | dv | Totale |
 |---|---|---|---|---|---|---|---|---|
-| 0 Generale: menu, layout, lingue | 14 | 6 | 0 | 0 | 1 | 0 | 0 | 21 |
+| 0 Generale: menu, layout, lingue | 17 | 3 | 0 | 0 | 1 | 0 | 0 | 21 |
 | 1 Dashboard (nota 01) | 34 | 3 | 0 | 0 | 0 | 5 | 0 | 42 |
 | 2 Ordini › All orders e scheda ordine (nota 02) | 21 | 7 | 0 | 0 | 0 | 0 | 0 | 28 |
 | 3 Orders › Packing board (nota 03) | 20 | 3 | 0 | 0 | 0 | 0 | 0 | 23 |
@@ -548,9 +548,9 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 7 Customers › People e Segments (nota 07) | 25 | 2 | 0 | 0 | 0 | 0 | 0 | 27 |
 | 8 Customers › Reviews (nota 08) | 11 | 2 | 0 | 2 | 2 | 1 | 1 | 19 |
 | 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 17 | 1 | 0 | 1 | 3 | 5 | 0 | 27 |
-| 10 Invoices (nota 10) | 14 | 6 | 0 | 1 | 3 | 0 | 0 | 24 |
+| 10 Invoices (nota 10) | 15 | 6 | 0 | 0 | 3 | 0 | 0 | 24 |
 | 11 Discounts (nota 11) | 5 | 8 | 0 | 3 | 0 | 0 | 0 | 16 |
-| 12 Chats (nota 12) | 2 | 3 | 0 | 0 | 0 | 1 | 6 | 12 |
+| 12 Chats (nota 12) | 3 | 2 | 0 | 0 | 0 | 1 | 6 | 12 |
 | 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
 | 14 Apps (nota 14) | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 9 |
 | 15 Settings (nota 15) | 9 | 3 | 0 | 4 | 0 | 1 | 0 | 17 |
@@ -560,9 +560,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 16** (manca 16, logica fatta ma non a schermo 0).
-- Da portare alla forma del riferimento: 56 (la funzione c'è già; per alcune la proposta è tenerle così).
+- **Da fare per intero: 15** (manca 15, logica fatta ma non a schermo 0).
+- Da portare alla forma del riferimento: 52 (la funzione c'è già; per alcune la proposta è tenerle così).
 - Da guardare a schermo, con il motivo nella riga: 8.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 9.
-- Fatte e provate: 237.
+- Fatte e provate: 242.

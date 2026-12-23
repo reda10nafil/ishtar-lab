@@ -141,3 +141,11 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     prova. Attesi: `scritture: []`, `errori: []`, riga finta con 3 venduti e copertura, scheda con 5 pezzi e una sola recensione.
   - `prova-soglia-ponte.py` (server vero, pochi secondi): punto di riordino con valore uguale, partenza sbagliata e negativo; con
     `--scrivi` una scrittura vera e il ripristino su un prodotto «(demo)». Ogni chiamata lascia una voce nel registro delle attività.
+- Ticket 18 (23/12), menu, barra in alto e telefono. **Dopo `IshtarModuli.imposta(...)` aspettare almeno un secondo prima di cambiare
+  pagina:** lo stato si salva con ritardo, e uscendo subito il browser tiene i dati della modalità di prima.
+  - `chat-finte.js` (interruttore: la prima volta accende, la seconda spegne): serve chat, messaggi e risposte rapide inventati al posto
+    del server e ferma ogni altra scrittura; `page.context().__chat.arriva(id, testo)` fa arrivare un messaggio. Serve anche al ticket 20.
+  - `foto-menu.js` (demo, chat finte accese, 50 s): IT/EN alle cinque larghezze, «Nuovo», «Altro», tema chiaro, più le misure del menu a
+    undici finestre. Attesi: `errori: []`, `tagliati: []`, `largo: false`; `sotto` pieno solo a 1366×650 e 761×900.
+  - `prova-menu.js` (demo, chat finte accese, 40 s): «Nuovo» › Fattura, ricerca rapida anche da una fattura aperta (ne crea una nel
+    browser), suggerimenti, verso delle pagine, numero delle chat sul telefono. Attesi: `errori: []`, `scritture` solo `…/letta`.
