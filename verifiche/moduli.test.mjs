@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { differenzeElenco, piano, chiaviPronte, divisoNome, unitoNome, ms, campiCambiati, NonSupportato, cambiateIntanto, unoAllaVolta } from '../frontend/ishtar-lab/moduli/motore.mjs';
+import { differenzeElenco, piano, chiaviPronte, divisoNome, unitoNome, ms, campiCambiati, NonSupportato, cambiateIntanto, unoAllaVolta, valoriDemo } from '../frontend/ishtar-lab/moduli/motore.mjs';
 import clienti, { daServer, versoServer, caricoClienti } from '../frontend/ishtar-lab/moduli/clienti.mjs';
 
 test('differenze per id: nuovi, cambiati e rimossi', () => {
@@ -21,6 +21,14 @@ test('un gruppo diventa reale solo se tutti i suoi elenchi sono stati letti', ()
   const adattatori = [{ chiave: 'customers', gruppo: 'commercio' }, { chiave: 'orders', gruppo: 'commercio' }, { chiave: 'discounts', gruppo: 'sconti' }];
   assert.deepEqual([...chiaviPronte(adattatori, new Set(['customers', 'discounts']))].sort(), ['discounts']);
   assert.deepEqual([...chiaviPronte(adattatori, new Set(['customers', 'orders']))].sort(), ['customers', 'orders']);
+});
+
+test('tornando alla demo si rimette tutta la copia, anche se il server non ha risposto', () => {
+  const foto = { orders: [1, 2], stockists: [3], annullati: [9] };
+  assert.deepEqual(valoriDemo(foto, new Set(), ['annullati'], true), { orders: [1, 2], stockists: [3] });
+  // Già in demo: niente da rimettere, le modifiche fatte in demo restano.
+  assert.deepEqual(valoriDemo(foto, new Set(), ['annullati'], false), {});
+  assert.deepEqual(valoriDemo(foto, new Set(['orders', 'pages']), ['annullati'], false), { orders: [1, 2] });
 });
 
 test('nomi, date e campi cambiati', () => {

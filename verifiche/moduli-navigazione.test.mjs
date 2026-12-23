@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { indirizzoNuovo, scorrimentoMenu } from '../frontend/ishtar-lab/moduli/navigazione.mjs';
 import { MODIFICHE, applicaModifiche } from '../tools/bundle-fase1.mjs';
 import { MODIFICHE_T11 } from '../tools/bundle-t11.mjs';
+import { MODIFICHE_T18 } from '../tools/bundle-t18.mjs';
+import { superata } from './aiuto-bundle.mjs';
 
 const ASSETS = new URL('../frontend/ishtar-lab/assets/', import.meta.url);
 const servito = nome => readFileSync(new URL(nome, ASSETS), 'utf8');
@@ -68,9 +70,8 @@ test('menu dopo un cambio di misura: lo scorrimento più piccolo che mostra la v
 test('bundle serviti: ogni modifica della fase 1 è presente una sola volta', () => {
   for (const [nome, coppie] of Object.entries(MODIFICHE)) {
     const testo = servito(nome);
-    const riscritti = (MODIFICHE_T11[nome] || []).map(([da]) => da);
     for (const [da, a] of coppie) {
-      if (riscritti.some(r => r.includes(a) || a.includes(r))) continue;
+      if (superata(nome, a, MODIFICHE_T11, MODIFICHE_T18)) continue;
       assert.equal(testo.split(a).length - 1, 1, `${nome}: testo nuovo «${a.slice(0, 50)}»`);
       if (!a.includes(da)) assert.equal(testo.split(da).length - 1, 0, `${nome}: testo vecchio rimasto «${da.slice(0, 50)}»`);
     }

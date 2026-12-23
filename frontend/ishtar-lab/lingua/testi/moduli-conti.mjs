@@ -2,7 +2,7 @@
 // EN: frase italiana (chiave di t()) → inglese. IT: frase inglese (chiave di tr()) → italiano.
 // REGOLE: [espressione ancorata senza flag g, sostituzione] per frasi inglesi con numeri o nomi dentro.
 // File: moduli/finanza.js, finanza.mjs, spese.mjs (Finances: Profit & loss, Payouts, Expenses), fatture.js, fatture.mjs
-// (Invoices); prodotti.mjs (Prodotti, ticket 17); vendite.mjs e analisi.js (Analytics › Sales e Traffic, ticket 13). Lessico: Incassato = Collected, Da incassare = Outstanding, Saldo = Balance, Entrate/uscite = money in/out,
+// (Invoices); prodotti.mjs (Prodotti, ticket 17); menu.mjs (contatori del menu, ticket 18); vendite.mjs e analisi.js (Analytics › Sales e Traffic, ticket 13). Lessico: Incassato = Collected, Da incassare = Outstanding, Saldo = Balance, Entrate/uscite = money in/out,
 // Rivenditore = Stockist, Bozza = Draft, Annullata = Cancelled.
 export const EN = {
   // ── Comuni (pulsanti, colonne, finestre) ──
@@ -619,6 +619,16 @@ export const EN = {
   'prodotti': 'products',
   '1 pezzo in magazzino': '1 unit in stock',
   '{n} pezzi in magazzino': '{n} units in stock',
+
+  // ── Contatori del menu (moduli/menu.mjs, ticket 18) ──
+  '1 ordine da spedire': '1 order to ship',
+  '{n} ordini da spedire': '{n} orders to ship',
+  '1 prodotto da riordinare': '1 product to reorder',
+  '{n} prodotti da riordinare': '{n} products to reorder',
+  '1 chat da leggere': '1 unread chat',
+  '{n} chat da leggere': '{n} unread chats',
+  '1 richiesta nuova': '1 new enquiry',
+  '{n} richieste nuove': '{n} new enquiries',
 };
 
 export const IT = {

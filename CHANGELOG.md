@@ -645,3 +645,16 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - Prove: pannello 337/337, ponte 10 OK, bundle 9/9, typecheck 0 errori, backend 547/547; gesti in demo con ogni scrittura fermata nel browser, dati reali con ordini e recensioni serviti dalla prova, console pulita su 36 pagine a 1440 e 390 nelle due modalità, catture IT/EN alle cinque larghezze affiancate al riferimento.
 - Sul prodotto «Pelliccia Aurora 09 (demo)» ho provato una scrittura vera dal ponte: punto di riordino da 5 a 6, riletto in catalogo e magazzino, poi tolto; tutto è tornato com’era e lo storico delle scorte non ha righe nuove. Nel registro delle attività restano cinque voci: due «Prodotto o scorte modificati», due rifiutate apposta («Non riuscito») e una «Scorta di sicurezza dell’articolo modificata».
 - Elenco «cosa manca» (sezione 5 e difetti), ticket 17 e 24, mappa, avanzamento, LEGGIMI delle prove aggiornati.
+- GitHub (sì del titolare a ogni ticket): ramo `feat/riferimento-esterno-t17` (0c7f179) da `-t16`, commit-foto locale `foto/t17`, T17 [#20](https://github.com/reda10nafil/ishtar-lab/pull/20). Nel ramo: pannello 478/478, ponte 30 OK, consegna 4 OK, nessun dato personale nuovo. Main non toccato, niente unito.
+
+## 2026-12-23 (sera) — Ticket 18: menu, barra in alto e telefono
+
+- Menu: gruppo «Conversazioni» (Chat, Marketing, App) dopo i conti, al posto di «Estendi»; contatore anche su Prodotti (da riordinare, stesso conto di «Sta finendo»); suggerimento e nome della voce dicono che cosa conta ogni numero; icona di Prodotti: scatola al posto della candela.
+- Il menu entra tutto a 1280×800, 1920×960 e 1920×1080 senza togliere il riquadro dell'obiettivo: righe e margini più stretti solo a quelle altezze.
+- «Nuovo» e ricerca rapida: Fattura, che apre il foglio della pagina Fatture. Telefono: Chat al posto di Analisi nella barra in basso, col numero da leggere; Analisi in «Altro».
+- Tema chiaro/scuro lasciato nella barra in alto, nel menu dell'account e in Impostazioni: scelta del consulente, in fondo al menu toglierebbe spazio alle voci.
+- **Ticket 24, corretto a parte:** tornando a «Dati demo» si rimettono tutti gli elenchi dimostrativi, anche se il server è spento o non ha ancora risposto; prima la demo poteva restare con i dati reali, vuoti. Funzione `valoriDemo` in `moduli/motore.mjs`, con test.
+- Avviso di Fatture: «Le fatture e i rivenditori», non più «e I rivenditori».
+- Codice: `moduli/menu.mjs`, `tools/bundle-t18.mjs`, `moduli/moduli.css`, lingue; prove nuove `chat-finte.js`, `foto-menu.js`, `prova-menu.js`. Backend e database non toccati.
+- Prove: pannello 343/343, ponte 10 OK, bundle 9/9; console pulita su 36 pagine a 1440 e 390 in demo e in «Dati reali»; catture IT/EN alle cinque larghezze affiancate al riferimento. Le chat delle prove sono finte e vivono solo nel browser di prova.
+- GitHub (sì del titolare a ogni ticket): ramo `feat/riferimento-esterno-t18` da `-t17`. Main non toccato, niente unito.

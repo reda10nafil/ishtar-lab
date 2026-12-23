@@ -1,0 +1,66 @@
+// Chat finte per le prove a schermo (ticket 18 e 20, 23/12/2026): nel database e nella demo non c'è nessuna chat. Risponde
+// al posto del server, solo in questo browser, alle rotte della casella (elenco, conversazione, letta, risposta, stato,
+// cliente, risposte rapide) con la stessa forma di admin/conversazioni; ferma ogni altra scrittura su /api. Resta attivo per
+// le chiamate dopo, finché non si rilancia: la seconda volta lo toglie. Stato in page.context().__chat (righe, messaggi,
+// scritture), così un'altra prova può far arrivare un messaggio con __chat.arriva(id, testo).
+// Uso: browser_run_code_unsafe con filename. Nomi e testi inventati.
+async (page) => {
+  const c = page.context();
+  if (c.__chat) { await c.unroute('**/api/**', c.__chat.rotta); delete c.__chat; return 'chat finte tolte'; }
+  const fa = minuti => new Date(Date.now() - minuti * 60000).toISOString();
+  const riga = (id, canale, nome, recapito, stato, non_letti, minuti, estratto, piu = {}) => ({ id, canale, stato, nome, recapito, estratto, oggetto: null, non_letti, ultimo_messaggio_il: fa(minuti), cliente_id: null, identita_id: `ide_${id}`, ...piu });
+  const righe = [
+    riga('cv_1', 'telegram', 'Giulia Prova', '@giulia_prova', 'aperta', 2, 4, 'La taglia M è ancora disponibile?'),
+    riga('cv_2', 'sito', null, null, 'aperta', 1, 38, 'Buongiorno, spedite anche in Svizzera?'),
+    riga('cv_3', 'email', 'Marco Esempio', 'marco@esempio.test', 'in_attesa', 0, 60 * 26, 'Grazie, aspetto la vostra risposta.', { oggetto: 'Cambio taglia ordine 1042' }),
+    riga('cv_4', 'telegram', 'Sara Finta', '@sara_finta', 'chiusa', 0, 60 * 24 * 6, 'Perfetto, grazie mille!'),
+  ];
+  const battuta = (id, direzione, testo, minuti, piu = {}) => ({ id, direzione, testo, quando: fa(minuti), stato_consegna: direzione === 'uscita' ? 'inviato' : 'ricevuto', errore: null, autore_nome: direzione === 'uscita' ? 'Team' : null, id_client: null, ...piu });
+  const messaggi = {
+    cv_1: [battuta('m1', 'entrata', 'Ciao! Ho visto la pelliccia corta sul sito.', 12), battuta('m2', 'uscita', 'Ciao Giulia, dicci pure.', 9), battuta('m3', 'entrata', 'La cerco in nero.', 5), battuta('m4', 'entrata', 'La taglia M è ancora disponibile?', 4)],
+    cv_2: [battuta('m5', 'entrata', 'Buongiorno, spedite anche in Svizzera?', 38, { sito: { pagina: 'https://negozio.example/spedizioni' } })],
+    cv_3: [battuta('m6', 'entrata', 'Vorrei cambiare la taglia del mio ordine.', 60 * 30, { email: { oggetto: 'Cambio taglia ordine 1042', reply_to: null, verifica: 'verificato', allegati: [], testo_completo: null } }), battuta('m7', 'uscita', 'Certo, ti prepariamo il cambio.', 60 * 28), battuta('m8', 'entrata', 'Grazie, aspetto la vostra risposta.', 60 * 26, { email: { oggetto: 'Re: Cambio taglia ordine 1042', reply_to: null, verifica: 'verificato', allegati: [], testo_completo: null } })],
+    cv_4: [battuta('m9', 'entrata', 'Perfetto, grazie mille!', 60 * 24 * 6)],
+  };
+  const risposte = [{ id: 'rr_1', titolo: 'Spedizioni', testo: 'Spediamo in 24-48 ore in tutta Italia.' }, { id: 'rr_2', titolo: 'Resi', testo: 'Il reso è gratuito entro 14 giorni.' }];
+  const scritture = [];
+  const identita = r => ({ id: r.identita_id, canale: r.canale, nome: r.nome, recapito: r.recapito, cliente_id: r.cliente_id });
+  const aperte = () => righe.filter(r => r.stato !== 'chiusa');
+  const rotta = async route => {
+    const q = route.request(), u = new URL(q.url()), metodo = q.method(), pezzi = u.pathname.replace(/^\/api\//, '').split('/').map(decodeURIComponent);
+    const dai = (corpo, stato = 200) => route.fulfill({ status: stato, contentType: 'application/json', body: JSON.stringify(corpo) });
+    const corpo = () => { try { return q.postDataJSON() ?? {}; } catch { return {}; } };
+    if (metodo !== 'GET') scritture.push(`${metodo} ${u.pathname}`);
+    if (pezzi[0] === 'conversazioni') {
+      if (!pezzi[1]) {
+        const cerca = (u.searchParams.get('q') || '').toLowerCase(), canale = u.searchParams.get('canale');
+        const tutte = righe.filter(r => (u.searchParams.get('stato') === 'chiuse') === (r.stato === 'chiusa') && (!canale || r.canale === canale) && (!cerca || [r.nome, r.recapito, r.estratto, r.oggetto].some(x => x?.toLowerCase().includes(cerca)))).sort((a, b) => b.ultimo_messaggio_il.localeCompare(a.ultimo_messaggio_il));
+        return dai({ conversazioni: tutte.slice(0, Number(u.searchParams.get('limit')) || 50), conteggi: { aperte: aperte().length, chiuse: righe.length - aperte().length, non_lette: aperte().filter(r => r.non_letti > 0).length }, totale: tutte.length });
+      }
+      const r = righe.find(x => x.id === pezzi[1]);
+      if (!r) return dai({ message: 'Conversation not found' }, 404);
+      if (!pezzi[2] && metodo === 'GET') return dai({ conversazione: r, messaggi: messaggi[r.id], identita: identita(r) });
+      if (pezzi[2] === 'letta') { r.non_letti = 0; return dai({ ok: true }); }
+      if (pezzi[2] === 'stato') { r.stato = corpo().stato; return dai({ conversazione: r }); }
+      if (pezzi[2] === 'cliente') { r.cliente_id = corpo().cliente_id ?? null; return dai({ identita: identita(r) }); }
+      if (pezzi[2] === 'messaggi') {
+        const { testo, id } = corpo(), m = battuta(`m${Date.now()}`, 'uscita', testo, 0, { id_client: id });
+        messaggi[r.id].push(m); Object.assign(r, { estratto: testo, ultimo_messaggio_il: m.quando, non_letti: 0 });
+        return dai({ messaggio: m });
+      }
+    }
+    if (pezzi[0] === 'risposte-rapide') {
+      if (metodo === 'GET') return dai({ risposte });
+      const i = risposte.findIndex(x => x.id === pezzi[1]);
+      if (metodo === 'DELETE') { risposte.splice(i, 1); return dai({ id: pezzi[1], eliminata: true }); }
+      const voce = { id: pezzi[1] ?? `rr_${Date.now()}`, ...corpo() };
+      if (i >= 0) risposte[i] = voce; else risposte.push(voce);
+      return dai({ risposta: voce });
+    }
+    return metodo === 'GET' ? route.fallback() : route.abort();
+  };
+  const arriva = (id, testo) => { const r = righe.find(x => x.id === id); messaggi[id].push(battuta(`m${Date.now()}`, 'entrata', testo, 0)); Object.assign(r, { estratto: testo, ultimo_messaggio_il: fa(0), non_letti: r.non_letti + 1, stato: 'aperta' }); };
+  c.__chat = { rotta, righe, messaggi, risposte, scritture, arriva };
+  await c.route('**/api/**', rotta);
+  return `chat finte attive: ${aperte().length} aperte, ${aperte().filter(r => r.non_letti > 0).length} da leggere`;
+}

@@ -2,7 +2,7 @@
 // locale (/api/m/…). Le pagine restano quelle originali: qui si sostituiscono solo i dati e si traducono le azioni in
 // chiamate alle API. In modalità «demo» il pannello mostra i dati dimostrativi del browser come prima.
 import { wt as stato, it as cambia, F as avvisoKit } from '../assets/kit-BLRx7j0_.js';
-import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto } from './motore.mjs';
+import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo } from './motore.mjs';
 import ADATTATORI from './elenco.mjs';
 import { installaGuardie } from './guardie.js';
 import { installaAzioniOrdine } from './azioni-ordine.js';
@@ -139,6 +139,7 @@ class ModuliReali {
   // rilettura: diventa la nuova copia del server e le modifiche della pagina partono con l'invio successivo.
   async carica(adattatori, falliti, inviati) {
     const esiti = await Promise.allSettled(adattatori.map(async a => [a.chiave, this.verso(await a.carica(api), true)]));
+    if (this.modalita !== 'reale') return new Set(); // passati alla demo mentre il server rispondeva
     const letti = new Map();
     const errori = [];
     esiti.forEach((e, i) => { if (e.status === 'fulfilled') letti.set(e.value[0], e.value[1]); else errori.push(`${adattatori[i].etichetta || adattatori[i].chiave}: ${e.reason?.message}`); });
@@ -231,14 +232,16 @@ class ModuliReali {
     while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
   }
 
-  // Passaggio fra dati reali e dimostrativi. Tornando alla demo si rimettono i dati del browser salvati prima.
+  // Passaggio fra dati reali e dimostrativi. Tornando alla demo si rimettono i dati del browser salvati prima: tutti quelli
+  // della copia, non solo gli elenchi letti in questa sessione. Col server spento (o prima che risponda) lo stato conserva i
+  // dati reali dell'ultima volta, e la demo li mostrava come suoi (ticket 24, trovato il 23/12/2026 durante il 18).
   async imposta(modalita) {
+    const daReale = this.modalita === 'reale';
     scrivi(MODALITA, modalita);
     if (modalita === 'demo') {
       let foto = {};
       try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { foto = {}; }
-      const valori = {};
-      for (const k of this.reali) if (foto[k] !== undefined && !SOLO_REALI.includes(k)) valori[k] = foto[k];
+      const valori = valoriDemo(foto, this.reali, SOLO_REALI, daReale);
       this.reali.clear(); this.server.clear();
       if (Object.keys(valori).length) this.applica(valori);
       this.togliSoloReali();

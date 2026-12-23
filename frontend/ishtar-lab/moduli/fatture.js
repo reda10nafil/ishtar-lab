@@ -265,7 +265,7 @@ export function installaFatture(moduli) {
     if (!reale()) return false;
     const mancano = [['invoices', t('Le fatture')], ...anche].filter(([k]) => !moduli.reali.has(k));
     if (!mancano.length) return false;
-    moduli.avviso(t('{elenco} non sono ancora stati letti dal database: nulla è stato salvato. Riprova fra poco.', { elenco: mancano.map(([, nome]) => nome).join(t(' e ')) }), true);
+    moduli.avviso(t('{elenco} non sono ancora stati letti dal database: nulla è stato salvato. Riprova fra poco.', { elenco: mancano.map(([, nome], i) => (i ? nome[0].toLowerCase() + nome.slice(1) : nome)).join(t(' e ')) }), true);
     return true;
   }
 

@@ -207,9 +207,26 @@ html.is-rail .snav-fondo { padding-inline: 2px; }
   html:not(.is-rail) .snav-fondo { padding-top: 4px; }
   html:not(.is-rail) .side__foot .goal { padding: 8px 12px; }
 }
+/* Ticket 18 (23/12/2026): sotto gli 840 px margini e righe si stringono ancora, così a 1280×800 le quattordici voci stanno
+   tutte sopra il riquadro dell'obiettivo (prima le ultime due finivano sotto il taglio). A 1920×1080 il menu pieno scorreva
+   di 11 px senza nascondere niente (bastano margini dei gruppi più corti); fra 960 e 1079 px ne nascondeva tre voci. */
+@media (min-width: 1280px) and (max-height: 839px) {
+  html:not(.is-rail) .side__head { padding-top: 10px; padding-bottom: 6px; }
+  html:not(.is-rail) .snav { padding-top: 0; padding-bottom: 8px; -webkit-mask: linear-gradient(#000 calc(100% - 12px), #0000); mask: linear-gradient(#000 calc(100% - 12px), #0000); }
+  html:not(.is-rail) .snav .snav__item, html:not(.is-rail) .snav-fondo .snav__item { height: 30px; }
+  html:not(.is-rail) .snav .snav__group { margin-top: 4px; margin-bottom: 3px; }
+  html:not(.is-rail) .side__foot { gap: 4px; padding: 4px 12px 8px; }
+  html:not(.is-rail) .snav-fondo { padding-top: 3px; }
+  html:not(.is-rail) .side__foot .goal { padding: 5px 12px; }
+}
+@media (min-width: 1280px) and (min-height: 960px) and (max-height: 1119px) {
+  html:not(.is-rail) .snav .snav__group { margin-top: 11px; }
+}
+@media (min-width: 1280px) and (min-height: 960px) and (max-height: 1079px) {
+  html:not(.is-rail) .snav .snav__item, html:not(.is-rail) .snav-fondo .snav__item { height: 34px; }
+}
 @media (min-width: 1280px) and (max-height: 759px) {
   html:not(.is-rail) .side__foot .goal { display: none; }
-  html:not(.is-rail) .snav .snav__item { height: 30px; }
   html:not(.is-rail) .snav__subs a { height: 26px; }
 }
 .side .snav::-webkit-scrollbar { display: block; width: 4px; }
@@ -772,3 +789,8 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
   .chead:has(+ .table-wrap .il-prod__tabella), .chead:has(+ .table-wrap .il-prod__tabella) .seg { flex-wrap: wrap; }
   .chead:has(+ .table-wrap .il-prod__tabella) .chead__text { flex: 1 0 100%; }
 }
+
+/* ───── Barra del telefono: chat da leggere (ticket 18, 23/12/2026) ─────
+   Il contatore è quello dei pulsanti della barra in alto (.ibtn__badge); qui sta accanto all'icona, non nell'angolo della
+   voce, che sul telefono è larga il doppio. */
+.tabbar .ibtn__badge { top: 5px; right: calc(50% - 21px); }

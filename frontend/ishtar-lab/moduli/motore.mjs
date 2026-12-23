@@ -73,6 +73,14 @@ export function chiaviPronte(adattatori, letti) {
   return pronte;
 }
 
+// Tornando alla demo: quali elenchi della copia salvata rimettere nello stato. Arrivando dai dati reali si rimettono tutti,
+// anche quelli non letti in questa sessione (server spento o ancora in attesa): lo stato conserva i dati reali dell'ultima
+// volta e la demo li mostrerebbe come suoi. Già in demo si toccano solo quelli diventati reali, così le modifiche restano.
+export function valoriDemo(foto, reali, soloReali, daReale) {
+  const chiavi = daReale ? Object.keys(foto) : [...reali].filter(k => foto[k] !== undefined);
+  return Object.fromEntries(chiavi.filter(k => !soloReali.includes(k)).map(k => [k, foto[k]]));
+}
+
 // Un adattatore che non può ancora salvare (per esempio un nome svuotato mentre si scrive) restituisce RIMANDA: niente
 // rilettura, il valore della pagina resta e si riprova alla modifica successiva.
 export const RIMANDA = 'ishtar:rimanda';
