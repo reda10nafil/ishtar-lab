@@ -112,8 +112,8 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Testata Orders con sottotitolo, Export e New order | fatto e provato | T11 · fase 5 | (nota 02) **22/12 (T11):** il sottotitolo conta davvero gli ordini degli ultimi 30 giorni (prima tutti) |
-| Schede All orders, Packing board con contatore, Returns con contatore | fatto, forma diversa | fase 1 · T05 | Packing board con contatore (fase 1). In più Drafts, che il titolare non capisce (T05). Contatore su Returns da verificare **22/12:** contatore su Resi visto (3 in demo; il riferimento ne ha uno su Returns) |
-| (titolare) Scheda Drafts comprensibile: che cosa sono le bozze e come diventano ordini | manca | T05 | La scheda c'è (schede con «trasforma in ordine» ed «elimina bozza», codice), ma niente spiega a cosa serve: il titolare non la capisce (T05, aperto) |
+| Schede All orders, Packing board con contatore, Returns con contatore | fatto, forma diversa | fase 1 · T05 | Packing board con contatore (fase 1). In più Drafts, che il riferimento non ha (`#/orders/drafts` del riferimento torna a All orders); resa chiara in T05 (riga sotto). Contatore su Returns da verificare **22/12:** contatore su Resi visto (3 in demo; il riferimento ne ha uno su Returns) |
+| (titolare) Scheda Drafts comprensibile: che cosa sono le bozze e come diventano ordini | fatto e provato | T05 | **23/12 (T05):** sottotitolo «Ordini iniziati ma non ancora confermati. Restano qui finché non li trasformi in ordine: da quel momento passano in Preparazione.»; stato vuoto «Un ordine rimasto a metà compare qui, pronto per essere trasformato in ordine.»; il foglio «Converti D-n in ordine» dice di controllare articoli e cliente e che la bozza sparisce. Testi veri in demo e nei dati reali (nel pannello nessun pulsante crea una bozza: nei dati reali nasce solo da un ordine la cui conferma non riesce). Scheda: data piena, niente «da» senza autore, niente nota vuota; piede su due righe nelle card strette (il pulsante usciva a 1920, 1440 e 390). IT/EN, demo e dati reali con bozze finte (`page.route`) |
 | Riga con numero di ordini e totale trattenuto, aggiornata a ogni filtro | fatto e provato | T11 · fase 5 | **22/12 (T11):** sopra la tabella «N ordini · X trattenuti · rimborsi e annulli esclusi», segue chip, canale, periodo e ricerca; quando si seleziona lascia il posto alla barra (demo e dati reali simulati) |
 | Ricerca per numero, cliente o prodotto | fatto e provato | T11 · fase 5 | (nota 02; il codice cerca anche nel nome del prodotto) |
 | Filtro canale | fatto, forma diversa | T11 · fase 5 | Gruppo di pulsanti All/Online/Shop/Wholesale invece della tendina; canali social e mercato senza dati (T06) |
@@ -490,6 +490,7 @@ Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fu
 
 - **Dashboard:** asse Y con etichette ripetute sui valori piccoli (T13); riquadro di suggerimento con testo fisso che contraddice i dati (T16); voci dell'attività del team con il nome della persona come soggetto (T16); contatori delle visite diversi nella stessa schermata (T16).
 - **Ordini:** risolti in T11 (22/12): id del database al posto del numero in elenco, ricerca e scheda cliente; conferma del rimborso con l'id del database. Aperti: «Distinta» nella scheda ordine dà solo un avviso, non stampa (T24); nella scheda il «Totale» non toglie il rimborso elencato sopra (4138 in demo: 12 + 4,50 − 12 → «Totale 16,50») (T24); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12). Risolto in T12 il 23/12 (D14): annullando, Medusa 2.22.3 rimborsa i pagamenti incassati (`cancelOrderWorkflow` con `refundCapturedPaymentsWorkflow`), quindi l'ordine annullato ha un incasso e un rimborso veri; ora contano entrambi nel conto economico, ognuno nel suo mese (elenco a parte `cancelledMoney`, sola lettura, mai nella demo).
+- **Bozze (da T05, 23/12):** «Elimina» nei dati reali dà errore (l'API non ha l'azione) e il pannello non sa creare una bozza («Nuovo ordine» ha solo Crea ordine): vanno fatti insieme, rotta di eliminazione nel backend e «Salva come bozza», altrimenti si accumulano bozze che non si cancellano (T24); riga di una bozza che non corrisponde a un prodotto del catalogo: nome vuoto e miniatura «?» (T24); bozze della demo datate 18-21 dicembre, dopo l'orologio simulato (la scheda ora mostra la data piena; date da riallineare con resi e ingrosso, T24).
 - **Packing board:** risolti in T11 (22/12): messaggio con «Ricarica» e «Tutti gli ordini» se il modulo della board non si carica; a 820 riga con i nomi delle quattro colonne in alto. Aperto: board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
 - **Resi:** risolti in T11 (22/12): stato vuoto in tre casi (nessun reso, nessuno aperto, filtro vuoto); filtro Tutti / Aperti riprovato in demo e con dati reali finti. Aperto: nella demo i resi sono datati dopo l'orologio del pannello (15-21 dicembre contro 30 ottobre), dato dimostrativo da riallineare (T24).
 - **Prodotti:** «Draft» su tutte le righe delle scorte e «Attivi» + «Draft» insieme nel dettaglio (T17); 81 nei chip contro 82 articoli (T17); valore del magazzino e «N sul negozio» che cambiano fra due letture (T17).
@@ -524,10 +525,10 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 170 |
+| fatto e provato | 171 |
 | fatto, forma diversa | 87 |
 | logica fatta, manca a schermo | 1 |
-| manca | 49 |
+| manca | 48 |
 | deciso di non farlo | 9 |
 | bloccato da | 27 |
 | da verificare | 10 |
@@ -539,7 +540,7 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 |---|---|---|---|---|---|---|---|---|
 | 0 Generale: menu, layout, lingue | 14 | 6 | 0 | 0 | 1 | 0 | 0 | 21 |
 | 1 Dashboard (nota 01) | 4 | 19 | 0 | 13 | 0 | 5 | 1 | 42 |
-| 2 Ordini › All orders e scheda ordine (nota 02) | 20 | 7 | 0 | 1 | 0 | 0 | 0 | 28 |
+| 2 Ordini › All orders e scheda ordine (nota 02) | 21 | 7 | 0 | 0 | 0 | 0 | 0 | 28 |
 | 3 Orders › Packing board (nota 03) | 20 | 3 | 0 | 0 | 0 | 0 | 0 | 23 |
 | 4 Orders › Returns (nota 04) | 12 | 0 | 0 | 2 | 0 | 0 | 0 | 14 |
 | 5 Products › Catalog, Stock, Collections (nota 05) | 10 | 12 | 1 | 10 | 0 | 0 | 1 | 34 |
@@ -559,9 +560,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 50** (manca 49, logica fatta ma non a schermo 1).
+- **Da fare per intero: 49** (manca 48, logica fatta ma non a schermo 1).
 - Da portare alla forma del riferimento: 87 (la funzione c'è già; per alcune la proposta è tenerle così).
 - Da guardare a schermo, con il motivo nella riga: 10.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 9.
-- Fatte e provate: 170.
+- Fatte e provate: 171.
