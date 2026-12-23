@@ -11,6 +11,8 @@ export type CodiceValuta = (typeof VALUTE)[number]["codice"]
 
 export type Indirizzo = { via: string; cap: string; citta: string; provincia: string; paese: string }
 export type DatiNegozio = {
+  /** Nome legale dell'impresa: si stampa sulle fatture. Vuota se coincide con il nome del negozio. */
+  ragione_sociale: string
   email: string
   telefono: string
   indirizzo: Indirizzo
@@ -32,6 +34,7 @@ export type Store = { id: string; name: string; metadata: Record<string, unknown
 
 const PREDEFINITE: Impostazioni = {
   negozio: {
+    ragione_sociale: "",
     email: "",
     telefono: "",
     indirizzo: { via: "", cap: "", citta: "", provincia: "", paese: "Italy" },

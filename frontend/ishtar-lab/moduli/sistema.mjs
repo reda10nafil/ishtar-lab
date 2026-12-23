@@ -18,7 +18,9 @@ const conMinuscola = s => (s ? s[0].toLowerCase() + s.slice(1) : s);
 const LOCALI = ['announcement', 'freeShip', 'flat', 'express', 'localPickup', 'themeAccent'];
 const AVVISI_LOCALI = ['orders', 'returns', 'reviews', 'digest'];
 const LOCALI_NEUTRI = { announcement: '', freeShip: 0, flat: 0, express: 0, localPickup: false, themeAccent: 'rose' };
-const CAMPI_NEGOZIO = ['store', 'email', 'phone', 'address', 'vatNo', 'currency', 'vat', 'goal', 'goalMonth'];
+const CAMPI_NEGOZIO = ['store', 'legalName', 'email', 'phone', 'address', 'vatNo', 'currency', 'timeZone', 'vat', 'goal', 'goalMonth'];
+// Avvisi del pannello che nel database sono fonti della campanella: chiave nello stato → id della fonte.
+const AVVISI_SERVER = { stock: 'scorte', chats: 'chat' };
 
 // Indirizzo strutturato delle API ↔ riga unica del pannello: «via, CAP città, provincia, paese».
 export function indirizzoTesto(ind = {}) {
@@ -45,18 +47,21 @@ export function localiDa(settings = {}) {
   const fuori = {};
   for (const k of LOCALI) fuori[k] = s[k] ?? LOCALI_NEUTRI[k];
   fuori.alerts = {};
-  for (const k of ['stock', ...AVVISI_LOCALI]) fuori.alerts[k] = s.alerts?.[k] ?? true;
+  for (const k of [...Object.keys(AVVISI_SERVER), ...AVVISI_LOCALI]) fuori.alerts[k] = s.alerts?.[k] ?? true;
   return fuori;
 }
 
 export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
-  const scorte = (fonti || []).find(f => f.id === 'scorte');
+  // Senza la fonte (server vecchio o preferenze non lette) resta il valore di questo browser.
+  const avviso = k => { const f = (fonti || []).find(x => x.id === AVVISI_SERVER[k]); return f ? !!f.attiva : !!locali.alerts[k]; };
   return {
     store: negozio.nome ?? '',
+    legalName: negozio.ragione_sociale ?? '',
     email: negozio.email ?? '',
     phone: negozio.telefono ?? '',
     address: indirizzoTesto(negozio.indirizzo),
     currency: negozio.valuta || 'EUR',
+    timeZone: negozio.fuso ?? '',
     vat: !!negozio.prezzi_con_iva,
     vatNo: negozio.partita_iva ?? '',
     // Solo quello del database, 0 se non c'è (T13, 23/12/2026): il valore nel browser è quello di fabbrica della demo (1.600 €),
@@ -67,7 +72,8 @@ export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
     announcement: locali.announcement,
     alerts: {
       orders: !!locali.alerts.orders,
-      stock: scorte ? !!scorte.attiva : !!locali.alerts.stock,
+      stock: avviso('stock'),
+      chats: avviso('chats'),
       returns: !!locali.alerts.returns,
       reviews: !!locali.alerts.reviews,
       digest: !!locali.alerts.digest,
@@ -93,18 +99,17 @@ export function negozioVersoServer(server, prima, dopo) {
     indirizzo: c.has('address') ? indirizzoStrutturato(dopo.address) : { ...indirizzoStrutturato(''), ...server.indirizzo },
     partita_iva: c.has('vatNo') ? testo(dopo.vatNo) : server.partita_iva ?? '',
     valuta: c.has('currency') ? String(dopo.currency || 'EUR').toUpperCase() : server.valuta,
-    fuso: server.fuso,
+    ragione_sociale: c.has('legalName') ? testo(dopo.legalName) : server.ragione_sociale ?? '',
+    fuso: (c.has('timeZone') && testo(dopo.timeZone)) || server.fuso,
     prezzi_con_iva: c.has('vat') ? !!dopo.vat : !!server.prezzi_con_iva,
     obiettivo_giornaliero: !toccato ? server.obiettivo_giornaliero ?? null : mese ? null : positivo(dopo.goal),
     obiettivo_mensile: toccato ? mese : server.obiettivo_mensile ?? null,
   };
 }
 
-// POST avvisi/preferenze sostituisce l'elenco intero: si cambia solo «scorte», le altre fonti restano come sono.
-export const disattivateCon = (fonti = [], scorteAttive) => [
-  ...fonti.filter(f => f.id !== 'scorte' && !f.attiva).map(f => f.id),
-  ...(scorteAttive ? [] : ['scorte']),
-];
+// POST avvisi/preferenze sostituisce l'elenco intero: cambiano solo le fonti in `scelte` ({scorte: true, chat: false}),
+// le altre restano come sono. Una fonte che il server non ha non si invia: la rifiuterebbe.
+export const disattivateCon = (fonti = [], scelte = {}) => fonti.filter(f => !(scelte[f.id] ?? f.attiva)).map(f => f.id);
 
 function localiDalBrowser() {
   try { return localiDa(JSON.parse(globalThis.localStorage?.getItem('lumelle:data') || 'null')?.settings); }
@@ -131,9 +136,10 @@ export const impostazioni = {
       const { negozio } = await api(`${P}/impostazioni`);
       await api(`${P}/impostazioni/negozio`, 'POST', negozioVersoServer(negozio, prima, dopo));
     }
-    if (!!prima.alerts?.stock !== !!dopo.alerts?.stock) {
+    const toccati = Object.keys(AVVISI_SERVER).filter(k => !!prima.alerts?.[k] !== !!dopo.alerts?.[k]);
+    if (toccati.length) {
       const { fonti } = await api(`${P}/avvisi/preferenze`);
-      await api(`${P}/avvisi/preferenze`, 'POST', { disattivate: disattivateCon(fonti, !!dopo.alerts?.stock) });
+      await api(`${P}/avvisi/preferenze`, 'POST', { disattivate: disattivateCon(fonti, Object.fromEntries(toccati.map(k => [AVVISI_SERVER[k], !!dopo.alerts?.[k]]))) });
     }
     const soloBrowser = [
       ...cambiati.filter(k => LOCALI.includes(k)),
@@ -227,7 +233,7 @@ export const team = {
 /* ───────────── Avvisi (stato.notices) ───────────── */
 
 const TONI = { errore: 'bad', attesa: 'warn', info: 'info' };
-const ICONE_AVVISO = { scorta: 'box', richiesta: 'help', prodotto: 'tag', modifica: 'edit', connettore: 'puzzle', correzione: 'edit', rifiuto: 'alert' };
+const ICONE_AVVISO = { scorta: 'box', richiesta: 'help', prodotto: 'tag', modifica: 'edit', connettore: 'puzzle', chat: 'chat', correzione: 'edit', rifiuto: 'alert' };
 // Le pagine della console (campo «a») diventano pagine del pannello; il router manda le sconosciute alla home.
 export function percorsoPannello(a) {
   const p = String(a ?? '');
@@ -235,6 +241,7 @@ export function percorsoPannello(a) {
   if (p.startsWith('/assistenza')) return 'help';
   if (p.startsWith('/revisione') || p.startsWith('/prodotti')) return 'products/catalogue';
   if (p.startsWith('/connettori')) return 'apps';
+  if (p.startsWith('/conversazioni')) return ['chats/open', ...p.split('/').slice(2, 3)].join('/');
   if (p.startsWith('/ordini')) return 'orders';
   return undefined;
 }

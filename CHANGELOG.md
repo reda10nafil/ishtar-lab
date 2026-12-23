@@ -680,3 +680,15 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - **Ticket 19, coda:** visto a schermo un codice che parte in futuro («Programmato · Inizio 28 dic», «Scheduled · Starts 28 Dec»); prima era provato solo dai test. `prova-sconti.js` ora lo comprende.
 - **Ticket 24, voci nuove:** in «Dati demo» la pagina Chat legge comunque il database vero; «Tu: …» manca nelle chat concluse o riaperte, perché il server non dice di chi è l'ultimo messaggio.
 - Prove: pannello 363/363, ponte 10 OK, bundle 11/11, 56 test della chat presenti solo su GitHub; console pulita su 36 pagine a 1440 e 390 nelle due modalità; catture IT/EN alle cinque larghezze affiancate al riferimento. Non provato: invio vero (nessun canale collegato) e una cliente vera (il database non ne ha).
+- GitHub (sì del titolare a ogni ticket): ramo `feat/riferimento-esterno-t20` (363dd0f) da `-t19`, commit-foto locale `foto/t20`, T20 [#23](https://github.com/reda10nafil/ishtar-lab/pull/23). Nel ramo: pannello 504/504, ponte 30 OK, consegna 4 OK, nessun dato personale nuovo. Main non toccato, niente unito.
+
+## 2026-12-23 (sera) — Ticket 21: Impostazioni, Aiuto e App
+
+- Negozio: ragione sociale facoltativa, stampata per prima fra i dati del venditore sulle fatture; fuso orario; valuta e regola dell'IVA scritte. Tolto il «20%» fisso, che non era un dato del negozio.
+- Team: «Togli» e «Ritira l'invito» con conferma; nei «Dati reali» restano solo i comandi che il server ha. Avvisi: «Chat», salvato per account. Aspetto: «Riduci movimento» segue il dispositivo, e ora ferma anche le animazioni CSS. Dati: ultime otto voci del registro; niente «Ripristina i dati demo» con i «Dati reali», perché avrebbe toccato il database.
+- Aiuto: otto argomenti a riquadri, 17 risposte, stato di server e database letto davvero.
+- App: consigliata per iniziare, ora dell'ultimo controllo dell'accesso, «Verifica» e «Scollega» dalla scheda.
+- Corretto: «Installate / Esplora» nel menu cambiava l'indirizzo ma non la pagina; aprendo App la finestra saltava in fondo, perché la pagina originale nascosta portava in vista la sua scheda; l'attività poteva mettere una voce nuova sotto una vecchia.
+- Backend: fonte `chat` negli avvisi, `ragione_sociale` nelle impostazioni del negozio; nessuna migrazione. Backup `backup/20261223-154107` creato e verificato prima; API riavviata.
+- Prove: `tools/prove-schermo/esegui.mjs` (nuovo) lancia le prove da riga di comando in un browser nascosto a parte. Pannello 382/382, ponte 10 OK, bundle ok, typecheck 0, backend 558/558, `prova-impostazioni.js` 37/37, console pulita su 36 pagine a 1440 e 390 nelle due modalità, catture IT/EN alle cinque larghezze affiancate al riferimento. Con risposte finte: team, app collegate e avviso di chat nei «Dati reali».
+- GitHub (sì del titolare a ogni ticket): ramo `feat/riferimento-esterno-t21` da `-t20`, commit-foto locale `foto/t21`, T21 [#24](https://github.com/reda10nafil/ishtar-lab/pull/24). Main non toccato, niente unito.

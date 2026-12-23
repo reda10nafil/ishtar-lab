@@ -1,7 +1,7 @@
 // Parti della pagina App e connettori senza stato: HTML delle guide, dei campi e dell'anteprima di import.
 // Separate dal componente per poterle provare con node --test (verifiche/connettori.test.mjs).
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/connettori.mjs.
-import { t, numero, locale } from "../lingua/lingua.mjs";
+import { t, numero, locale, data, ora } from "../lingua/lingua.mjs";
 
 export const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -29,6 +29,32 @@ export function modoAccesso(item) {
       return { etichetta: t("Chiave guidata"), azione: "salva" };
   }
 }
+
+/** Collegamenti che fanno già qualcosa nel pannello (gli altri per ora verificano solo l'accesso). */
+export const faQualcosa = (item) => /^(Funziona|Importa)/.test(item.uso || "");
+
+/**
+ * App consigliata in Esplora (ticket 21): la prima non ancora collegata che fa già qualcosa, nell'ordine del server
+ * (prima i messaggi dei clienti, poi gli import). `perche` = il motivo scritto sulla scheda. null se non ne resta nessuna.
+ */
+export function consigliata(items = []) {
+  const item = items.find((x) => x.id !== "demo" && x.stato === "non_collegato" && faQualcosa(x));
+  if (!item) return null;
+  return { item, perche: /^Funziona/.test(item.uso)
+    ? t("Funziona già da questo computer: i messaggi dei clienti arrivano nelle chat del pannello.")
+    : t("Funziona già da questo computer: porta qui i dati di un negozio che hai già, senza modificarlo.") };
+}
+
+/** Ultima verifica dell'accesso: non è una sincronizzazione, i messaggi e gli import hanno i loro tempi. */
+export function testoControllo(quando) {
+  const ms = Date.parse(quando ?? "");
+  return Number.isFinite(ms) ? t("Accesso controllato il {data} alle {ora}", { data: data(ms), ora: ora(ms) }) : t("Accesso non ancora controllato");
+}
+
+/** Domanda prima di scollegare: la stessa dalla scheda e dal dialogo. */
+export const domandaScollega = (item) => `${item.app
+  ? t("Vuoi scollegare {nome}? L'accesso salvato sarà rimosso; l'app sviluppatore resta.", { nome: item.nome })
+  : t("Vuoi scollegare {nome}? L'accesso salvato sarà rimosso.", { nome: item.nome })} ${t("I dati già importati restano nel pannello.")}`;
 
 /** Passi numerati della guida, con il link «Apri» quando il passo ne ha uno. */
 export function htmlPassi(passi = []) {

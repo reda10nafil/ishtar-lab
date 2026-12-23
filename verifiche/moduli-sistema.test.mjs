@@ -37,9 +37,9 @@ const LOCALI_PANNELLO = {
 test('impostazioni dal server: campi reali dalle API, campi senza corrispettivo dal pannello', () => {
   const s = negozioDaServer(NEGOZIO, FONTI, localiDa(LOCALI_PANNELLO));
   assert.deepEqual(s, {
-    store: 'Ishtar Lab', email: '', phone: '', address: 'Italy', currency: 'EUR', vat: false, vatNo: '', goal: 0, goalMonth: 0,
+    store: 'Ishtar Lab', legalName: '', email: '', phone: '', address: 'Italy', currency: 'EUR', timeZone: 'Europe/Rome', vat: false, vatNo: '', goal: 0, goalMonth: 0,
     announcement: 'Catalogo Ishtar Hub',
-    alerts: { orders: true, stock: true, returns: true, reviews: false, digest: true },   // stock dalla fonte «scorte»
+    alerts: { orders: true, stock: true, chats: true, returns: true, reviews: false, digest: true },   // stock dalla fonte «scorte»
     freeShip: 50, flat: 4.5, express: 7.95, localPickup: true, themeAccent: 'rose',
   });
   assert.equal(negozioDaServer({ ...NEGOZIO, obiettivo_giornaliero: 1200 }, FONTI, localiDa()).goal, 1200);
@@ -69,7 +69,7 @@ test('corpo del negozio: si parte dal server e cambiano solo i campi toccati', (
   const prima = negozioDaServer(server, FONTI, localiDa());
   const corpo = negozioVersoServer(server, prima, { ...prima, store: '  Prova Negozio ', goal: 1600 });
   assert.deepEqual(corpo, {
-    nome: 'Prova Negozio', email: 'negozio@example.test', telefono: '', indirizzo: server.indirizzo, partita_iva: '',
+    nome: 'Prova Negozio', ragione_sociale: '', email: 'negozio@example.test', telefono: '', indirizzo: server.indirizzo, partita_iva: '',
     valuta: 'EUR', fuso: 'Europe/Rome', prezzi_con_iva: false, obiettivo_giornaliero: 1600, obiettivo_mensile: null,
   });
   const conIndirizzo = negozioVersoServer(server, prima, { ...prima, address: 'Via Roma 1, 00100 Roma, Italy', vat: true, vatNo: 'IT123' });
@@ -97,9 +97,11 @@ test('obiettivo verso il server: uno solo nel database, il mese; toccare altro n
   assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_mensile: 24000 }, { goal: 1 }), [null, 24000]);
 });
 
-test('preferenze avvisi: cambia solo «scorte», le altre fonti spente restano spente', () => {
-  assert.deepEqual(disattivateCon(FONTI, false), ['modifiche', 'scorte']);
-  assert.deepEqual(disattivateCon(FONTI.map(f => (f.id === 'scorte' ? { ...f, attiva: false } : f)), true), ['modifiche']);
+test('preferenze avvisi: cambiano solo le fonti toccate, le altre spente restano spente', () => {
+  assert.deepEqual(disattivateCon(FONTI, { scorte: false }), ['modifiche', 'scorte']);
+  assert.deepEqual(disattivateCon(FONTI.map(f => (f.id === 'scorte' ? { ...f, attiva: false } : f)), { scorte: true }), ['modifiche']);
+  assert.deepEqual(disattivateCon([...FONTI, { id: 'chat', attiva: true }], { chat: false }), ['modifiche', 'chat']);
+  assert.deepEqual(disattivateCon(FONTI, { chat: false }), ['modifiche'], 'una fonte che il server non ha non si invia');
 });
 
 test('impostazioni: carica, salva il negozio e conserva i campi solo-browser dopo la rilettura', async () => {
@@ -372,4 +374,33 @@ test('contratto: chiavi, gruppi e tipo degli adattatori', () => {
   assert.equal(impostazioni.tipo, 'oggetto');
   assert.ok(tutti.filter(a => a !== impostazioni).every(a => a.tipo === undefined));
   assert.ok(tutti.every(a => typeof a.carica === 'function'));
+});
+
+test('ragione sociale e fuso (T21): dal server al pannello e ritorno, chi non li tocca non li cambia', () => {
+  const server = { ...NEGOZIO, ragione_sociale: 'Prova S.r.l.', fuso: 'Europe/Lisbon' };
+  const prima = negozioDaServer(server, FONTI, localiDa());
+  assert.deepEqual([prima.legalName, prima.timeZone], ['Prova S.r.l.', 'Europe/Lisbon']);
+  const coppia = cambio => { const c = negozioVersoServer(server, prima, { ...prima, ...cambio }); return [c.ragione_sociale, c.fuso]; };
+  assert.deepEqual(coppia({ phone: '1' }), ['Prova S.r.l.', 'Europe/Lisbon']);
+  assert.deepEqual(coppia({ legalName: ' Altra S.p.A. ', timeZone: 'Asia/Dubai' }), ['Altra S.p.A.', 'Asia/Dubai']);
+  assert.deepEqual(coppia({ legalName: '', timeZone: '' }), ['', 'Europe/Lisbon'], 'il fuso non resta mai vuoto');
+  assert.equal(negozioDaServer({ ...NEGOZIO, fuso: undefined }, FONTI, localiDa()).timeZone, '');
+});
+
+test('avviso chat (T21): interruttore dalla fonte «chat», campanella con icona e pagina della conversazione', async () => {
+  const conChat = attiva => negozioDaServer(NEGOZIO, [...FONTI, { id: 'chat', attiva }], localiDa()).alerts.chats;
+  assert.deepEqual([conChat(false), conChat(true)], [false, true]);
+  assert.equal(negozioDaServer(NEGOZIO, FONTI, localiDa({ alerts: { chats: false } })).alerts.chats, false, 'server senza la fonte: vale il browser');
+  azzeraLocali();
+  const fonti = [...FONTI, { id: 'chat', attiva: true }];
+  const { api, chiamate } = finta(path => (path === '/api/m/avvisi/preferenze' ? { fonti } : { negozio: NEGOZIO }));
+  const prima = negozioDaServer(NEGOZIO, fonti, localiDa());
+  const ctx = contesto(api);
+  await impostazioni.aggiorna(prima, { ...prima, alerts: { ...prima.alerts, chats: false } }, ctx);
+  assert.deepEqual(chiamate.map(c => `${c.method} ${c.path}`), ['GET /api/m/avvisi/preferenze', 'POST /api/m/avvisi/preferenze']);
+  assert.deepEqual(chiamate[1].body, { disattivate: ['modifiche', 'chat'] });
+  assert.deepEqual(ctx.avvisiDati, [], 'si salva nel database, non solo nel browser');
+  const a = avvisoDaServer({ chiave: 'chat:conv_1:9', titolo: 'New message from Anna', dettaglio: 'Ciao', a: '/conversazioni/conv_1', quando: '2026-12-23T10:00:00Z', gravita: 'attesa', letto: false });
+  assert.deepEqual([a.icon, a.href, a.read, a.tone, a.body], ['chat', 'chats/open/conv_1', false, 'warn', 'Ciao']);
+  assert.equal(percorsoPannello('/conversazioni'), 'chats/open');
 });

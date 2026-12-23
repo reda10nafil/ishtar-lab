@@ -19,6 +19,7 @@ import {
   fattureDemo, soloDemo, giornoDi, giorniFra, scadenzaDa, chiaveFattura, trovaPerChiave, opzioniDataCorta, MASSIMO_RIGHE,
 } from './fatture.mjs';
 import { t, soldi, giorno as giornoCalendario } from '../lingua/lingua.mjs';
+import { ragioneDaStampare } from './impostazioni.mjs';
 
 const FILTRO = 'ishtar:fatture-filtro';
 const FILTRI = [['', t('Tutte')], ['bozza', t('Bozze')], ['inviata', t('Inviate')], ['scaduta', t('Scadute')], ['pagata', t('Pagate')], ['annullata', t('Annullate')]];
@@ -187,7 +188,7 @@ function htmlConti(conti) {
 // che stanno nei 480 px del pannello e nel foglio del telefono.
 function htmlDocumento(f, g) {
   const n = stato.settings || {};
-  const venditore = [n.address, n.vatNo ? t('P. IVA {numero}', { numero: n.vatNo }) : '', n.email, n.phone].filter(Boolean).map(h).join('<br>');
+  const venditore = [ragioneDaStampare(n), n.address, n.vatNo ? t('P. IVA {numero}', { numero: n.vatNo }) : '', n.email, n.phone].filter(Boolean).map(h).join('<br>');
   const dest = f.to || {};
   const contatto = [dest.referente, dest.email].filter(Boolean).map(h).join(' · ');
   const indirizzo = [dest.indirizzo, [dest.cap, dest.citta].filter(Boolean).join(' '), dest.partita_iva ? t('P. IVA {numero}', { numero: dest.partita_iva }) : ''].filter(Boolean).map(h).join('<br>');

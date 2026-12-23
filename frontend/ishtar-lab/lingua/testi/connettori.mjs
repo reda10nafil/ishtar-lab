@@ -322,6 +322,20 @@ export const EN = {
   "L'indirizzo del token deve essere HTTPS pubblico": 'The token address must be public HTTPS',
   'Indica almeno un percorso': 'Enter at least one path',
   'Il sito non è raggiungibile': 'The site is not reachable',
+  // App consigliata e gestione dalla scheda (ticket 21)
+  'App consigliata': 'Recommended app',
+  'CONSIGLIATA PER INIZIARE': 'RECOMMENDED TO START WITH',
+  'Funziona già da questo computer: i messaggi dei clienti arrivano nelle chat del pannello.': 'Already works from this computer: customer messages arrive in the panel’s chats.',
+  'Funziona già da questo computer: porta qui i dati di un negozio che hai già, senza modificarlo.': 'Already works from this computer: brings in data from a shop you already have, without changing it.',
+  'Accesso controllato il {data} alle {ora}': 'Access checked on {data} at {ora}',
+  'Accesso non ancora controllato': 'Access not checked yet',
+  'I dati già importati restano nel pannello.': 'Data already imported stays in the panel.',
+  'Scollegarli non cancella i dati già importati.': 'Disconnecting them doesn’t delete data already imported.',
+  'Accesso a {nome} funzionante': 'Access to {nome} works',
+  'Verifica l\'accesso a {nome}': 'Check access to {nome}',
+  'Verifica': 'Check',
+  'Scollega': 'Disconnect',
+  'Scollega {nome}': 'Disconnect {nome}',
 };
 
 export const IT = {

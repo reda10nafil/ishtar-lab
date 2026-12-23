@@ -22,8 +22,25 @@ test('vecchi indirizzi di Analytics: Finance → Finances › Profit & loss, Inv
   assert.equal(indirizzoNuovo('#/analytics/invoices/abc'), '#/invoices');
 });
 
+test('«#/apps» da solo apre Esplora, come nello script d’avvio', () => {
+  for (const h of ['#/apps', '#apps', '#/apps/', '#/apps?collegato=telegram']) assert.equal(indirizzoNuovo(h), '#/apps/browse', h);
+  // Lo script d'avvio, eseguito davvero: indirizzo finale, esito del login passato alla pagina, segno per il foglio di stile.
+  const html = readFileSync(new URL('../frontend/ishtar-lab/index.html', import.meta.url), 'utf8');
+  const [pezzo] = /var app = [\s\S]*?d\.toggleAttribute\('data-il-app'[^\n]*\n/.exec(html);
+  const apri = hash => {
+    const window = {}, location = { hash }; let segno;
+    new Function('window', 'location', 'history', 'd', pezzo)(window, location, { replaceState: (_, __, h) => { location.hash = h; } }, { toggleAttribute: (_, si) => { segno = si; } });
+    return [location.hash, window.__ilRitornoApp, segno];
+  };
+  assert.deepEqual(apri('#/apps'), ['#/apps/browse', undefined, true]);
+  assert.deepEqual(apri('#/apps?collegato=telegram'), ['#/apps/installed', 'collegato', true]);
+  assert.deepEqual(apri('#/apps?errore=accesso%20negato'), ['#/apps/browse', 'errore', true]);
+  assert.deepEqual(apri('#/apps/installed'), ['#/apps/installed', undefined, true]);
+  assert.deepEqual(apri('#/home'), ['#/home', undefined, false]);
+});
+
 test('gli altri indirizzi restano come sono', () => {
-  for (const h of ['', '#/', '#/analytics', '#/analytics/sales', '#/analytics/financed', '#/finances/overview', '#/invoices', null, undefined]) {
+  for (const h of ['#/apps/browse', '#/apps/installed', '#/apps/installed?x=1', '#/appsx', '', '#/', '#/analytics', '#/analytics/sales', '#/analytics/financed', '#/finances/overview', '#/invoices', null, undefined]) {
     assert.equal(indirizzoNuovo(h), null, String(h));
   }
 });

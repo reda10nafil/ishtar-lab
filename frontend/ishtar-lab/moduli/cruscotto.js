@@ -16,12 +16,13 @@
 // misurate: conversione «—», nessuna linea inventata per i clienti di ritorno. (La linea del kit parte da 1: la conversione,
 // pochi centesimi, gli va data in punti base o resta piatta.)
 // coda(), venduti(), spunto(), attivita(): dati e testi per le parti rimaste nel bundle.
-import { data, tr } from '../lingua/lingua.mjs';
+import { data } from '../lingua/lingua.mjs';
 import {
   vendite, canaliAccesi, obiettivoMese, conversioneSette, conversioneGiorni, numeriInCima, ultimiOrdini, codaPreparazione,
   piuVenduti, spunto, valoreOrdine, variazione, INTERVALLI_CRUSCOTTO, CANALI, TESTI, TESTI_CRUSCOTTO as T,
 } from './vendite.mjs';
 import { usaPresenze } from './presenze.js';
+import { rigaAttivita } from './attivita.js';
 
 const reale = () => globalThis.IshtarModuli?.modalita === 'reale';
 const nomeMese = ms => data(ms, { month: 'long' });
@@ -218,17 +219,7 @@ export function creaCruscotto(k) {
     return { titolo: T.spuntoTitolo, testo: T.spuntoTesto };
   };
 
-  /**
-   * Una riga dell'attività. Le voci del database dicono cosa è successo («collection deleted»), non «chi ha fatto cosa»: lì
-   * il fatto va per primo e la persona sta nella riga piccola. Le altre restano «Nome ha fatto questo».
-   */
-  const attivita = (voce, persona) => {
-    const nome = persona?.name.split(' ')[0];
-    if (voce.fatto) return [j('b', { children: maiuscola(tr(voce.what)) }, 'cosa'), j('small', { children: [nome, k.quando(voce.t)].filter(Boolean).join(' · ') }, 'chi')];
-    // Le voci d'esempio parlano ancora di colate (il pannello era di una bottega di candele): qui sono riordini.
-    const cosa = voce.what.replace(/^started a pour of /, 'restocked ');
-    return [j('b', { children: nome ?? tr('Someone') }, 'chi'), ' ', voce.href ? j('a', { href: `#/${voce.href}`, children: cosa }, 'cosa') : cosa, j('small', { children: k.quando(voce.t) }, 'quando')];
-  };
+  const attivita = rigaAttivita(k);
 
   /** I quattro numeri: {valore, variazione, serie (null = nessuna linea), formato?}. */
   function riquadri() {

@@ -2,7 +2,7 @@
 // Uso: node --test verifiche/connettori.test.mjs (dalla cartella redx).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { daImportare, escapeHtml, htmlCampi, htmlEsempi, htmlPassi, htmlRiepilogo, linkSicuro, modoAccesso, testoEsito, valoriConPrefisso } from "../frontend/ishtar-lab/connettori/viste.mjs";
+import { consigliata, daImportare, domandaScollega, escapeHtml, htmlCampi, htmlEsempi, htmlPassi, htmlRiepilogo, linkSicuro, modoAccesso, testoControllo, testoEsito, valoriConPrefisso } from "../frontend/ishtar-lab/connettori/viste.mjs";
 
 test("azione principale secondo il modo e l'app", () => {
   assert.equal(modoAccesso({ nome: "Google", modo: "login", app: { configurata: true } }).azione, "login");
@@ -56,4 +56,28 @@ test("anteprima: riepilogo, esempi con differenze e conteggio da importare", () 
   assert.match(htmlEsempi("ordini", [{ azione: "nuovo", numero: "#1", data: "2026-11-01T10:00:00Z", totale: 98, valuta: "EUR", righe: [{}, {}] }]), /#1<\/td><td>0?1\/11\/2026<\/td><td>98 EUR<\/td><td>2<\/td><td><span class="il-con-pill collegato">Nuovo</);
   assert.equal(testoEsito({ creati: 4, collegati: 2, saltati: 1 }), "Import completato: 4 creati, 2 collegati, 1 saltati.");
   assert.equal(escapeHtml(`"'`), "&quot;&#39;");
+});
+
+test("app consigliata: la prima non collegata che fa già qualcosa, mai la prova né chi verifica soltanto", () => {
+  const items = [
+    { id: "instagram", nome: "Instagram", stato: "non_collegato", uso: "Per ora verifica solo l'accesso" },
+    { id: "demo", nome: "Prova", stato: "non_collegato", uso: "Funziona: prova" },
+    { id: "telegram", nome: "Telegram", stato: "non_collegato", uso: "Funziona: i messaggi arrivano" },
+    { id: "shopify", nome: "Shopify", stato: "non_collegato", uso: "Importa prodotti" },
+  ];
+  assert.equal(consigliata(items).item.id, "telegram");
+  assert.match(consigliata(items).perche, /messaggi dei clienti/);
+  items[2].stato = "collegato";
+  assert.equal(consigliata(items).item.id, "shopify");
+  assert.match(consigliata(items).perche, /senza modificarlo/);
+  items[3].stato = "errore";
+  assert.equal(consigliata(items), null);
+  assert.equal(consigliata(undefined), null);
+});
+
+test("scheda di un'app collegata: ora del controllo e domanda prima di scollegare", () => {
+  assert.match(testoControllo("2026-12-23T10:00:00Z"), /^Accesso controllato il 23 dic 2026 alle \d{2}:\d{2}$/);
+  for (const x of [null, undefined, "", "ieri"]) assert.equal(testoControllo(x), "Accesso non ancora controllato");
+  assert.match(domandaScollega({ nome: "Telegram", app: null }), /^Vuoi scollegare Telegram\? L'accesso salvato sarà rimosso\. I dati già importati restano nel pannello\.$/);
+  assert.match(domandaScollega({ nome: "Google", app: {} }), /l'app sviluppatore resta/);
 });

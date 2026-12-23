@@ -29,3 +29,7 @@ Percorso: `#/settings`, schede Negozio, Team, Spedizioni (in più), Avvisi, Aspe
 3. Avvisi: chat; versamenti quando ci sarà un sistema di pagamento.
 4. Dati: attività recente del team anche qui (o un collegamento al registro).
 5. Team: «Rimuovi» non visto nel nostro elenco; inviti senza email reale.
+
+## Aggiornamento del 23 dicembre 2026 (ticket 21)
+
+Punti 1, 2, 4 e 5 chiusi: ragione sociale, fuso orario, valuta e regola dell'IVA scritte (senza la percentuale fissa), «Riduci movimento» che segue il dispositivo, attività recente in Dati, «Togli» nel team. Punto 3: avviso per le chat fatto; i versamenti aspettano un sistema di pagamento (T22). Nei «Dati reali» la scheda Dati non propone più «Ripristina i dati demo». Dettagli nel ticket 21.

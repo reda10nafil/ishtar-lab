@@ -25,3 +25,7 @@ Percorso: `#/apps` (gruppo Extend). Venti connettori veri (social, messaggi, spe
 2. Voto, numero di negozi e prezzo: non ci sono dati veri per i nostri connettori; proposta da decidere: non farlo (sono numeri di un catalogo commerciale).
 3. Collegate: ora dell'ultima sincronizzazione, Sincronizza, Rimuovi con la frase «togliere non cancella i dati»; da provare con un connettore finto collegato.
 4. Collegare davvero un servizio resta bloccato dagli account del titolare.
+
+## Aggiornamento del 23 dicembre 2026 (ticket 21)
+
+Punti 1 e 3 chiusi: app consigliata, «Accesso controllato il…», «Verifica» e «Scollega» con la frase sui dati che restano, provati con connettori finti. Punto 2 deciso: voto, negozi e prezzo non si mostrano. In più: il menu «Installate / Esplora», la briciola e la pagina dicono sempre la stessa cosa, e la pagina non si apre più già scorsa in fondo. Resta il punto 4 (account). Dettagli nel ticket 21.

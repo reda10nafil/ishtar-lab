@@ -28,3 +28,7 @@ Percorso: `#/help`.
 1. Riga di stato dei servizi: da noi si potrebbe mostrare lo stato vero dell'API e del database locali (proposta da decidere).
 2. Argomenti: mancano soldi, sconti, conversazioni con i clienti, app; forma a riquadri con sottotitolo invece dei chip.
 3. Domande frequenti: aggiungere quelle delle pagine nuove (Finanze, Fatture, Recensioni, Sconti) quando le pagine sono fatte.
+
+## Aggiornamento del 23 dicembre 2026 (ticket 21)
+
+I tre punti sono chiusi: riga di stato con il server e il database veri, otto argomenti a riquadri, 17 domande con quelle di Finanze, Fatture, Sconti, Recensioni e App. Restano da rivedere nel ticket 24 gli orari dell'assistenza e la promessa di risposta entro due ore. Dettagli nel ticket 21.

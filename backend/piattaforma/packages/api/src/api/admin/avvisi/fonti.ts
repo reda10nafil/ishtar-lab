@@ -6,8 +6,11 @@ import type { Attore } from "../../../modules/assistenza/service"
 import { CONNECTORS_MODULE } from "../../../modules/connectors"
 import { trovaServizio } from "../../../modules/connectors/catalogo"
 import type ConnectorsModuleService from "../../../modules/connectors/service"
+import { CONVERSAZIONI_MODULE } from "../../../modules/conversazioni"
+import type ConversazioniModuleService from "../../../modules/conversazioni/service"
 import { interroga } from "../../utili"
 import { leggiScorte, scorteBasse } from "../magazzino/lib/scorte"
+import { chatInAvviso } from "./lib/chat"
 
 export type Profilo = "admin" | "azienda"
 export type Gravita = "info" | "attesa" | "errore"
@@ -218,6 +221,22 @@ export const FONTI: Fonte[] = [
         ...aperte.map((r) => richiestaInAvviso("Help request open", r)),
         ...risposte.map((r) => richiestaInAvviso("New reply to your request", r)),
       ]
+    },
+  },
+  {
+    id: "chat",
+    etichetta: "Chat messages",
+    descrizione: "When a customer message is waiting to be read.",
+    profilo: "admin",
+    permesso: ["conversazioni", "view"],
+    calcola: async ({ req }) => {
+      const conversazioni = req.scope.resolve<ConversazioniModuleService>(CONVERSAZIONI_MODULE)
+      const daLeggere = await conversazioni.listConversaziones({ stato: ["aperta", "in_attesa"], non_letti: { $gt: 0 } } as never, {
+        relations: ["identita"],
+        order: { ultimo_messaggio_il: "DESC" },
+        take: MASSIMO_PER_FONTE,
+      })
+      return daLeggere.map(chatInAvviso)
     },
   },
   {

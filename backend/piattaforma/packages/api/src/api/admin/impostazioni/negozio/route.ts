@@ -26,6 +26,8 @@ const obiettivo = z
 
 const Negozio = z.object({
   nome: z.string({ error: "Enter the store name" }).trim().min(1, "Enter the store name").max(120, "Store name is too long"),
+  // Facoltativi (ragione sociale, obiettivo del mese): chi salva senza conoscerli non li cancella.
+  ragione_sociale: breve("Legal name is too long", 160).optional(),
   email: z.union([z.literal(""), z.string({ error: "Invalid email" }).trim().email("Invalid email")], { error: "Invalid email" }),
   telefono: breve("Invalid phone number", 40).regex(/^[+\d\s()./-]*$/, "Invalid phone number"),
   indirizzo: z.object(
@@ -43,14 +45,18 @@ const Negozio = z.object({
   fuso: z.string({ error: "Choose a time zone" }).refine(fusoValido, "Invalid time zone"),
   prezzi_con_iva: z.boolean({ error: "Say whether prices include VAT" }),
   obiettivo_giornaliero: obiettivo,
-  // Facoltativo: chi salva senza conoscerlo non lo cancella.
   obiettivo_mensile: obiettivo.optional(),
 })
 
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const { nome, prezzi_con_iva, ...inviati } = valida(Negozio, req.body)
   const store = await leggiStore(req.scope)
-  const dati = { ...inviati, obiettivo_mensile: inviati.obiettivo_mensile === undefined ? impostazioniDi(store).negozio.obiettivo_mensile : inviati.obiettivo_mensile }
+  const salvate = impostazioniDi(store).negozio
+  const dati = {
+    ...inviati,
+    ragione_sociale: inviati.ragione_sociale ?? salvate.ragione_sociale,
+    obiettivo_mensile: inviati.obiettivo_mensile === undefined ? salvate.obiettivo_mensile : inviati.obiettivo_mensile,
+  }
   const attive = store.supported_currencies
   // La valuta scelta cambia solo come si mostrano gli importi: l'IVA segue la valuta in cui Medusa tiene i prezzi.
   const base = valutaBase(store)
