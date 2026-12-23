@@ -6,6 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MODIFICHE_T13 } from '../tools/bundle-t13.mjs';
+import { MODIFICHE_T16 } from '../tools/bundle-t16.mjs';
+import { superata } from './aiuto-bundle.mjs';
 import {
   vendite, finestra, canaliAccesi, obiettivoMese, conversioneSette, perCollezione, INTERVALLI, INTERVALLI_CRUSCOTTO, CANALI,
   TESTI, TESTI_CRUSCOTTO, TESTI_COLLEZIONI,
@@ -93,7 +95,7 @@ test('canali accesi: totale, linea, variazione e quote contano solo quelli', () 
 
 test('obiettivo del mese: quota, ritmo, mese prima solo se coperto, obiettivo assente o raggiunto', () => {
   const stato = { orders: [ordine(quando(2026, 7, 20), 1), ordine(quando(2026, 8, 10), 300), ordine(quando(2026, 9, 2), 700), ordine(quando(2026, 9, 30, 9), 230)] };
-  const m = obiettivoMese(stato, ORA, 100, R);
+  const m = obiettivoMese(stato, ORA, { goal: 100 }, R);
   assert.equal(m.obiettivo, 3100);
   assert.equal(m.incassato, 930);
   assert.equal(m.quota, 0.3);
@@ -101,14 +103,15 @@ test('obiettivo del mese: quota, ritmo, mese prima solo se coperto, obiettivo as
   assert.equal(m.ritmo, 1085, '2.170 € in due giorni, oggi compreso');
   assert.equal(m.mesePrima.ricavi, 300);
   assert.deepEqual(m.oggi, { ricavi: 230, ordini: 1 });
-  assert.equal(obiettivoMese({ orders: stato.orders.slice(1) }, ORA, 100, R).mesePrima.ricavi, null, 'dati dal 10 settembre: mese non coperto');
-  for (const nessuno of [0, null, undefined, NaN]) {
+  assert.equal(obiettivoMese({ orders: stato.orders.slice(1) }, ORA, { goal: 100 }, R).mesePrima.ricavi, null, 'dati dal 10 settembre: mese non coperto');
+  for (const nessuno of [undefined, null, {}, { goal: 0 }, { goal: NaN, goalMonth: 0 }]) {
     const z = obiettivoMese(stato, ORA, nessuno, R);
     assert.deepEqual([z.obiettivo, z.quota, z.raggiunto, z.ritmo], [0, 0, false, 0]);
   }
-  const fatto = obiettivoMese(stato, ORA, 10, R);
+  assert.equal(obiettivoMese(stato, ORA, { goal: 100, goalMonth: 1860 }, R).quota, 0.5, 'il mese vince sul giorno');
+  const fatto = obiettivoMese(stato, ORA, { goal: 10 }, R);
   assert.deepEqual([fatto.raggiunto, fatto.ritmo], [true, 0]);
-  assert.equal(obiettivoMese(stato, quando(2026, 9, 31, 23), 100, R).mancano, 0);
+  assert.equal(obiettivoMese(stato, quando(2026, 9, 31, 23), { goal: 100 }, R).mancano, 0);
 });
 
 test('conversione: ordini online sulle visite, zero senza visite', () => {
@@ -144,7 +147,8 @@ const alias = (s, da) => {
 };
 
 test('bundle serviti: modifiche presenti una volta, conti vecchi della home tolti', () => {
-  for (const [k, f] of Object.entries(BUNDLE)) for (const [, a] of MODIFICHE_T13[f]) if (a) assert.equal(testo[k].split(a).length - 1, 1, `${k}: «${a.slice(0, 70)}»`);
+  // Il ticket 16 riscrive apposta alcuni testi del 13 (spunto, «Adesso», componenti passati a creaCruscotto): quelli si saltano.
+  for (const [k, f] of Object.entries(BUNDLE)) for (const [, a] of MODIFICHE_T13[f]) if (a && !superata(f, a, MODIFICHE_T16)) assert.equal(testo[k].split(a).length - 1, 1, `${k}: «${a.slice(0, 70)}»`);
   assert.ok(!testo.home.includes('function ye(') && !testo.home.includes('function be('), 'serie e confronti dalla tabella demo');
 });
 
@@ -206,8 +210,8 @@ const crea = (stato, scelte = []) => {
   let i = 0;
   return creaCruscotto({
     R: jsx, L: { useState: v => [scelte[i++] ?? v, () => {}] }, stato: () => stato, ora: () => ORA, tabella, visite: q => Array(q).fill(100),
-    canali: CANALI.map(id => ({ id, short: id })), colori: {}, Impilato: 'Impilato', Divisa: 'Divisa', Anello: 'Anello', Seg: 'Seg', Delta: 'Delta', Numero: 'Numero', Icona: 'Icona', Vuoto: 'Vuoto',
-    fmt: { soldi: v => `€${Math.round(v)}`, compatto: v => `€${v}`, decimali: v => `€${v}`, perc: v => `${Math.round(v * 100)}%` },
+    canali: CANALI.map(id => ({ id, short: id })), colori: {}, Linea: 'Linea', Impilato: 'Impilato', Divisa: 'Divisa', Anello: 'Anello', Seg: 'Seg', Delta: 'Delta', Numero: 'Numero', Icona: 'Icona', Vuoto: 'Vuoto',
+    fmt: { soldi: v => `€${Math.round(v)}`, compatto: v => `€${v}`, decimali: v => `€${v}`, perc: v => `${Math.round(v * 100)}%`, num: String },
   });
 };
 const STATO = { orders: [vecchio, ordine(quando(2026, 9, 29), 60), ordine(quando(2026, 9, 22), 30)], returns: [], settings: { goal: 100 } };
@@ -219,7 +223,8 @@ test('riquadro grande con «Dati reali»: mai la tabella della demo, linea e quo
     assert.equal(letture, 0, `${id}: tabella fissa letta`);
     assert.equal(nodi(albero).find(x => x.tipo === 'Seg').props.options.length, 5);
   }
-  const tutti = nodi(con('reale', () => crea(STATO).Eroe()));
+  const tutti = nodi(con('reale', () => crea(STATO, ['7']).Eroe()));
+  assert.equal(nodi(con('reale', () => crea(STATO).Eroe())).find(x => x.tipo === 'Seg').props.value, '30', 'parte da 30 giorni');
   const grafico = tutti.find(x => x.tipo === 'Impilato');
   assert.equal(grafico.props.compare[5], 30);
   assert.equal(grafico.props.compareLabel, TESTI_CRUSCOTTO.prima[7]);

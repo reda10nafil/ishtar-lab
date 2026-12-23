@@ -21,6 +21,7 @@
 import { t, data, lingua } from '../lingua/lingua.mjs';
 import { totaleOrdine, variazione } from './finanza.mjs';
 import { rimborsatoDi } from './ordini-elenco.mjs';
+import { mensileDi } from './obiettivo.mjs';
 
 export { variazione };
 
@@ -270,17 +271,16 @@ export function canaliAccesi(v, accesi = CANALI) {
 }
 
 /**
- * Obiettivo del mese dall'obiettivo del giorno (Impostazioni › Negozio): {obiettivo, incassato, quota, raggiunto, giorni,
+ * Obiettivo del mese (`impostazioni` = settings dello stato, vedi obiettivo.mjs): {obiettivo, incassato, quota, raggiunto, giorni,
  * mancano (giorni dopo oggi), ritmo (quanto serve in ogni giorno che resta, oggi compreso; 0 se raggiunto), mese (inizio),
  * mesePrima:{da, ricavi|null (null se i dati non lo coprono tutto)}, oggi:{ricavi, ordini}}. Obiettivo 0 = non impostato.
  */
-export function obiettivoMese(stato = {}, ora, giornaliero, opzioni = {}) {
+export function obiettivoMese(stato = {}, ora, impostazioni, opzioni = {}) {
   const mov = movimenti(stato, ora, opzioni);
   const d = new Date(ora);
   const mese = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), primaDa = piuMesi(mese, -1);
   const giorni = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), mancano = giorni - d.getDate();
-  const alGiorno = Number(giornaliero) > 0 ? cent(giornaliero) : 0;
-  const obiettivo = alGiorno * giorni, qui = somma(mov, mese, ora + 1), oggi = totali(somma(mov, inizioGiorno(ora), ora + 1));
+  const obiettivo = cent(mensileDi(impostazioni, ora)), qui = somma(mov, mese, ora + 1), oggi = totali(somma(mov, inizioGiorno(ora), ora + 1));
   const manca = Math.max(0, obiettivo - qui.c);
   return {
     obiettivo: euro(obiettivo),
@@ -294,6 +294,42 @@ export function obiettivoMese(stato = {}, ora, giornaliero, opzioni = {}) {
     mesePrima: { da: primaDa, ricavi: inizioDati(mov) <= primaDa ? euro(somma(mov, primaDa, mese).c) : null },
     oggi: { ricavi: oggi.ricavi, ordini: oggi.ordini },
   };
+}
+
+/**
+ * I tre numeri in cima alla Dashboard: incasso di oggi finora e ordini di oggi contro una settimana prima alla stessa ora,
+ * incasso degli ultimi 7 giorni contro i 7 prima. {oggi, sette, ordini: {valore, variazione (null se non confrontabile)}},
+ * più ordini.serie = ordini al giorno negli ultimi 14 giorni.
+ */
+export function numeriInCima(stato = {}, ora, opzioni = {}) {
+  const oggi = vendite(stato, 'oggi', ora, opzioni), sette = vendite(stato, '7', ora, opzioni);
+  return {
+    oggi: { valore: oggi.totali.ricavi, variazione: oggi.variazioni.ricavi },
+    sette: { valore: sette.totali.ricavi, variazione: sette.variazioni.ricavi },
+    ordini: { valore: oggi.totali.ordini, variazione: oggi.variazioni.ordini, serie: vendite(stato, '30', ora, opzioni).ordiniPerSecchio.slice(-14) },
+  };
+}
+
+/** Ordini online sulle visite (un valore di `visite` per giorno, l'ultimo è oggi): lo stesso conto di Analytics › Traffic. */
+export function conversioneGiorni(stato = {}, ora, visite = []) {
+  const da = piuGiorni(inizioGiorno(ora), -(visite.length - 1)), totale = visite.reduce((s, x) => s + x, 0);
+  return totale ? (stato.orders || []).filter(o => o.channel === 'online' && o.t >= da && o.t <= ora).length / totale : 0;
+}
+
+/** Ultimi ordini già arrivati, dal più recente. */
+export const ultimiOrdini = (stato = {}, ora, quanti = 6) => (stato.orders || [])
+  .filter(o => Number.isFinite(o?.t) && o.t <= ora).sort((a, b) => b.t - a.t).slice(0, quanti);
+
+/**
+ * Coda di preparazione da un elenco di ordini in lavorazione: {righe, daPreparare (pagati, da imballare), pronti (imballati
+ * e pagati), attesa (non pagati, qualunque sia il passo)}. Righe: prima quelli da preparare, poi i pronti, poi chi deve
+ * ancora pagare; dentro ogni gruppo dal più recente.
+ */
+export function codaPreparazione(ordini = []) {
+  const gruppo = o => (o.pay === 'pending' ? 2 : o.fulfil === 'unfulfilled' ? 0 : 1);
+  const righe = [...ordini].sort((a, b) => gruppo(a) - gruppo(b) || b.t - a.t);
+  const conta = g => righe.filter(o => gruppo(o) === g).length;
+  return { righe, daPreparare: conta(0), pronti: conta(1), attesa: conta(2) };
 }
 
 /** Ordini online sulle visite degli ultimi 7 giorni, da `visite` (14 valori, dal più vecchio): {valore, variazione, serie}. */
@@ -391,6 +427,51 @@ export function piuRedditizi(stato = {}, ora, giorni = 30, quanti = 6) {
   }
   return [...per.values()].filter(x => x.c > 0).sort((a, b) => b.c - a.c || String(a.pid).localeCompare(String(b.pid)))
     .slice(0, quanti).map(x => ({ pid: x.pid, ricavi: euro(x.c), pezzi: x.pezzi }));
+}
+
+/**
+ * Prodotti più venduti, a pezzi, negli ultimi `giorni` fino a `ora` (tolti i resi), qualunque sia il loro stato nel catalogo:
+ * [{pid, pezzi, ricavi (nel periodo), sempre (ricavi di tutti gli ordini fino a `ora`)}].
+ */
+export function piuVenduti(stato = {}, ora, giorni = 30, quanti = 5) {
+  const sempre = new Map(piuRedditizi(stato, ora, 36500, Infinity).map(x => [x.pid, x.ricavi]));
+  return piuRedditizi(stato, ora, giorni, Infinity).filter(x => x.pezzi > 0)
+    .sort((a, b) => b.pezzi - a.pezzi || b.ricavi - a.ricavi || String(a.pid).localeCompare(String(b.pid)))
+    .slice(0, quanti).map(x => ({ ...x, sempre: sempre.get(x.pid) ?? x.ricavi }));
+}
+
+// ─── Spunto della Dashboard ─────────────────────────────────────────────────────────────────────────────────────────
+const SPUNTO_GIORNI = 30, SPUNTO_ORDINI = 20;
+/**
+ * Lo spunto, solo da dati presenti (nessuna causa dichiarata: due conti uno accanto all'altro):
+ * 1. l'ultima campagna partita da almeno due giorni e da non più di 30: quello che ha registrato e gli ordini online nei
+ *    due giorni dopo l'invio contro i due prima → {tipo: 'campagna', nome, ricavi, ordini, dopo, prima};
+ * 2. altrimenti il giorno della settimana con più ordini degli ultimi 90 giorni, se sono almeno 20 → {tipo: 'giorno',
+ *    giorno (nome), ordini, totale}; un pari merito non è uno spunto;
+ * 3. altrimenti {tipo: 'nessuno'}. Le campagne datate dopo `ora` non contano.
+ */
+export function spunto(stato = {}, ora) {
+  const due = 2 * GIORNO;
+  const campagna = (stato.campaigns || [])
+    .filter(c => c?.status === 'sent' && Number.isFinite(c.date) && c.date + due <= ora && c.date > ora - SPUNTO_GIORNI * GIORNO && Number(c.revenue) > 0)
+    .sort((a, b) => b.date - a.date)[0];
+  if (campagna) {
+    const online = (da, a) => (stato.orders || []).filter(o => o?.channel === 'online' && o.t >= da && o.t < a).length;
+    return {
+      tipo: 'campagna', nome: campagna.name, ricavi: Number(campagna.revenue), ordini: Number(campagna.orders) || 0,
+      dopo: online(campagna.date, campagna.date + due), prima: online(campagna.date - due, campagna.date),
+    };
+  }
+  const mappa = mappaAcquisti(stato, ora);
+  if (mappa.totale >= SPUNTO_ORDINI) {
+    const perGiorno = mappa.valori.map(r => r.reduce((s, x) => s + x, 0));
+    const max = Math.max(...perGiorno);
+    if (perGiorno.filter(x => x === max).length === 1) {
+      const giorno = data(new Date(2026, 0, 5 + perGiorno.indexOf(max)).getTime(), { weekday: 'long' }); // il 5 gennaio 2026 è lunedì
+      return { tipo: 'giorno', giorno, ordini: max, totale: mappa.totale };
+    }
+  }
+  return { tipo: 'nessuno' };
 }
 
 // ─── Mappa degli acquisti: ordini per giorno della settimana e fascia di tre ore ───────────────────────────────────
@@ -508,11 +589,63 @@ export const TESTI_CRUSCOTTO = {
   ritmo: t('Serve al giorno'),
   raggiunto: t('raggiunto'),
   mesePrima: mese => t('{mese} si è chiuso a', { mese }),
-  cambiaObiettivo: t('Cambia l’obiettivo del giorno'),
-  obiettivo: t('Obiettivo del giorno'),
+  cambiaObiettivo: t('Cambia l’obiettivo del mese'),
+  obiettivo: t('Obiettivo del mese'),
   senzaObiettivo: t('da impostare'),
   spuntoTitolo: t('Nessuno spunto per ora'),
   spuntoTesto: t('Gli spunti arrivano quando le campagne e gli ordini danno qualcosa da confrontare.'),
+  spuntoCampagna: (nome, importo) => t('{nome}: {importo} registrati dalla campagna', { nome, importo }),
+  spuntoCampagnaTesto: (dopo, prima) => t('Ordini online nei due giorni dopo l’invio: {dopo}. Nei due giorni prima: {prima}.', { dopo, prima }),
+  spuntoGiorno: giorno => t('Il giorno con più ordini è {giorno}', { giorno }),
+  spuntoGiornoTesto: (n, totale) => t('{n} ordini su {totale} negli ultimi 90 giorni.', { n, totale }),
+  // Tre numeri in cima al riquadro grande
+  inCima: t('Oggi in breve'),
+  oggiFinora: t('Oggi finora'),
+  ultimi7: t('Ultimi 7 giorni'),
+  ordiniOggi: t('Ordini di oggi'),
+  suSettimana: t('su una settimana fa'),
+  suSette: t('sui 7 giorni prima'),
+  ordini14: t('Ordini al giorno, ultimi 14 giorni'),
+  // Adesso
+  adesso: t('Adesso'),
+  sulNegozio: t('Sul negozio online'),
+  persone: t('persone in visita'),
+  navigano: t('Navigano'),
+  carrelli: t('Carrelli aperti'),
+  pagamento: t('Al pagamento'),
+  conversione30: t('Conversione, 30 giorni'),
+  traffico: t('Visite'),
+  visiteVuoteTesto: t('Arrivano con il negozio online o con Google Analytics.'),
+  // Testata e coda
+  daPreparareTestata: n => (n === 0 ? t('nessun ordine da preparare') : n === 1 ? t('1 ordine da preparare') : t('{n} ordini da preparare', { n })),
+  coda: (daPreparare, pronti, attesa) => [
+    daPreparare === 1 ? t('1 ordine pagato che aspetta') : t('{n} ordini pagati che aspettano', { n: daPreparare }),
+    pronti ? (pronti === 1 ? t('1 pronto da spedire') : t('{n} pronti da spedire', { n: pronti })) : '',
+    attesa ? (attesa === 1 ? t('1 da pagare') : t('{n} da pagare', { n: attesa })) : '',
+  ].filter(Boolean).join(' · '),
+  bacheca: t('Bacheca'),
+  imballato: t('Imballato'),
+  articoli: n => (n === 1 ? t('{n} articolo', { n }) : t('{n} articoli', { n })),
+  // Ultimi ordini
+  ultimiOrdini: t('Ultimi ordini'),
+  ultimiOrdiniSotto: t('Clicca una riga per aprirla'),
+  vediTutti: t('Vedi tutti'),
+  colonne: { ordine: t('Ordine'), cliente: t('Cliente'), articoli: t('Articoli'), arrivato: t('Arrivato'), canale: t('Canale'), totale: t('Totale'), stato: t('Stato') },
+  alBanco: t('Cliente al banco'),
+  senzaCliente: t('Cliente non indicato'),
+  ultimiVuoti: t('Ancora nessun ordine'),
+  ultimiVuotiTesto: t('I primi ordini compaiono qui appena arrivano.'),
+  // Più venduti
+  vendutiSotto: t('Pezzi venduti, ultimi 30 giorni'),
+  diSempre: importo => t('{importo} da sempre', { importo }),
+  // Quasi finiti, attività, nota in fondo
+  esaurito: soglia => t('Esaurito · riordino a {soglia}', { soglia }),
+  riordina: t('Riordina'),
+  inArrivo: t('In arrivo'),
+  nInArrivo: n => t('{n} in arrivo', { n }),
+  riordinato: (n, nome) => t('Riordino di {n} {nome} segnato in arrivo', { n, nome }),
+  inServizio: n => (n === 1 ? t('1 persona in servizio') : t('{n} persone in servizio', { n })),
+  nota: giorno => t('Le cifre seguono gli ordini: contano quelli consegnati e in corso, non i rimborsi e gli annulli · {giorno}', { giorno }),
 };
 
 /** Testi di Products › Collections (moduli/quota-collezioni.js). */

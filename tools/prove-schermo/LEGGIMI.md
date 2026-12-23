@@ -117,3 +117,16 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   - Le foto aprono una scheda per larghezza, tutte insieme, ma scattano una alla volta e solo a pagina ferma (`scatta`): insieme il
     browser può ripetere gli stessi riquadri su tutta l'immagine. `mosse: []` = nessuna presa in movimento.
   - Dopo ogni giro: `python tools/prove-schermo/controlla-catture.py outputs/riferimento-t13` (elenca le immagini rotte da rifare).
+- Ticket 16 (23/12), Dashboard come nel riferimento. **Trappola: nella demo il catalogo è quello VERO.** «Riordina», quantità, prezzi e
+  stato dei prodotti fanno `POST /api/catalogo` e scrivono nel database anche in «Dati demo» (successo il 23/12: 24 pezzi in arrivo,
+  poi annullati). Ogni prova che preme qualcosa deve prima mettere `page.context().route('**/api/**')` e fermare ciò che non è GET.
+  - `foto-dashboard-t16.js` (demo, 40 s): IT/EN alle cinque larghezze più il tema chiaro; `misure` con `largo: false`, `fuori: []`,
+    `tagliati: []`, `tabella: 0`. Poi `affianca.py --rif outputs/riferimento-t16/riferimento --nostro outputs/riferimento-t16/nostro/it
+    --fuori outputs/riferimento-t16/confronto/it --pagine home --larghezze 1920,1440,1280,820,390` (idem `en`) e `controlla-catture.py`.
+  - `prova-dashboard-t16.js` (demo, 40 s): riga e tastiera aprono l'ordine, «Imballato», «Riordina», ordine di «Quasi finiti» con scorte
+    servite, obiettivo del mese 0 / 24.000 / vuoto. Attesi: `ripristino: true`, `errori: []`, in `scritture` solo la `POST` fermata.
+  - `prova-dashboard-t16-reali.js` («Dati reali», un minuto): dati veri, poi 70 ordini finti serviti dalla prova. Attesi:
+    `scritture: []`, `negozioUguale: true`, `ordiniFintiDopo: 0`, `errori: []`.
+  - `giro-console.js` (ogni modalità, un minuto): 36 pagine a 1440 e 390 con errori e avvisi della console, pagine vuote e scorrimento
+    orizzontale; in demo anche le foto di Impostazioni › Negozio. Attesi: `pagine: {}`, `vie: {}`, `scritture: []`. Da rifare a ogni
+    ticket che tocca file comuni (`index`, kit, `moduli.css`, lingue); le foto delle Impostazioni mostrano l'email del negozio: non mandarle.

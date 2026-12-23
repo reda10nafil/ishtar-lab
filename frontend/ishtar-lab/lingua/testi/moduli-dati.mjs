@@ -118,7 +118,7 @@ const AZIONI_DEL_REGISTRO = {
   'Campaign edited': 'Campagna modificata', 'Campaign schedule removed': 'Programmazione della campagna tolta',
   'Campaign scheduled': 'Campagna programmata', 'Campaign sent': 'Campagna inviata',
   'Changes requested from the company': 'Modifiche richieste all’azienda',
-  'Collection changed': 'Collezione modificata', 'Collection created': 'Collezione creata', 'Collection deleted': 'Collezione eliminata',
+  'Product or stock changed': 'Prodotto o scorte modificati', 'Collection changed': 'Collezione modificata', 'Collection created': 'Collezione creata', 'Collection deleted': 'Collezione eliminata',
   'Collection products changed': 'Prodotti della collezione modificati',
   'Companies exported': 'Aziende esportate', 'Company approved': 'Azienda approvata', 'Company created': 'Azienda creata',
   'Company reactivated': 'Azienda riattivata', 'Company safety stock changed': 'Scorta di sicurezza dell’azienda modificata',

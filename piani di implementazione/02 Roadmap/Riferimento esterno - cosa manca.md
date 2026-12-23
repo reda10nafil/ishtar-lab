@@ -65,47 +65,47 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Saluto con nome e data in testata | fatto e provato | nessuno | (nota 01) |
-| Numero in cima: incasso di oggi finora, confronto con lo stesso giorno della settimana prima | fatto, forma diversa | T16 | Da noi è l'intervallo «Today» del grafico principale, con confronto con lo stesso giorno della settimana prima a quest'ora (codice home); non un numero fisso in cima |
-| Numero in cima: incasso degli ultimi 7 giorni con confronto | fatto, forma diversa | T16 | Intervallo «7 days» del grafico, confronto con la settimana prima (nota 01, codice) |
-| Numero in cima: ordini di oggi con confronto e piccola sparkline | fatto, forma diversa | T16 | Da noi riquadro «Orders» sui 7 giorni con sparkline; gli ordini di oggi solo come «N ordini finora» sotto l'obiettivo del giorno (codice) |
+| Numero in cima: incasso di oggi finora, confronto con lo stesso giorno della settimana prima | fatto e provato | T16 | «Oggi finora» sopra il grafico, confronto con lo stesso giorno di una settimana fa fino alla stessa ora; «niente da confrontare prima» se manca il confronto (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Numero in cima: incasso degli ultimi 7 giorni con confronto | fatto e provato | T16 | «Ultimi 7 giorni», confronto con i 7 prima; la cifra è quella dell'intervallo «7 giorni» del grafico (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Numero in cima: ordini di oggi con confronto e piccola sparkline | fatto e provato | T16 | «Ordini di oggi» con linea degli ordini al giorno. I quattro riquadri di prima restano sotto (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 | Grafico principale ad area con assi in valuta | fatto, forma diversa | T13 · fase 7 | Area impilata per canale. Asse Y con tacche intere, mai ripetute; la curva non scende più sotto lo zero e non fa spigoli (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Intervalli 12 mesi / 6 mesi / 30 giorni / 7 giorni | fatto e provato | T13 · fase 7 | Oggi / 7 giorni / 30 giorni / 6 mesi / 12 mesi: «Oggi» è in più (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Totale del periodo e variazione sul periodo prima, in testa al grafico | fatto e provato | nessuno | (nota 01) |
 | Linea tratteggiata del periodo precedente, accendibile con un pulsante | fatto e provato | T13 · fase 7 | Pulsante «Periodo prima» accanto ai canali; spento, con «niente da confrontare prima», se i dati non coprono tutto quel periodo (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Tooltip con giorno, valore e valore del periodo precedente | fatto e provato | T13 · fase 7 | Giorno, totale, canali e una riga col periodo prima (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
-| Obiettivo del mese: anello con percentuale | fatto e provato | T13 · fase 7 | Obiettivo del giorno × giorni del mese; senza obiettivo «—» e «da impostare» (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
+| Obiettivo del mese: anello con percentuale | fatto e provato | T13 · fase 7 | Dal 23/12 (T16) l'obiettivo è del mese e il giorno si ricava; senza obiettivo «—» e «da impostare» (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Obiettivo del mese: importo già incassato | fatto e provato | T13 · fase 7 | «Incassato X di Y» (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Obiettivo del mese: ritmo giornaliero necessario | fatto e provato | T13 · fase 7 | «Serve al giorno», oggi compreso (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Obiettivo del mese: totale del mese precedente come confronto | fatto e provato | T13 · fase 7 | «Settembre si è chiuso a X»; «—» se i dati non coprono tutto il mese (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Obiettivo del mese: giorni che mancano alla fine | fatto e provato | T13 · fase 7 | «mancano N giorni», accanto alla cifra di oggi (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
-| Obiettivo del mese: matita per cambiarlo | fatto, forma diversa | T16 | Da noi la matita cambia l'obiettivo del giorno (porta a Settings › Store) |
-| Riquadro dal vivo: visitatori presenti | fatto, forma diversa | T16 | «Right now / On the online shop»; numero simulato (riga sotto); contatori diversi nella stessa schermata (nota 01) |
-| Riquadro dal vivo: collegamento all'analisi del traffico | fatto, forma diversa | T16 | **22/12:** «Report completo» porta ad Analytics › Sales; il riferimento porta a Visitors (`#/analytics/traffic`) |
+| Obiettivo del mese: matita per cambiarlo | fatto e provato | T16 | La matita porta a Impostazioni › Negozio, dove il campo ora è l'obiettivo del **mese** (facoltativo); menu e Dashboard ne ricavano quello del giorno (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Riquadro dal vivo: visitatori presenti | fatto e provato | T16 | Un solo contatore per «Adesso» e per la pillola in alto (`moduli/presenze.js`), simulato nella demo; in «Dati reali» pillola nascosta e «Visite non ancora misurate». Visite vere: T22 (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Riquadro dal vivo: collegamento all'analisi del traffico | fatto e provato | T16 | «Visite» apre `#/analytics/traffic`; «Report completo» resta su Sales (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 | Riquadro dal vivo: istogramma a barre sottili delle visite recenti | fatto, forma diversa | T13 · fase 7 | Resta la linea sottile delle visite, solo nella demo (visite simulate); in «Dati reali» «Visite non ancora misurate» e nessun numero inventato (T13 B, 23/12). Le visite vere aspettano T22 |
-| Riquadro dal vivo: carrelli aperti | fatto, forma diversa | T16 | Da noi «nel carrello» come barra di fase, simulato nella demo; «—» in «Dati reali» (T13 B, 23/12) |
-| Riquadro dal vivo: conversione degli ultimi 30 giorni | fatto, forma diversa | T16 | Da noi riquadro «Conversione» fra i quattro numeri, sui 7 giorni: ordini online sulle visite simulate della demo, «—» in «Dati reali» (T13 B, 23/12) |
+| Riquadro dal vivo: carrelli aperti | fatto e provato | T16 | Riga «Carrelli aperti» con barra, simulata nella demo; assente in «Dati reali» finché le visite non si misurano (T22) (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Riquadro dal vivo: conversione degli ultimi 30 giorni | fatto e provato | T16 | «Conversione, 30 giorni» dentro «Adesso», stesso conto di Traffic; il riquadro dei 7 giorni resta fra i quattro numeri (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 | Riquadro dal vivo: pagina più visitata | bloccato da negozio online o contatore delle visite | T22 | Nessun dato di pagina (Da dove arrivano i dati) |
 | Pillola di stato del pagamento (checkout funzionante) | bloccato da sistema di pagamento e negozio online | T22 | Nessun pagamento online collegato |
 | Dati dal vivo veri (visitatori, carrelli, conversione) | bloccato da negozio online o Google Analytics | T22 | Oggi visite e «N sul negozio» sono simulati (Da dove arrivano i dati) |
-| Coda di imballaggio: sottotitolo con gli ordini pagati che aspettano | fatto, forma diversa | T16 | Da noi «N da imballare · N pronti per il ritiro delle 14» (orario fisso nel testo, codice) |
-| Coda di imballaggio: collegamento alla Packing board | fatto, forma diversa | T16 | Da noi porta a All orders, non alla board (codice) |
-| Coda di imballaggio: una riga per ordine (iniziali, nome, numero, articoli, importo) | fatto, forma diversa | T16 | Righe con avatar, nome, ora, fino a tre miniature, tappe compatte e importo (codice); la nota 01 ha visto solo lo stato vuoto |
-| Coda di imballaggio: pulsante «imballato» sulla riga | fatto, forma diversa | T16 | Pulsante per riga che fa avanzare (imballa / spedisci) (codice) |
-| Scorte in esaurimento: elenco sotto il punto di riordino | fatto, forma diversa | T16 | «Running low» con un solo prodotto nella nota 01 |
+| Coda di imballaggio: sottotitolo con gli ordini pagati che aspettano | fatto e provato | T16 | «N ordini pagati che aspettano · N pronti da spedire · N da pagare», stessi conti della testata; tolto l'orario fisso delle 14 (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Coda di imballaggio: collegamento alla Packing board | fatto e provato | T16 | «Bacheca» apre `#/orders/packing` (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Coda di imballaggio: una riga per ordine (iniziali, nome, numero, articoli, importo) | fatto e provato | T16 | Anche sul telefono, dove il numero va nella seconda riga; in più le tappe dell'ordine (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Coda di imballaggio: pulsante «imballato» sulla riga | fatto e provato | T16 | «Imballato» segna l'ordine come preparato, con «Annulla»; sottotitolo e testata scendono insieme (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Scorte in esaurimento: elenco sotto il punto di riordino | fatto e provato | T16 | Prodotti attivi al punto di riordino o sotto, provato con quattro scorte servite dalla prova (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 | Scorte in esaurimento: quantità residua e soglia per riga | fatto e provato | T13 · fase 7 | «3 rimasti · riordino a 5», visto con una scorta di prova instradata (`foto-dashboard.js`) (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Scorte in esaurimento: barra di livello rossa/arancio | fatto e provato | T13 · fase 7 | Barra del kit: arancio sotto il riordino (30% con 3 pezzi su 10), vuota quando è esaurito (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
-| Scorte in esaurimento: pulsante di riordino per riga | fatto, forma diversa | T16 | Pulsante «Pour» (azione di laboratorio), etichetta poco chiara (nota 01) |
-| Scorte in esaurimento: ordine dal più critico e collegamento al magazzino | da verificare | T16 | **22/12:** collegamento a Inventario visto; in demo un solo prodotto in elenco, l'ordine non si vede: provarlo con più prodotti in T16 |
+| Scorte in esaurimento: pulsante di riordino per riga | fatto e provato | T16 | «Riordina» al posto di «Pour»: segna in arrivo la quantità di riordino, con «Annulla»; poi «In arrivo» (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Scorte in esaurimento: ordine dal più critico e collegamento al magazzino | fatto e provato | T16 | Con 0, 2, 3 e 4 pezzi l'elenco va dall'esaurito in su, e chi è sopra la soglia non c'è (`prova-dashboard-t16.js`); «Inventario» apre le scorte (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 | Vendite per canale: barra divisa in segmenti con legenda (canale, %, importo), 30 giorni | fatto, forma diversa | T07 · T13 · fase 7 | Barra divisa sopra il grafico, con importo e % sui pulsanti dei canali; segue l'intervallo scelto invece dei 30 giorni fissi (T13 B, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`). La scheda separata con le provenienze resta a T07 |
 | (titolare) Grafico della provenienza delle vendite, con le fonti social richieste | bloccato da scelta del titolare sul progetto del grafico | T07 · T13 · fase 7 | Progetto scritto in «Provenienza delle vendite - progetto del grafico», in attesa del titolare (T07); oggi i dati distinguono solo cassa, ingrosso e online (T06) |
 | Vendite per canale: canali social e banco del mercato | bloccato da dati di provenienza inesistenti | T06 (chiuso) · T07 | Il backend distingue solo cassa, ingrosso e «online» (T06) |
-| Ultimi ordini: tabella (ordine, cliente con città, articoli in icone, data relativa, totale, stato) | fatto, forma diversa | T16 | Da noi «Latest sales»: ultime 3 vendite nel riquadro dal vivo (nome, numero, ora, importo, puntino del canale), senza articoli né stato (codice) |
-| Ultimi ordini: riga cliccabile con l'invito a cliccare, collegamento a tutti | fatto, forma diversa | T16 | Il clic apre l'ordine; nessun invito scritto, nessun «vedi tutti» nel riquadro (codice) |
-| Più venduti: elenco con miniatura e nome | fatto, forma diversa | T16 | Sui 7 giorni invece dei 30 (nota 01, codice) |
-| Più venduti: totale di sempre in valuta | manca | T16 | Da noi l'incasso del periodo |
+| Ultimi ordini: tabella (ordine, cliente con città, articoli in icone, data relativa, totale, stato) | fatto e provato | T16 | Sei ordini, con in più il canale; sul telefono i primi tre, a schede; gli articoli si vedono da 1000 px in su (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Ultimi ordini: riga cliccabile con l'invito a cliccare, collegamento a tutti | fatto e provato | T16 | «Clicca una riga per aprirla», «Vedi tutti»; la riga apre la scheda dell'ordine, il numero è un collegamento anche da tastiera (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Più venduti: elenco con miniatura e nome | fatto e provato | T16 | Pezzi degli ultimi 30 giorni, contando anche i prodotti venduti e poi messi in bozza (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
+| Più venduti: totale di sempre in valuta | fatto e provato | T16 | «5.010 € da sempre», senza rimborsi, resi e annulli (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 | Più venduti: barra proporzionale alle unità | fatto e provato | nessuno | **23/12 (T13 B):** la barra c'era ma restava sempre piena (l'animazione d'ingresso cancellava la misura): corretta qui, nelle fasi di «Adesso» e in «I più redditizi» di Sales |
 | Più venduti: riga che apre la scheda prodotto, collegamento al catalogo | fatto e provato | nessuno | **22/12:** righe con collegamento a `#/products/catalogue/<id>` e «Catalogo» viste (demo e dati reali) |
-| Nota in fondo: le cifre seguono gli ordini, rimborsi e annulli esclusi | manca | T16 |  |
+| Nota in fondo: le cifre seguono gli ordini, rimborsi e annulli esclusi | fatto e provato | T16 | In fondo alla pagina, con la data (T16, 23/12: catture IT/EN in `outputs/riferimento-t16/confronto/`) |
 
 ## 2. Ordini › All orders e scheda ordine (nota 02)
 
@@ -459,7 +459,7 @@ Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing 
 | Negozio: nome, email, telefono, indirizzo, salva | fatto e provato | nessuno | Più partita IVA (nota 15) |
 | Negozio: ragione sociale | manca | T21 | (nota 15) |
 | Negozio: fuso orario | manca | T21 | (nota 15) |
-| Negozio: obiettivo di vendita mensile | fatto, forma diversa | T16 | Da noi obiettivo giornaliero; va con l'obiettivo del mese della Dashboard (nota 15) |
+| Negozio: obiettivo di vendita mensile | fatto e provato | T16 | Facoltativo, con la cifra al giorno calcolata sotto; salvato nel database (`obiettivo_mensile`) nei «Dati reali» (T16, 23/12: `outputs/riferimento-t16/nostro/<lingua>/impostazioni-*.png`) |
 | Negozio: spedizione gratuita oltre una cifra | fatto e provato | nessuno | In Spedizioni (nota 15) |
 | Negozio: valuta e regola delle tasse scritte | fatto, forma diversa | T21 | «Prezzi IVA inclusa» al 20%; valuta non scritta (nota 15) |
 | Team: persone con ruolo, email, accesso modificabile, rimuovi | fatto, forma diversa | T21 | Quattro livelli e tabella dei permessi (in più); «Rimuovi» non visto (nota 15) |
@@ -488,7 +488,7 @@ Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing 
 
 Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fuori confrontando: si annotano qui per non perderli. Dal 22/12 ogni punto ha un ticket, e lo stesso punto è copiato nel file del ticket (sezione «Difetti nostri dall'elenco»).
 
-- **Dashboard:** risolti in T13 (23/12): asse Y con etichette ripetute sui valori piccoli, barre sempre piene di «Adesso» e «Più venduti», «oggi» del menu diverso da quello della Dashboard. Aperti: riquadro di suggerimento con testo fisso che contraddice i dati (T16); voci dell'attività del team con il nome della persona come soggetto (T16); contatori delle visite diversi nella stessa schermata, e «N online» simulato nella barra in alto anche in «Dati reali» (T16); «Più venduti» vuoto se nessun prodotto è attivo (T16).
+- **Dashboard:** risolti in T13 (23/12): asse Y con etichette ripetute sui valori piccoli, barre sempre piene di «Adesso» e «Più venduti», «oggi» del menu diverso da quello della Dashboard. Risolti in T16 (23/12): lo Spunto si calcola dai dati, le voci dell'attività partono dal fatto (registro vero) e non dalla persona, un solo contatore delle visite e niente «N online» nei «Dati reali», «Più venduti» conta anche i prodotti non più attivi. Aperti (T24): «Riordina» e le modifiche ai prodotti in «Dati demo» scrivono nel catalogo vero; date della demo dopo l'orologio simulato («tra 52 giorni» nell'attività), «↑ 0,0%» verde quando non cambia niente, «Walk-in» per gli ordini online senza cliente nell'elenco di Orders.
 - **Ordini:** risolti in T11 (22/12): id del database al posto del numero in elenco, ricerca e scheda cliente; conferma del rimborso con l'id del database. Aperti: «Distinta» nella scheda ordine dà solo un avviso, non stampa (T24); nella scheda il «Totale» non toglie il rimborso elencato sopra (4138 in demo: 12 + 4,50 − 12 → «Totale 16,50») (T24); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12). Risolto in T12 il 23/12 (D14): annullando, Medusa 2.22.3 rimborsa i pagamenti incassati (`cancelOrderWorkflow` con `refundCapturedPaymentsWorkflow`), quindi l'ordine annullato ha un incasso e un rimborso veri; ora contano entrambi nel conto economico, ognuno nel suo mese (elenco a parte `cancelledMoney`, sola lettura, mai nella demo).
 - **Bozze (da T05, 23/12):** «Elimina» nei dati reali dà errore (l'API non ha l'azione) e il pannello non sa creare una bozza («Nuovo ordine» ha solo Crea ordine): vanno fatti insieme, rotta di eliminazione nel backend e «Salva come bozza», altrimenti si accumulano bozze che non si cancellano (T24); riga di una bozza che non corrisponde a un prodotto del catalogo: nome vuoto e miniatura «?» (T24); bozze della demo datate 18-21 dicembre, dopo l'orologio simulato (la scheda ora mostra la data piena; date da riallineare con resi e ingrosso, T24).
 - **Packing board:** risolti in T11 (22/12): messaggio con «Ricarica» e «Tutti gli ordini» se il modulo della board non si carica; a 820 riga con i nomi delle quattro colonne in alto. Aperto: board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
@@ -525,13 +525,13 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 199 |
-| fatto, forma diversa | 85 |
+| fatto e provato | 220 |
+| fatto, forma diversa | 67 |
 | logica fatta, manca a schermo | 1 |
-| manca | 23 |
+| manca | 21 |
 | deciso di non farlo | 9 |
 | bloccato da | 27 |
-| da verificare | 9 |
+| da verificare | 8 |
 | **Totale** | **353** |
 
 Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta, manca a schermo, m = manca, dn = deciso di non farlo, b = bloccato da, dv = da verificare):
@@ -539,7 +539,7 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | Sezione | fp | fd | lm | m | dn | b | dv | Totale |
 |---|---|---|---|---|---|---|---|---|
 | 0 Generale: menu, layout, lingue | 14 | 6 | 0 | 0 | 1 | 0 | 0 | 21 |
-| 1 Dashboard (nota 01) | 14 | 20 | 0 | 2 | 0 | 5 | 1 | 42 |
+| 1 Dashboard (nota 01) | 34 | 3 | 0 | 0 | 0 | 5 | 0 | 42 |
 | 2 Ordini › All orders e scheda ordine (nota 02) | 21 | 7 | 0 | 0 | 0 | 0 | 0 | 28 |
 | 3 Orders › Packing board (nota 03) | 20 | 3 | 0 | 0 | 0 | 0 | 0 | 23 |
 | 4 Orders › Returns (nota 04) | 12 | 0 | 0 | 2 | 0 | 0 | 0 | 14 |
@@ -553,16 +553,16 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 12 Chats (nota 12) | 2 | 3 | 0 | 0 | 0 | 1 | 6 | 12 |
 | 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
 | 14 Apps (nota 14) | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 9 |
-| 15 Settings (nota 15) | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 17 |
+| 15 Settings (nota 15) | 9 | 3 | 0 | 4 | 0 | 1 | 0 | 17 |
 | 16 Help center (nota 16) | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
 
 Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in blocco, 320 nominate da un ticket o da una fase.
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 24** (manca 23, logica fatta ma non a schermo 1).
-- Da portare alla forma del riferimento: 85 (la funzione c'è già; per alcune la proposta è tenerle così).
-- Da guardare a schermo, con il motivo nella riga: 9.
+- **Da fare per intero: 22** (manca 21, logica fatta ma non a schermo 1).
+- Da portare alla forma del riferimento: 67 (la funzione c'è già; per alcune la proposta è tenerle così).
+- Da guardare a schermo, con il motivo nella riga: 8.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 9.
-- Fatte e provate: 199.
+- Fatte e provate: 220.

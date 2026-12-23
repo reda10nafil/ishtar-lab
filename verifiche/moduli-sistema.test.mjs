@@ -9,6 +9,7 @@ import tutti, {
   avvisoDaServer, percorsoPannello, chiaviDaSegnare, staffPerEmail, voceDaServer, iconaVoce,
   richiestaDaServer, richiestaVersoServer, appDaServer, appVersoServer, collezioneDaServer, soloRiparazione,
 } from '../frontend/ishtar-lab/moduli/sistema.mjs';
+import { giornalieroDa } from '../frontend/ishtar-lab/moduli/obiettivo.mjs';
 import { NonSupportato, RIMANDA } from '../frontend/ishtar-lab/moduli/motore.mjs';
 
 function finta(risposta = () => ({})) {
@@ -36,12 +37,15 @@ const LOCALI_PANNELLO = {
 test('impostazioni dal server: campi reali dalle API, campi senza corrispettivo dal pannello', () => {
   const s = negozioDaServer(NEGOZIO, FONTI, localiDa(LOCALI_PANNELLO));
   assert.deepEqual(s, {
-    store: 'Ishtar Lab', email: '', phone: '', address: 'Italy', currency: 'EUR', vat: false, vatNo: '', goal: 0,
+    store: 'Ishtar Lab', email: '', phone: '', address: 'Italy', currency: 'EUR', vat: false, vatNo: '', goal: 0, goalMonth: 0,
     announcement: 'Catalogo Ishtar Hub',
     alerts: { orders: true, stock: true, returns: true, reviews: false, digest: true },   // stock dalla fonte «scorte»
     freeShip: 50, flat: 4.5, express: 7.95, localPickup: true, themeAccent: 'rose',
   });
   assert.equal(negozioDaServer({ ...NEGOZIO, obiettivo_giornaliero: 1200 }, FONTI, localiDa()).goal, 1200);
+  // Obiettivo del mese (T16): vince su quello del giorno, che si ricava dai giorni del mese in corso.
+  const conMese = negozioDaServer({ ...NEGOZIO, obiettivo_giornaliero: 5, obiettivo_mensile: 24000 }, FONTI, localiDa());
+  assert.deepEqual([conMese.goalMonth, conMese.goal], [24000, giornalieroDa(24000, Date.now())]);
   // L'obiettivo rimasto nel browser è quello della demo: con «Dati reali» conta solo il database.
   assert.equal(negozioDaServer(NEGOZIO, FONTI, localiDa({ ...LOCALI_PANNELLO, goal: 1600 })).goal, 0);
   // Senza fonti leggibili «stock» resta quello del pannello; senza stato del pannello valori neutri.
@@ -66,7 +70,7 @@ test('corpo del negozio: si parte dal server e cambiano solo i campi toccati', (
   const corpo = negozioVersoServer(server, prima, { ...prima, store: '  Prova Negozio ', goal: 1600 });
   assert.deepEqual(corpo, {
     nome: 'Prova Negozio', email: 'negozio@example.test', telefono: '', indirizzo: server.indirizzo, partita_iva: '',
-    valuta: 'EUR', fuso: 'Europe/Rome', prezzi_con_iva: false, obiettivo_giornaliero: 1600,
+    valuta: 'EUR', fuso: 'Europe/Rome', prezzi_con_iva: false, obiettivo_giornaliero: 1600, obiettivo_mensile: null,
   });
   const conIndirizzo = negozioVersoServer(server, prima, { ...prima, address: 'Via Roma 1, 00100 Roma, Italy', vat: true, vatNo: 'IT123' });
   assert.deepEqual(conIndirizzo.indirizzo, { via: 'Via Roma 1', cap: '00100', citta: 'Roma', provincia: '', paese: 'Italy' });
@@ -74,6 +78,23 @@ test('corpo del negozio: si parte dal server e cambiano solo i campi toccati', (
   assert.equal(conIndirizzo.partita_iva, 'IT123');
   assert.equal(conIndirizzo.nome, 'Ishtar Lab');
   assert.equal(negozioVersoServer(server, prima, { ...prima, goal: 0 }).obiettivo_giornaliero, null);
+});
+
+test('obiettivo verso il server: uno solo nel database, il mese; toccare altro non lo cambia', () => {
+  const coppia = (server, cambio) => {
+    const prima = negozioDaServer(server, FONTI, localiDa());
+    const c = negozioVersoServer(server, prima, { ...prima, ...cambio });
+    return [c.obiettivo_giornaliero, c.obiettivo_mensile];
+  };
+  const mese = { goalMonth: 24000, goal: giornalieroDa(24000, Date.now()) }, niente = { goalMonth: 0, goal: 0 };
+  assert.deepEqual(coppia(NEGOZIO, mese), [null, 24000]);
+  assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_giornaliero: 1600 }, mese), [null, 24000], 'dal giorno al mese');
+  assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_mensile: 24000 }, niente), [null, null], 'campo svuotato');
+  assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_giornaliero: 1600 }, niente), [null, null]);
+  assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_mensile: 24000 }, { phone: '1' }), [null, 24000]);
+  assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_giornaliero: 1600 }, { phone: '1' }), [1600, null]);
+  // A cavallo fra due mesi cambia solo il giorno ricavato: il mese resta.
+  assert.deepEqual(coppia({ ...NEGOZIO, obiettivo_mensile: 24000 }, { goal: 1 }), [null, 24000]);
 });
 
 test('preferenze avvisi: cambia solo «scorte», le altre fonti spente restano spente', () => {
@@ -221,7 +242,7 @@ test('avvisi: «segna tutto come letto» invia una sola richiesta con tutte le c
 test('registro: email → id dello staff («noor» per il proprietario), sola lettura senza chiamate', async () => {
   const perEmail = staffPerEmail(TEAM);
   const v = { id: 'reg_1', quando: '2026-11-21T18:41:31.358Z', chi: 'Titolare@example.test', azienda: null, azione: 'Customer created', esito: 201 };
-  assert.deepEqual(voceDaServer(v, perEmail), { id: 'reg_1', t: Date.parse(v.quando), who: 'noor', what: 'customer created', icon: 'users' });
+  assert.deepEqual(voceDaServer(v, perEmail), { id: 'reg_1', t: Date.parse(v.quando), who: 'noor', what: 'customer created', icon: 'users', fatto: true });
   assert.equal(voceDaServer({ ...v, chi: 'bea@example.test' }, perEmail).who, 'user_b');
   assert.equal(voceDaServer({ ...v, chi: 'Removed account' }, perEmail).who, 'Removed account');
   assert.equal(voceDaServer({ ...v, azienda: 'Atelier Prova', azione: 'Product approved' }, perEmail).what, 'product approved (Atelier Prova)');

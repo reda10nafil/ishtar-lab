@@ -677,6 +677,52 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 /* Telefono: i chip vanno a capo invece di scorrere, così la legenda della linea tratteggiata resta in vista. */
 @media (max-width: 760px) { .il-cr__confronto { margin-left: 0; } .il-cr .hero__chips { flex-wrap: wrap; overflow: visible; margin-right: 0; padding-right: 0; } }
 
+/* ───── Dashboard, ticket 16 (23/12) ───── */
+/* Tre numeri in cima al riquadro grande, da bordo a bordo, divisi dalle stesse righe delle tabelle. */
+.il-cr__cima { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: -20px -22px 16px; border-bottom: 1px solid var(--line); }
+.il-cr__numero { padding: 14px 22px 12px; min-width: 0; }
+.il-cr__numero + .il-cr__numero { border-left: 1px solid var(--line); }
+.il-cr__valore { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 4px; }
+.il-cr__cifra { font-size: var(--fs-3xl); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.il-cr__linea { flex: 0 1 110px; min-width: 40px; display: flex; }
+.il-cr__linea .spark { width: 100%; height: 30px; }
+.il-cr__numero small { display: block; font-size: var(--fs-sm); line-height: 1.6; }
+.il-cr__numero small .delta { vertical-align: 1px; margin-right: 2px; }
+/* Il totale dell'intervallo scelto sta sotto ai tre numeri: un gradino più piccolo di prima. */
+.il-cr .hero__value { font-size: var(--fs-4xl); }
+/* Adesso: il nome dei passi entra intero; la conversione sta sotto, staccata come le righe dell'obiettivo. */
+.il-cr__adesso .funnel__row { grid-template-columns: 104px 1fr 28px; }
+/* I tre passi si allargano fino all'obiettivo: con la scheda alta quanto il grafico non resta un vuoto in mezzo. */
+.il-cr__adesso .funnel { border-bottom: 0; flex: 1; justify-content: space-evenly; }
+.il-cr__adesso .il-cr__conversione { flex: none; padding-bottom: 14px; }
+.il-cr__adesso .il-cr__obiettivo { border-top: 1px solid var(--line); }
+.il-cr__adesso .empty { padding: 18px 12px 24px; margin: auto 0; }
+@media (761px <= width <= 1279px) {
+  .il-cr__adesso .live-pane__big { grid-area: 2 / 1; padding-bottom: 8px; }
+  .il-cr__adesso .il-cr__conversione { grid-area: 3 / 1; align-self: start; }
+  .il-cr__adesso .funnel { grid-area: 2 / 2 / span 2; }
+  .il-cr__adesso .empty { grid-column: 1 / -1; }
+}
+/* Ultimi ordini: tutta la larghezza, sotto coda e più venduti. */
+.home__grid .il-cr__ultimi { grid-column: 1 / -1; }
+.il-cr__ultimi .table-wrap { margin-top: 10px; }
+.il-cr__ultimi .oid { color: inherit; }
+.il-cr__ultimi td:nth-child(4) { white-space: nowrap; }
+/* Fino a 999 px le miniature sono nascoste (come nella coda): via anche la loro colonna. */
+@media (max-width: 999px) { .il-cr__ultimi :is(th, td):nth-child(3) { display: none; } }
+/* Sul telefono la colonna del numero esce dalla coda: il numero va nella riga piccola. */
+.il-cr__num { display: none; }
+@media (max-width: 760px) {
+  .il-cr__cima { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: -16px -16px 14px; }
+  .il-cr__numero { padding: 12px 16px 10px; }
+  .il-cr__numero:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  .il-cr__num { display: inline; }
+  .il-cr__adesso .funnel { padding-bottom: 12px; }
+  /* Ogni riga diventa una scheda alta: sul telefono bastano le prime tre, il resto è in «Vedi tutti». */
+  .il-cr__ultimi tbody tr:nth-child(n + 4) { display: none; }
+}
+.il-cr__nota { margin: 18px 0 0; text-align: center; font-size: var(--fs-sm); text-wrap: balance; }
+
 /* ───── Products › Collections (moduli/quota-collezioni.js, T13 passaggio C, 23/12) ───── */
 /* Barra di grandezza, un colore solo: .level del kit è di stato (verde, arancio, rosso) e qui direbbe altro. */
 .il-coll__barra { display: block; height: 6px; border-radius: 6px; background: var(--card-3); overflow: hidden; }

@@ -11,6 +11,8 @@ aggiungiRegole([
   ["POST", new RegExp(`^/admin/catalogo/prodotti/${ID}/varianti$`), "Variant added"],
   ["POST", new RegExp(`^/admin/catalogo/prodotti/${ID}/varianti/${ID}$`), "Variant, price or stock changed"],
   ["DELETE", new RegExp(`^/admin/catalogo/prodotti/${ID}/varianti/${ID}$`), "Variant deleted"],
+  // Salvataggio del catalogo dal pannello (scheda, giacenza, unità in arrivo): senza questa riga il registro diceva solo «Change».
+  ["POST", /^\/admin\/ishtar\/catalogo$/, "Product or stock changed"],
   ["POST", /^\/admin\/catalogo\/blocco$/, "Bulk action on products"],
   ["POST", /^\/admin\/catalogo\/proposte$/, "Price proposal decided"],
   ["POST", new RegExp(`^/admin/products/${ID}$`), "Product changed"],
