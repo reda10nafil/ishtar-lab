@@ -17,7 +17,7 @@ const paginaResi = () => /^#\/orders\/returns(\/|$)/.test(location.hash);
 const resoDi = id => (stato.returns || []).find(r => String(r.id) === String(id));
 const PILLOLA = [
   `<span class="pill pill--warn">${t('Da approvare')}</span>`,
-  `<span class="pill pill--info">${t('Etichetta inviata')}</span>`,
+  `<span class="pill pill--info">${t('Pacco in arrivo')}</span>`,
   `<span class="pill pill--warn">${t('Da rimborsare')}</span>`,
   `<span class="pill pill--good">${t('Rimborsato')}</span>`,
 ];

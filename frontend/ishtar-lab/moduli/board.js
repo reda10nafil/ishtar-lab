@@ -31,7 +31,8 @@ export function caricaStiliBoard() {
 }
 
 // Finestra di conferma nello stile dei dialog del pannello (il-dialog modal glass, come azioni-ordine.js).
-export function conferma({ titolo, testo, nota = '', si, no = t('Torna indietro'), campo = null }) {
+// `prudente`: azione che non si può disfare, il fuoco parte da «Torna indietro».
+export function conferma({ titolo, testo, nota = '', si, no = t('Torna indietro'), campo = null, prudente = false }) {
   return new Promise(risolvi => {
     document.querySelector('.il-board-dialog')?.remove();
     const d = document.createElement('dialog');
@@ -59,7 +60,7 @@ export function conferma({ titolo, testo, nota = '', si, no = t('Torna indietro'
       chiudi();
     };
     d.showModal();
-    (form.elements.valore ?? d.querySelector('[type=submit]')).focus();
+    (form.elements.valore ?? d.querySelector(prudente ? '[data-no]' : '[type=submit]')).focus();
   });
 }
 

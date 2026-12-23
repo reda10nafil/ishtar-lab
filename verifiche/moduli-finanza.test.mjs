@@ -23,7 +23,7 @@ const senzaNaN = v => (typeof v === 'number' ? !Number.isNaN(v) : v && typeof v 
 
 test('spese: traduzione dal server e registrazione fra gli adattatori', () => {
   assert.deepEqual(spesaDaServer(SERVER), {
-    id: 'spe_1', date: '2026-12-03', supplier: 'Tessuti Rossi', category: 'merce', amount: 12.5, vat: 2.25, receipt: true, note: '',
+    id: 'spe_1', date: '2026-12-03', supplier: 'Tessuti Rossi', category: 'merce', amount: 12.5, vat: 2.25, receipt: true, file: null, note: '',
     t: Date.parse('2026-12-03T10:00:00.000Z'),
   });
   assert.equal(spesaDaServer({ ...SERVER, iva: null, categoria: 'sconosciuta' }).category, 'altro', 'una categoria sconosciuta finisce in «altro»');

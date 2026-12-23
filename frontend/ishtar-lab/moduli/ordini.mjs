@@ -186,6 +186,8 @@ export function resoDaServer(r, { ordineDi = new Map(), pidRiga = new Map(), ris
     pid: (voce ? pidRiga.get(voce.id) ?? risolvi({ titolo: voce.titolo }) : null) ?? null,
     qty: Number(voce?.quantita) || 0,
     step: FASI[r.fase] ?? 0,
+    // Dopo l'arrivo: rimessa in vendita o scartata.
+    ...(r.destinazione ? { dest: r.destinazione } : {}),
     // Ricevuto il reso, Medusa dice quanto è dovuto al cliente (rimborsabile): il rimborso non lo supera.
     refund: soldi(r.rimborso?.importo ?? (r.fase === 'ricevuto' && Number(r.rimborsabile) > 0 ? Math.min(Number(r.importo) || 0, Number(r.rimborsabile)) : r.importo)),
     // Giorno del rimborso, per il conto economico (moduli/finanza.mjs). Il pannello originale non lo usa e lo lascia com'è.
@@ -479,7 +481,7 @@ export const resi = {
     return elenco.filter(r => r.fase !== 'annullato').map(r => resoDaServer(r, mappe));
   },
   // Un reso nuovo (pulsante «Crea reso» della scheda ordine, azioni-ordine.js) si apre sull'ordine e sulla riga scelta
-  // (rid); senza riga indicata, sulla prima riga del prodotto.
+  // (rid); senza riga indicata, sulla prima riga del prodotto. Per una vendita della cassa (`dest`) nasce già ricevuto.
   async crea(x, ctx) {
     if (!x.order || !x.pid) throw new NonSupportato(t('Scegli l’ordine e il prodotto del reso.'));
     const [{ ordine }, prodotti] = await Promise.all([ctx.api(`/api/m/ordini/${enc(x.order)}`), prodottiCatalogo(ctx.api)]);
@@ -489,19 +491,20 @@ export const resi = {
       : (ordine.righe || []).find(r => risolvi({ sku: r.sku, titolo: r.titolo }) === x.pid);
     if (!riga) throw new NonSupportato(t('Questo prodotto non è nell’ordine.'));
     const parte = (ordine.richieste || []).find(q => (q.righe || []).some(r => r.id === riga.id))?.ordine_id ?? ordine.ordini?.[0]?.id ?? ordine.id;
-    const corpo = { ordine_id: parte, righe: [{ id: riga.id, quantita: Math.max(1, Number(x.qty) || 1) }], ...(testo(x.reason) ? { nota: testo(x.reason).slice(0, 500) } : {}) };
+    const corpo = { ordine_id: parte, righe: [{ id: riga.id, quantita: Math.max(1, Number(x.qty) || 1) }], ...(testo(x.reason) ? { nota: testo(x.reason).slice(0, 500) } : {}), ...(x.dest ? { destinazione: x.dest } : {}) };
     return (await scrivendo(() => ctx.api('/api/m/ordini/resi', 'POST', corpo))).id;
   },
-  // Approve, Mark received, Refund: un passo per volta; il rimborso è l'importo confermato nella finestra.
+  // Approve, Mark received, Refund: un passo per volta; all'arrivo parte la destinazione scelta, al rimborso l'importo
+  // confermato nella finestra.
   async aggiorna(prima, dopo, ctx) {
     const cambiati = campiCambiati(prima, dopo);
-    if (cambiati.some(k => !['step', 'pid'].includes(k))) throw new NonSupportato(t('Questa modifica del reso non si può salvare nei dati reali.'));
+    if (cambiati.some(k => !['step', 'pid', 'dest'].includes(k)) || (cambiati.includes('dest') && !(prima.step < 2 && dopo.step >= 2))) throw new NonSupportato(t('Questa modifica del reso non si può salvare nei dati reali.'));
     if (!cambiati.includes('step')) return;
     if (!(dopo.step > prima.step) || dopo.step > 3) throw new NonSupportato(t('Un reso non torna alla fase precedente.'));
     await scrivendo(async () => {
       for (let s = prima.step; s < dopo.step; s++) {
         const azione = AZIONI_RESO[s];
-        await ctx.api(`/api/m/ordini/resi/${enc(prima.ref)}/${azione}`, 'POST', azione === 'rimborsa' ? { importo: soldi(dopo.refund) } : {});
+        await ctx.api(`/api/m/ordini/resi/${enc(prima.ref)}/${azione}`, 'POST', azione === 'rimborsa' ? { importo: soldi(dopo.refund) } : azione === 'ricevi' ? { destinazione: dopo.dest === 'scarta' ? 'scarta' : 'rimetti' } : {});
       }
     });
   },

@@ -6,9 +6,9 @@
 // pannello e si rimettono quando la scheda si ridisegna. Decisioni in azioni-ordine.mjs; le azioni passano dallo stato
 // del pannello e le salvano gli adattatori degli ordini e dei resi (ordini.mjs).
 import { wt as stato, it as cambia } from '../assets/kit-BLRx7j0_.js';
-import { azioniOrdine, senzaOrdine, nuovoReso, idOrdineDaTitolo, firmaOrdine, totaleOrdine, ordiniRendibili, cercaOrdine, righeDemo, prossimoIdReso } from './azioni-ordine.mjs';
+import { azioniOrdine, senzaOrdine, nuovoReso, idOrdineDaTitolo, firmaOrdine, totaleOrdine, ordiniRendibili, cercaOrdine, righeDemo, prossimoIdReso, DESTINAZIONI, destinazioneProposta } from './azioni-ordine.mjs';
 import { risolutore } from './ordini.mjs';
-import { MOTIVI, testoMotivo } from './resi-elenco.mjs';
+import { MOTIVI, testoMotivo, motivoDi } from './resi-elenco.mjs';
 import { oraPannello } from './board.js';
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs. In italiano lo strato
 // delle lingue legge «Close» del pannello come «Chiudi»: il pulsante si cerca con tutte e due le forme.
@@ -35,8 +35,29 @@ function finestra(titolo, corpo) {
   const chiudi = () => { if (d.open) d.close(); d.remove(); };
   d.querySelector('.il-close').onclick = chiudi;
   d.addEventListener('close', () => d.remove());
+  // Aperta sopra una scheda: senza questo Esc e Tab li prende la scheda sotto (si chiude lei e la finestra resta).
+  d.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') e.stopPropagation(); });
   d.showModal();
   return { d, chiudi };
+}
+
+// Arrivo di un reso: il pezzo torna in vendita o si scarta. La chiama il bundle principale (tools/bundle-t23.mjs) al passo
+// «Segna ricevuto», da elenco, scheda e board. Restituisce la scelta, o null se la finestra si chiude senza scegliere.
+function scegliDestinazione(reso) {
+  const prodotto = (stato.products || []).find(p => String(p.id) === String(reso.pid))?.name || t('Prodotto');
+  const proposta = destinazioneProposta(motivoDi(reso.reason).id);
+  return new Promise(risolvi => {
+    const { d, chiudi } = finestra(t('Il reso {numero} è arrivato: dove va il pezzo?', { numero: reso.id }), `
+      <p><b>${h(prodotto)}</b> × ${h(reso.qty)}${reso.reason ? ` · ${h([motivoDi(reso.reason).etichetta, motivoDi(reso.reason).dettaglio].filter(Boolean).join(': '))}` : ''}</p>
+      <p>${h(t('Se si può rivendere torna fra le scorte. Se è rovinato o incompleto scartalo: non torna in giacenza.'))}</p>
+      <p class="il-help">${h(t('Il cliente viene rimborsato in tutti e due i casi.'))}</p>
+      <footer><button type="button" class="btn" data-indietro>${h(t('Torna indietro'))}</button>${[...DESTINAZIONI].reverse().map(x => `<button type="button" class="btn${x.id === proposta ? ' btn--primary' : ''}" data-dest="${x.id}">${h(x.etichetta)}</button>`).join('')}</footer>`);
+    let scelta = null;
+    d.addEventListener('close', () => risolvi(scelta));
+    d.querySelector('[data-indietro]').onclick = chiudi;
+    for (const b of d.querySelectorAll('[data-dest]')) b.onclick = () => { scelta = b.dataset.dest; chiudi(); };
+    d.querySelector(`[data-dest="${proposta}"]`).focus();
+  });
 }
 
 // La scheda si chiude prima di togliere l'ordine dallo stato: il componente originale lo cerca a ogni ridisegno e,
@@ -77,25 +98,35 @@ export function installaAzioniOrdine(moduli) {
   }
 
   // Demo: il reso entra solo nello stato del browser, col numero dopo l'ultimo, e si apre la sua scheda.
-  function creaResoDemo(id, riga, quantita, motivo) {
+  function creaResoDemo(id, riga, quantita, motivo, dest) {
     const ordine = ordineDi(id);
     if (!ordine) return;
-    const reso = nuovoReso({ ordine, riga, quantita, motivo, ora: oraPannello(), id: prossimoIdReso(stato.returns || []) });
+    const reso = nuovoReso({ ordine, riga, quantita, motivo, dest, ora: oraPannello(), id: prossimoIdReso(stato.returns || []) });
     delete reso.rid;
-    cambia(s => { s.returns = [...(s.returns || []), reso]; });
+    cambia(s => {
+      s.returns = [...(s.returns || []), reso];
+      // Al banco il reso nasce ricevuto: la scorta si muove adesso, come al passo «Segna ricevuto».
+      const p = reso.dest === 'rimetti' && (s.products || []).find(x => String(x.id) === String(reso.pid));
+      if (p) p.stock += reso.qty;
+    });
     moduli.avviso(t('Reso {reso} creato per l’ordine #{numero}.', { reso: reso.id, numero: numeroDi(ordine) }));
     location.hash = `#/orders/returns/${encodeURIComponent(reso.id)}`;
   }
 
-  async function creaReso(id, scheda, riga, quantita, motivo) {
+  async function creaReso(id, scheda, riga, quantita, motivo, dest) {
     const ordine = ordineDi(id);
     if (!ordine) return;
-    const reso = nuovoReso({ ordine, riga, quantita, motivo, ora: Date.now(), id: `R-nuovo-${crypto.randomUUID().slice(0, 8)}` });
+    const reso = nuovoReso({ ordine, riga, quantita, motivo, dest, ora: Date.now(), id: `R-nuovo-${crypto.randomUUID().slice(0, 8)}` });
     cambia(s => { s.returns = [...(s.returns || []), reso]; });
     await moduli.salvaOra();
     if (!moduli.alias.has(reso.id)) return;
     const creato = (stato.returns || []).find(r => r.ref === reso.id || r.id === reso.id);
     const numero = numeroDi(ordine, scheda);
+    if (reso.step === 2) {
+      moduli.avviso(t('Reso registrato per la vendita #{numero}: ora conferma il rimborso.', { numero }));
+      if (creato) location.hash = `#/orders/returns/${encodeURIComponent(creato.id)}`;
+      return;
+    }
     moduli.avviso(creato?.id?.startsWith('R-') && creato.id !== reso.id
       ? t('Reso {reso} creato per l’ordine #{numero}: approvalo dalla pagina Resi.', { reso: creato.id, numero })
       : t('Reso creato per l’ordine #{numero}: approvalo dalla pagina Resi.', { numero }));
@@ -103,20 +134,22 @@ export function installaAzioniOrdine(moduli) {
 
   function finestraReso(id, scheda, righe, { demo = false, avvio = false } = {}) {
     const numero = numeroDi(ordineDi(id), scheda);
+    const cassa = ordineDi(id)?.channel === 'shop';
     const scelta = righe.length > 1
       ? `<label class="il-field il-full"><span>${h(t('Prodotto'))}</span><select name="riga">${righe.map((r, i) => `<option value="${i}">${h(t('{prodotto} · fino a {n}', { prodotto: r.titolo, n: r.max }))}</option>`).join('')}</select></label>`
       : `<p>${h(righe[0].max === 1
         ? t('{prodotto} · si può rendere {n} pezzo.', { prodotto: righe[0].titolo, n: righe[0].max })
         : t('{prodotto} · si possono rendere fino a {n} pezzi.', { prodotto: righe[0].titolo, n: righe[0].max }))}</p>`;
-    const titolo = avvio ? t('Reso dell’ordine #{numero}', { numero }) : t('Rimborso dell’ordine #{numero}', { numero });
+    const titolo = cassa ? t('Reso della vendita #{numero}', { numero }) : avvio ? t('Reso dell’ordine #{numero}', { numero }) : t('Rimborso dell’ordine #{numero}', { numero });
     const { d, chiudi } = finestra(titolo, `
       <form novalidate><p>${h(avvio ? t('Scegli il prodotto, la quantità e il motivo del reso.') : t('Il rimborso passa da un reso: scegli il prodotto e la quantità da rendere.'))}</p>${scelta}
         <div class="il-form-grid">
           <label class="il-field"><span>${h(t('Quantità'))}</span><input name="quantita" type="number" inputmode="numeric" min="1" max="${righe[0].max}" step="1" value="1" required></label>
           <label class="il-field"><span>${h(t('Motivo'))}</span><select name="motivo" required><option value="">${h(t('Scegli il motivo'))}</option>${MOTIVI.map(m => `<option value="${h(m.id)}">${h(m.etichetta)}</option>`).join('')}</select></label>
           <label class="il-field il-full" data-altro hidden><span>${h(t('Racconta il motivo'))}</span><input name="altro" maxlength="500" autocomplete="off"></label>
+          ${cassa ? `<label class="il-field il-full"><span>${h(t('Dove va il pezzo'))}</span><select name="dest">${DESTINAZIONI.map(x => `<option value="${x.id}">${h(x.etichetta)}</option>`).join('')}</select></label>` : ''}
         </div>
-        <p class="il-help">${h(demo ? t('Il reso si apre come richiesta: poi lo approvi, lo segni ricevuto e lo rimborsi dalla sua scheda. Con i dati demo resta solo in questo browser.') : t('Il reso si apre nel database come richiesta: poi lo approvi, lo segni ricevuto e lo rimborsi dalla pagina Resi.'))}</p>
+        <p class="il-help">${h(cassa ? `${t('Al banco il pezzo è già tornato: il reso si registra come ricevuto, poi confermi il rimborso.')}${demo ? ` ${t('Con i dati demo resta solo in questo browser.')}` : ''}` : demo ? t('Il reso si apre come richiesta: poi lo approvi, lo segni ricevuto e lo rimborsi dalla sua scheda. Con i dati demo resta solo in questo browser.') : t('Il reso si apre nel database come richiesta: poi lo approvi, lo segni ricevuto e lo rimborsi dalla pagina Resi.'))}</p>
         <p class="il-form-error" role="alert"></p>
         <footer><button type="button" class="btn" data-indietro>${h(t('Torna indietro'))}</button><button type="submit" class="btn btn--primary">${h(t('Crea reso'))}</button></footer>
       </form>`);
@@ -127,7 +160,10 @@ export function installaAzioniOrdine(moduli) {
     form.elements.motivo.addEventListener('change', e => {
       campoAltro.hidden = e.target.value !== 'altro';
       if (!campoAltro.hidden) form.elements.altro.focus();
+      if (form.elements.dest && !sceltaMia) form.elements.dest.value = destinazioneProposta(e.target.value);
     });
+    let sceltaMia = false;
+    form.elements.dest?.addEventListener('change', () => { sceltaMia = true; });
     d.querySelector('[data-indietro]').onclick = chiudi;
     form.onsubmit = e => {
       e.preventDefault();
@@ -138,8 +174,9 @@ export function installaAzioniOrdine(moduli) {
         nuovoReso({ ordine: { id }, riga, quantita: quanti.value, motivo, ora: 0, id: 'prova' });
       } catch (err) { d.querySelector('.il-form-error').textContent = err.message; return; }
       chiudi();
-      if (demo) creaResoDemo(id, riga, quanti.value, motivo);
-      else creaReso(id, scheda, riga, quanti.value, motivo);
+      const dest = form.elements.dest?.value;
+      if (demo) creaResoDemo(id, riga, quanti.value, motivo, dest);
+      else creaReso(id, scheda, riga, quanti.value, motivo, dest);
     };
     quanti.focus();
   }
@@ -152,12 +189,12 @@ export function installaAzioniOrdine(moduli) {
     const nome = c => (stato.customers || []).find(x => String(x.id) === String(c))?.name;
     const voci = ordini.slice(0, 200).map(o => `<option value="#${h(o.n ?? o.id)}">${h([nome(o.customer), data(o.t)].filter(Boolean).join(' · '))}</option>`).join('');
     const corpo = ordini.length
-      ? `<form novalidate><p>${h(t('Scrivi il numero dell’ordine da cui parte il reso: si può rendere un ordine spedito o consegnato, senza un altro reso aperto.'))}</p>
+      ? `<form novalidate><p>${h(t('Scrivi il numero dell’ordine da cui parte il reso: si può rendere un ordine spedito o consegnato, o una vendita della cassa, senza un altro reso aperto.'))}</p>
         <label class="il-field il-full"><span>${h(t('Ordine'))}</span><input name="ordine" list="il-ordini-rendibili" autocomplete="off" placeholder="${h(t('Per esempio #{numero}', { numero: ordini[0].n ?? ordini[0].id }))}" required></label>
         <datalist id="il-ordini-rendibili">${voci}</datalist>
         <p class="il-form-error" role="alert"></p>
         <footer><button type="button" class="btn" data-indietro>${h(t('Torna indietro'))}</button><button type="submit" class="btn btn--primary">${h(t('Avanti'))}</button></footer></form>`
-      : `<p>${h(t('Nessun ordine da cui partire: servono ordini spediti o consegnati, senza un reso già aperto.'))}</p>
+      : `<p>${h(t('Nessun ordine da cui partire: servono ordini spediti o consegnati, o vendite della cassa, senza un reso già aperto.'))}</p>
         <footer><button type="button" class="btn btn--primary" data-indietro>${h(t('Chiudi'))}</button></footer>`;
     const { d, chiudi } = finestra(t('Avvia un reso'), corpo);
     d.querySelector('[data-indietro]').onclick = chiudi;
@@ -167,7 +204,7 @@ export function installaAzioniOrdine(moduli) {
     form.onsubmit = async e => {
       e.preventDefault();
       const ordine = cercaOrdine(ordini, form.elements.ordine.value);
-      if (!ordine) { errore(t('Nessun ordine spedito con questo numero, oppure ha già un reso aperto.')); return; }
+      if (!ordine) { errore(t('Nessun ordine da rendere con questo numero, oppure ha già un reso aperto.')); return; }
       if (!reale()) {
         const righe = righeDemo(ordine, stato.returns || [], pid => (stato.products || []).find(p => String(p.id) === String(pid))?.name);
         if (!righe.length) { errore(t('In questo ordine non resta niente da rendere.')); return; }
@@ -189,6 +226,7 @@ export function installaAzioniOrdine(moduli) {
     form.elements.ordine.focus();
   }
   window.addEventListener('ishtar:avvia-reso', avviaReso);
+  window.IshtarReso = { ricevi: scegliDestinazione };
   // Il pulsante «Avvia un reso» della pagina Resi (bundle degli ordini) si vede solo con questo modulo caricato.
   document.documentElement.dataset.ilAvviaReso = '';
 

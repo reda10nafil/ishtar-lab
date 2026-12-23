@@ -8,6 +8,7 @@ import {
   cancelReturnRequestWorkflow,
   cancelReturnWorkflow,
   confirmReturnRequestWorkflow,
+  dismissItemReturnRequestWorkflow,
   receiveItemReturnRequestWorkflow,
   refundPaymentWorkflow,
   requestItemReturnWorkflow,
@@ -16,31 +17,16 @@ import { confirmReturnReceiveWorkflow } from "@mercurjs/core/workflows"
 import { valida } from "../../../utili"
 import { autore, inFilaOrdine, nonValido, servizioOrdini } from "./comune"
 import { conStorico } from "./evasione"
-import { dati, leggiLegami, leggiOrdini, MASSIMO_ORDINI, ordineAssente, type Metadati, type OrdineGrezzo, type Riga } from "./lettura"
-import { aziendaDellaRiga } from "./richieste"
+import { dati, leggiLegami, leggiOrdini, MASSIMO_ORDINI, ordineAssente, type OrdineGrezzo } from "./lettura"
+import { DESTINAZIONI, destinazioneDi, faseDi, rimborsoDi, unitario, type Destinazione, type ResoGrezzo, type Rimborso } from "./resi-regole"
+import { aziendaDellaRiga, rendibiliDi } from "./richieste"
 
-export type FaseReso = "richiesto" | "approvato" | "ricevuto" | "rimborsato" | "annullato"
+export { destinazioneDi, faseDi, type FaseReso, type ResoGrezzo } from "./resi-regole"
 
-type VoceGrezza = { id: string; item_id: string; quantity: number; note?: string | null; reason?: { id: string; label: string } | null }
-
-export type ResoGrezzo = {
-  id: string
-  display_id: number
-  status: string
-  order_id: string
-  location_id: string | null
-  created_at: string
-  requested_at: string | null
-  received_at: string | null
-  canceled_at: string | null
-  metadata: Metadati
-  items?: VoceGrezza[] | null
-}
-
-type Rimborso = { importo: number; quando: string; chi: string; nota?: string | null }
+const Destinazioni = z.enum(DESTINAZIONI, { message: "Choose whether the item goes back on sale or is discarded" })
 
 /** Finché il reso non è approvato Medusa tiene le righe nella modifica in sospeso: la richiesta sta qui. */
-type VoceRichiesta = { riga_id: string; quantita: number; motivo: string | null; nota: string | null }
+type VoceRichiesta = { riga_id: string; quantita: number; motivo: string | null; nota: string | null; /** Prezzo pagato per pezzo, sconti compresi, quando il reso è nato. */ unitario?: number }
 
 const vociRichieste = (r: ResoGrezzo): VoceRichiesta[] =>
   Array.isArray(r.metadata?.voci)
@@ -59,29 +45,16 @@ export async function leggiResi(scope: MedusaContainer, filtri: Record<string, u
   return dati<ResoGrezzo[]>(data)
 }
 
-const rimborsoDi = (r: ResoGrezzo) => (r.metadata?.rimborso ?? null) as Rimborso | null
-
-export function faseDi(r: ResoGrezzo): FaseReso {
-  if (r.status === "canceled" || r.canceled_at) return "annullato"
-  if (rimborsoDi(r)) return "rimborsato"
-  if (r.status === "received" || r.status === "partially_received") return "ricevuto"
-  return r.status === "requested" ? "approvato" : "richiesto"
-}
+const allaCassa = (ordine: OrdineGrezzo) => ordine.metadata?.canale === "cassa"
 
 const aperto = (r: ResoGrezzo) => ["richiesto", "approvato", "ricevuto"].includes(faseDi(r))
 
 export const contaAperti = async (scope: MedusaContainer) => (await leggiResi(scope)).filter(aperto).length
 
-const unitario = (riga: Riga) => {
-  // Dopo la ricezione Medusa toglie dal totale della riga ciò che è rientrato.
-  const totale = Number(riga.total)
-  return totale > 0 ? totale / Number(riga.quantity) : Number(riga.unit_price)
-}
-
 const importoReso = (r: ResoGrezzo, ordine: OrdineGrezzo | undefined) =>
   vociRichieste(r).reduce((somma, voce) => {
     const riga = ordine?.items?.find((i) => i.id === voce.riga_id)
-    return riga ? somma + unitario(riga) * voce.quantita : somma
+    return riga ? somma + (voce.unitario ?? unitario(riga)) * voce.quantita : somma
   }, 0)
 
 function aziendaDelReso(r: ResoGrezzo, ordine: OrdineGrezzo | undefined, aziende: string[]) {
@@ -117,6 +90,7 @@ function schedaReso(r: ResoGrezzo, ordine: OrdineGrezzo | undefined, nomi: Map<s
     importo: importoReso(r, ordine),
     rimborsabile: dovuto > 0 ? dovuto : 0,
     rimborso: rimborsoDi(r),
+    destinazione: destinazioneDi(r),
     voci,
   }
 }
@@ -150,17 +124,25 @@ export const NuovoReso = z.object({
   ordine_id: z.string({ error: "Choose the order" }).min(1, "Choose the order"),
   motivo_id: z.string().min(1).optional(),
   nota: z.string().trim().max(500, "The note is too long").optional(),
+  /** Solo per una vendita della cassa: il pezzo è già in negozio e il reso nasce ricevuto. */
+  destinazione: Destinazioni.default("rimetti"),
   righe: z
     .array(z.object({ id: z.string().min(1), quantita: z.number({ error: "Enter a quantity" }).int("Enter a whole quantity").min(1, "Enter a quantity") }), { error: "Choose at least one item" })
     .min(1, "Choose at least one item"),
 })
 
-/** Un reso torna a una sola azienda: ogni capo rientra da chi lo ha spedito. */
+/** Un reso torna a una sola azienda: ogni capo rientra da chi lo ha spedito. Alla cassa, nel deposito da cui è uscito. */
 async function depositoDelReso(req: AuthenticatedMedusaRequest, ordine: OrdineGrezzo, righe: string[]) {
   const legami = await leggiLegami(req.scope, [ordine])
   const aziende = legami.aziende.get(ordine.id) ?? []
   const coinvolte = new Set((ordine.items ?? []).filter((r) => righe.includes(r.id)).map((r) => aziendaDellaRiga(r, aziende)))
   if (coinvolte.size !== 1) throw nonValido("A return goes back to one company: start one return per company")
+  if (allaCassa(ordine)) {
+    const depositi = new Set((ordine.items ?? []).filter((r) => righe.includes(r.id)).map((r) => r.metadata?.deposito_id as string | undefined))
+    if (depositi.size !== 1) throw nonValido("These items left from different warehouses: start one return per warehouse")
+    const [deposito] = [...depositi]
+    if (deposito) return deposito
+  }
   const [azienda] = [...coinvolte]
   const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "stock_location", fields: ["id", "seller.id"] })
   return (data as unknown as { id: string; seller?: { id: string } | null }[]).find((l) => l.seller?.id === azienda)?.id
@@ -174,26 +156,45 @@ export function creaReso(req: AuthenticatedMedusaRequest, corpo: unknown) {
     for (const voce of scelta.righe) {
       const riga = ordine.items?.find((r) => r.id === voce.id)
       if (!riga) throw nonValido("This item is not in the order")
-      const d = riga.detail
-      const libere = Number(d?.shipped_quantity ?? 0) - Number(d?.return_requested_quantity ?? 0) - Number(d?.return_received_quantity ?? 0)
+      const libere = rendibiliDi(riga, allaCassa(ordine))
       if (voce.quantita > libere) throw nonValido(libere > 0 ? `Only ${libere} of this item can be returned` : "This item has not been shipped yet, or is already being returned")
     }
     const deposito = await depositoDelReso(req, ordine, scelta.righe.map((r) => r.id))
     const motivo = scelta.motivo_id ? (await servizioOrdini(req).retrieveReturnReason(scelta.motivo_id)).label : null
+    let id: string
     try {
       const { result } = await beginReturnOrderWorkflow(req.scope).run({ input: { order_id: ordine.id, location_id: deposito, created_by: req.auth_context.actor_id } })
       const return_id = (result as unknown as { return_id: string }).return_id
       await requestItemReturnWorkflow(req.scope).run({
         input: { return_id, items: scelta.righe.map((r) => ({ id: r.id, quantity: r.quantita, reason_id: scelta.motivo_id, internal_note: scelta.nota })) },
       })
-      const voci: VoceRichiesta[] = scelta.righe.map((r) => ({ riga_id: r.id, quantita: r.quantita, motivo, nota: scelta.nota ?? null }))
+      const pagato = (riga_id: string) => unitario(ordine.items!.find((r) => r.id === riga_id)!)
+      const voci: VoceRichiesta[] = scelta.righe.map((r) => ({ riga_id: r.id, quantita: r.quantita, motivo, nota: scelta.nota ?? null, unitario: pagato(r.id) }))
       await servizioOrdini(req).updateReturns([{ id: return_id, metadata: { voci } }] as never)
-      return return_id
+      id = return_id
     } catch (errore) {
       if (/active|existing/i.test((errore as Error).message)) throw nonValido("Finish the return already open on this order first")
       throw errore
     }
+    if (allaCassa(ordine)) await chiudiAlBanco(req, id, scelta.destinazione)
+    return id
   })
+}
+
+/**
+ * Al banco non c'è un pacco da aspettare: approvazione e arrivo vanno insieme alla richiesta. Se si fermano a metà il reso
+ * si annulla; se non si può, resta nell'elenco e si porta avanti da lì.
+ */
+async function chiudiAlBanco(req: AuthenticatedMedusaRequest, id: string, destinazione: Destinazione) {
+  try {
+    await approva(req, (await resoConOrdine(req, id)).reso)
+    const { reso, ordine } = await resoConOrdine(req, id)
+    await ricevi(req, reso, ordine, { destinazione })
+  } catch (errore) {
+    const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER)
+    await annullaReso(req, (await resoConOrdine(req, id)).reso).catch((e: Error) => logger.warn(`Reso ${id} rimasto aperto: ${e.message}`))
+    throw errore
+  }
 }
 
 async function resoConOrdine(req: AuthenticatedMedusaRequest, id: string) {
@@ -211,21 +212,26 @@ async function approva(req: AuthenticatedMedusaRequest, reso: ResoGrezzo) {
   await servizioOrdini(req).updateReturns([{ id: reso.id, metadata: reso.metadata }] as never)
 }
 
-async function ricevi(req: AuthenticatedMedusaRequest, reso: ResoGrezzo, ordine: OrdineGrezzo) {
+const DatiArrivo = z.object({ destinazione: Destinazioni.default("rimetti") })
+
+async function ricevi(req: AuthenticatedMedusaRequest, reso: ResoGrezzo, ordine: OrdineGrezzo, corpo: unknown) {
   if (faseDi(reso) !== "approvato") throw nonValido("Approve this return before marking it received")
+  const { destinazione } = valida(DatiArrivo, corpo ?? {})
+  const scarta = destinazione === "scarta"
   const voci = (reso.items ?? []).map((v) => ({ id: v.item_id, quantity: Number(v.quantity) }))
   const legami = await leggiLegami(req.scope, [ordine])
   const prima = ordine.items?.find((r) => r.id === voci[0]?.id)
   const azienda = prima ? aziendaDellaRiga(prima, legami.aziende.get(ordine.id) ?? []) : null
   const lavoro = async () => {
     await beginReceiveReturnWorkflow(req.scope).run({ input: { return_id: reso.id, created_by: req.auth_context.actor_id } as never })
-    await receiveItemReturnRequestWorkflow(req.scope).run({ input: { return_id: reso.id, items: voci } })
+    // Un pezzo scartato per Medusa è «danneggiato»: vale per il rimborso, non per la giacenza.
+    await (scarta ? dismissItemReturnRequestWorkflow : receiveItemReturnRequestWorkflow)(req.scope).run({ input: { return_id: reso.id, items: voci } })
     await confirmReturnReceiveWorkflow(req.scope).run({ input: { return_id: reso.id, confirmed_by: req.auth_context.actor_id } })
   }
   const righe = voci.map((v) => ({ id: v.id, quantita: v.quantity }))
-  if (azienda) await conStorico(req, { azienda, deposito: reso.location_id ?? undefined, righe, segno: 1, motivo: "reso", nota: `Return R-${reso.display_id}, order #${ordine.display_id}` }, lavoro)
+  if (azienda && !scarta) await conStorico(req, { azienda, deposito: reso.location_id ?? undefined, righe, segno: 1, motivo: "reso", nota: `Return R-${reso.display_id}, order #${ordine.display_id}` }, lavoro)
   else await lavoro()
-  await servizioOrdini(req).updateReturns([{ id: reso.id, metadata: reso.metadata }] as never)
+  await servizioOrdini(req).updateReturns([{ id: reso.id, metadata: { ...reso.metadata, destinazione } }] as never)
 }
 
 const DatiRimborso = z.object({
@@ -267,7 +273,7 @@ export async function eseguiReso(req: AuthenticatedMedusaRequest, id: string, az
   const { reso, ordine } = await resoConOrdine(req, id)
   return inFilaOrdine(req, ordine.id, async () => {
     if (azione === "approva") return approva(req, reso)
-    if (azione === "ricevi") return ricevi(req, reso, ordine)
+    if (azione === "ricevi") return ricevi(req, reso, ordine, corpo)
     if (azione === "rimborsa") return rimborsa(req, reso, ordine, corpo)
     return annullaReso(req, reso)
   })

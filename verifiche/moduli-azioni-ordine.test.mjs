@@ -1,7 +1,7 @@
 // Pulsanti «Annulla ordine» e «Crea reso» della scheda ordine: quando compaiono e quale stato producono (nessun DOM).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { azioniOrdine, righeRendibili, senzaOrdine, nuovoReso, idOrdineDaTitolo, firmaOrdine, totaleOrdine } from '../frontend/ishtar-lab/moduli/azioni-ordine.mjs';
+import { azioniOrdine, righeRendibili, senzaOrdine, nuovoReso, idOrdineDaTitolo, firmaOrdine, totaleOrdine, destinazioneProposta } from '../frontend/ishtar-lab/moduli/azioni-ordine.mjs';
 import { resi, risolutore } from '../frontend/ishtar-lab/moduli/ordini.mjs';
 import { NonSupportato } from '../frontend/ishtar-lab/moduli/motore.mjs';
 
@@ -10,7 +10,7 @@ const CATALOGO = [
   { id: 'prod_B', sku: 'SKU-002', name: 'Borsa Tela' },
 ];
 const risolvi = risolutore(CATALOGO);
-const riga = (id, extra = {}) => ({ id, titolo: 'Sneaker Urban', sku: 'SKU-001', quantita: 2, prezzo: 50, preparate: 0, spedite: 0, consegnate: 0, in_reso: 0, rese: 0, ...extra });
+const riga = (id, extra = {}) => ({ id, titolo: 'Sneaker Urban', sku: 'SKU-001', quantita: 2, prezzo: 50, preparate: 0, spedite: 0, consegnate: 0, in_reso: 0, rese: 0, rendibili: 0, ...extra });
 const scheda = (extra = {}) => ({
   id: 'order_1', numero: 7, canale: 'online', annullato: false,
   righe: [riga('ordli_1')], resi: [], azioni: { annulla: true, incassa: false, passo: 'prepara' }, ...extra,
@@ -26,12 +26,14 @@ test('ordine già preparato in parte: il server non lo annulla, il pulsante non 
   assert.equal(azioniOrdine({ scheda: s, ordine: ordine(), risolvi }).annulla, false);
 });
 
-test('vendita della cassa: si annulla sempre finché non è già annullata (il server non dà azioni.annulla)', () => {
-  const s = scheda({ canale: 'cassa', azioni: { annulla: false }, righe: [riga('ordli_1', { preparate: 2, consegnate: 2 })] });
+test('vendita della cassa: si annulla finché non ha un reso, e i pezzi si possono rendere', () => {
+  const s = scheda({ canale: 'cassa', azioni: { annulla: false }, righe: [riga('ordli_1', { preparate: 2, consegnate: 2, rendibili: 2 })] });
   const a = azioniOrdine({ scheda: s, ordine: ordine({ channel: 'shop', fulfil: 'collected' }), risolvi });
   assert.equal(a.annulla, true);
-  // alla cassa nulla risulta spedito: Medusa non accetterebbe il reso
-  assert.deepEqual(a.reso, []);
+  assert.equal(a.reso[0].max, 2);
+  // Con un reso, anche già rimborsato, l'annullo rimetterebbe due volte in magazzino gli stessi pezzi.
+  const con = fase => azioniOrdine({ scheda: { ...s, resi: [{ id: 'return_1', numero: 1, fase }] }, ordine: ordine({ channel: 'shop' }), risolvi });
+  assert.deepEqual(['ricevuto', 'rimborsato', 'annullato'].map(f => con(f).annulla), [false, false, true]);
 });
 
 test('ordine annullato o scheda assente: nessun pulsante', () => {
@@ -39,12 +41,12 @@ test('ordine annullato o scheda assente: nessun pulsante', () => {
   assert.deepEqual(azioniOrdine({ scheda: null, ordine: ordine(), risolvi }), { annulla: false, reso: [], resoAperto: false });
 });
 
-test('righe rendibili: spedite meno quelle già in reso o rese, solo con un prodotto del catalogo', () => {
+test('righe rendibili: i pezzi li conta il server, solo con un prodotto del catalogo', () => {
   const s = scheda({
     righe: [
-      riga('ordli_1', { quantita: 3, spedite: 3, in_reso: 1 }),
+      riga('ordli_1', { quantita: 3, spedite: 3, in_reso: 1, rendibili: 2 }),
       riga('ordli_2', { titolo: 'Borsa Tela', sku: 'SKU-002', quantita: 1, spedite: 1, rese: 1 }),
-      riga('ordli_3', { titolo: 'Prodotto sconosciuto', sku: 'ALTRO', quantita: 1, spedite: 1 }),
+      riga('ordli_3', { titolo: 'Prodotto sconosciuto', sku: 'ALTRO', quantita: 1, spedite: 1, rendibili: 1 }),
       riga('ordli_4', { titolo: 'Borsa Tela', sku: 'SKU-002', quantita: 2, spedite: 0, preparate: 2, prezzo: 20 }),
     ],
   });
@@ -52,7 +54,7 @@ test('righe rendibili: spedite meno quelle già in reso o rese, solo con un prod
 });
 
 test('ordine spedito: reso possibile, annullo no', () => {
-  const s = scheda({ azioni: { annulla: false }, righe: [riga('ordli_1', { preparate: 2, spedite: 2 })] });
+  const s = scheda({ azioni: { annulla: false }, righe: [riga('ordli_1', { preparate: 2, spedite: 2, rendibili: 2 })] });
   const a = azioniOrdine({ scheda: s, ordine: ordine({ fulfil: 'shipped' }), risolvi });
   assert.equal(a.annulla, false);
   assert.deepEqual(a.reso, [{ rid: 'ordli_1', pid: 'prod_A', titolo: 'Sneaker Urban', max: 2, prezzo: 50 }]);
@@ -63,7 +65,7 @@ test('reso ancora aperto sull’ordine: niente secondo reso (il pannello ne most
     const s = scheda({ azioni: { annulla: false }, righe: [riga('ordli_1', { quantita: 3, spedite: 3, in_reso: 1 })], resi: [{ id: 'return_1', numero: 2, fase }] });
     assert.deepEqual(azioniOrdine({ scheda: s, ordine: ordine({ fulfil: 'shipped' }), risolvi }), { annulla: false, reso: [], resoAperto: true }, fase);
   }
-  const chiuso = scheda({ azioni: { annulla: false }, righe: [riga('ordli_1', { quantita: 3, spedite: 3, rese: 1 })], resi: [{ id: 'return_1', numero: 2, fase: 'rimborsato' }, { id: 'return_2', numero: 3, fase: 'annullato' }] });
+  const chiuso = scheda({ azioni: { annulla: false }, righe: [riga('ordli_1', { quantita: 3, spedite: 3, rese: 1, rendibili: 2 })], resi: [{ id: 'return_1', numero: 2, fase: 'rimborsato' }, { id: 'return_2', numero: 3, fase: 'annullato' }] });
   assert.equal(azioniOrdine({ scheda: chiuso, ordine: ordine({ fulfil: 'shipped' }), risolvi }).reso.length, 1);
 });
 
@@ -81,6 +83,22 @@ test('nuovo reso nella forma del pannello', () => {
   assert.deepEqual(r, { id: 'R-nuovo-1', order: 'order_1', t: 1000, reason: 'Taglia sbagliata', pid: 'prod_A', qty: 2, step: 0, refund: 99.8, rid: 'ordli_1' });
 });
 
+test('reso al banco: nasce ricevuto con la destinazione, e l’adattatore la manda con la richiesta', async () => {
+  const cassa = ordine({ channel: 'shop', fulfil: 'collected' }), rigaCassa = { rid: 'ordli_1', pid: 'prod_A', titolo: 'Sneaker Urban', max: 2, prezzo: 50 };
+  const r = nuovoReso({ ordine: cassa, riga: rigaCassa, quantita: 1, motivo: 'Difettoso o danneggiato', ora: 1, id: 'R-nuovo-3', dest: 'scarta' });
+  assert.deepEqual([r.step, r.dest], [2, 'scarta']);
+  assert.equal(nuovoReso({ ordine: cassa, riga: rigaCassa, quantita: 1, motivo: '', ora: 1, id: 'R-x' }).dest, 'rimetti');
+  assert.equal('dest' in nuovoReso({ ordine: ordine(), riga: rigaCassa, quantita: 1, motivo: '', ora: 1, id: 'R-x', dest: 'scarta' }), false);
+  assert.deepEqual(['difetto', 'taglia', 'altro', ''].map(destinazioneProposta), ['scarta', 'rimetti', 'rimetti', 'rimetti']);
+  let corpo = null;
+  const api = async (path, method, body) => {
+    if (method === 'POST') { corpo = body; return { id: 'return_7' }; }
+    return path === '/api/catalogo' ? { products: CATALOGO } : { ordine: scheda({ canale: 'cassa', richieste: [], ordini: [{ id: 'order_1' }] }) };
+  };
+  await resi.crea(r, { api, stato: {}, server: new Map(), avviso() {} });
+  assert.deepEqual(corpo, { ordine_id: 'order_1', righe: [{ id: 'ordli_1', quantita: 1 }], nota: 'Difettoso o danneggiato', destinazione: 'scarta' });
+});
+
 test('nuovo reso: quantità fuori dai limiti rifiutata prima di toccare lo stato', () => {
   const base = { ordine: ordine(), riga: { rid: 'ordli_1', pid: 'prod_A', titolo: 'Sneaker Urban', max: 2, prezzo: 50 }, motivo: '', ora: 1, id: 'R-x' };
   for (const quantita of [0, 3, 1.5, NaN, -1]) assert.throws(() => nuovoReso({ ...base, quantita }), /quantità/i, String(quantita));
@@ -91,7 +109,7 @@ test('nuovo reso: quantità fuori dai limiti rifiutata prima di toccare lo stato
 test('il nuovo reso passa dall’adattatore dei resi: POST con la riga scelta, anche se lo stesso prodotto è su due righe', async () => {
   const chiamate = [];
   const SCHEDA = scheda({
-    righe: [riga('ordli_1', { quantita: 1, spedite: 0 }), riga('ordli_2', { quantita: 2, spedite: 2 })],
+    righe: [riga('ordli_1', { quantita: 1, spedite: 0 }), riga('ordli_2', { quantita: 2, spedite: 2, rendibili: 2 })],
     richieste: [{ ordine_id: 'order_1', righe: [{ id: 'ordli_1' }, { id: 'ordli_2' }] }],
   });
   const api = async (path, method = 'GET', body) => {

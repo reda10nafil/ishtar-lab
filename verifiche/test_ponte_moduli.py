@@ -19,8 +19,10 @@ class PonteModuli(unittest.TestCase):
         self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni", "GET", {}), "/admin/recensioni")
         self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC/stato", "POST", {}), "/admin/recensioni/rcn_01ABC/stato")
         self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC/risposta", "POST", {}), "/admin/recensioni/rcn_01ABC/risposta")
-        # Nessuna cancellazione e nessuna lettura della singola recensione: non esistono rotte.
-        self.assertIsNone(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC", "DELETE", {}))
+        self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC", "DELETE", {}), "/admin/recensioni/rcn_01ABC")
+        # Nessuna lettura della singola recensione e nessuna cancellazione dell'elenco: non esistono rotte.
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC", "GET", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/recensioni", "DELETE", {}))
         self.assertIsNone(ponte.destinazione_modulo("/api/m/recensioni/rcn_01ABC/stato", "GET", {}))
 
     def test_spese(self):
@@ -31,6 +33,14 @@ class PonteModuli(unittest.TestCase):
         # Nessuna lettura della singola spesa né cancellazione dell'elenco intero.
         self.assertIsNone(ponte.destinazione_modulo("/api/m/spese/spe_01ABC", "GET", {}))
         self.assertIsNone(ponte.destinazione_modulo("/api/m/spese", "DELETE", {}))
+
+    def test_ricevute(self):
+        for metodo in ("GET", "POST", "DELETE"):
+            self.assertEqual(ponte.destinazione_modulo("/api/m/spese/spe_01ABC/ricevuta", metodo, {}), "/admin/spese/spe_01ABC/ricevuta")
+        # Il limite più largo vale solo per il file della ricevuta: tutto il resto dei moduli resta a 1 MB.
+        self.assertEqual(ponte.limite_richiesta("/api/m/spese/spe_01ABC/ricevuta"), 15 * 1024 * 1024)
+        for percorso in ("/api/m/spese", "/api/m/spese/spe_01ABC", "/api/m/spese/a/b/ricevuta", "/api/m/ordini/x/ricevuta", "/api/catalogo"):
+            self.assertEqual(ponte.limite_richiesta(percorso), 1024 * 1024, percorso)
 
     def test_fatture(self):
         self.assertEqual(ponte.destinazione_modulo("/api/m/fatture", "GET", {}), "/admin/fatture")

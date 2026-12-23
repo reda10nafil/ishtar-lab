@@ -66,12 +66,12 @@ export const dataPiena = ts => (Number(ts) ? data(Number(ts), { day: 'numeric', 
 export const statoReso = step => STATI[Number.isInteger(step) ? step : 0] ?? STATI[0];
 export const aperto = r => (Number(r?.step) || 0) < 3;
 
-// Riquadri in testa. Gli ordini contano tutti i canali tranne la cassa (al banco non c'è reso: T23); un reso conta nel
-// periodo dal giorno della richiesta, il rimborso dal giorno del rimborso (`refundT`, se c'è) o della richiesta.
+// Riquadri in testa. Gli ordini contano tutti i canali, cassa compresa (dal ticket 23 si rende anche al banco, stesso
+// conto del server); un reso conta nel periodo dal giorno della richiesta, il rimborso dal giorno del rimborso (`refundT`, se c'è) o della richiesta.
 export function riepilogoResi(resi = [], { ordini = [], ora = Date.now(), giorni = 30 } = {}) {
   const da = ora - giorni * GIORNO;
   const nelPeriodo = resi.filter(r => (Number(r.t) || 0) >= da);
-  const ordiniPeriodo = ordini.filter(o => o.channel !== 'shop' && (Number(o.t) || 0) >= da).length;
+  const ordiniPeriodo = ordini.filter(o => (Number(o.t) || 0) >= da).length;
   const rimborsato = soldi(resi.filter(r => r.step === 3 && (Number(r.refundT ?? r.t) || 0) >= da).reduce((s, r) => s + (Number(r.refund) || 0), 0));
   const elenco = motivi(resi);
   // Motivo più frequente: il primo dell'elenco fisso; «Altro» solo se non c'è nessun altro motivo.
@@ -117,6 +117,12 @@ export function vuoto(resi = [], filtro = FILTRO_PREDEFINITO) {
   return { titolo: t('Nessun reso qui'), testo: t('Prova un altro filtro.'), avvia: false };
 }
 
+// Come è stata pagata una vendita della cassa (`method` scritto da ordini.mjs, metodoDa). Se non si sa non si indovina:
+// chi è al banco deve ridare i soldi nel modo giusto. Il bundle usa le stesse due regole (tools/bundle-t23.mjs).
+export const pagatoAlBanco = metodo => (/cash/i.test(metodo ?? '') ? 'contanti' : /card/i.test(metodo ?? '') ? 'carta' : null);
+
+const MERCE = { rimetti: t('Rimessa in vendita'), scarta: t('Scartata') };
+
 // Dettaglio di un reso (pannello laterale): ordine, cliente, articolo con quantità × prezzo e totale riga.
 export function dettaglioReso(r, { ordini = [], clienti = [], prodotti = [] } = {}) {
   if (!r) return null;
@@ -124,7 +130,7 @@ export function dettaglioReso(r, { ordini = [], clienti = [], prodotti = [] } = 
   const c = o ? clienti.find(x => String(x.id) === String(o.customer)) ?? null : null;
   const p = prodotti.find(x => String(x.id) === String(r.pid)) ?? null;
   const riga = (o?.lines || []).find(l => String(l.pid) === String(r.pid));
-  const quantita = Number(r.qty) || 0;
+  const quantita = Number(r.qty) || 0, step = Number(r.step) || 0;
   const prezzo = soldi(riga?.price ?? (quantita ? (Number(r.refund) || 0) / quantita : 0));
   return {
     id: r.id,
@@ -135,9 +141,14 @@ export function dettaglioReso(r, { ordini = [], clienti = [], prodotti = [] } = 
     quando: Number(r.t) || 0,
     rimborsatoIl: r.step === 3 ? Number(r.refundT ?? 0) || null : null,
     stato: statoReso(r.step),
-    step: Number(r.step) || 0,
+    step,
     importo: soldi(r.refund),
     motivo: motivoDi(r.reason),
+    // Vendita della cassa: niente viaggio, e il rimborso lo dà chi è al banco.
+    cassa: o?.channel === 'shop',
+    dove: o?.channel !== 'shop' ? TESTI.dove : { contanti: TESTI.doveContanti, carta: TESTI.doveLettore }[pagatoAlBanco(o.method)] ?? TESTI.doveCassa,
+    // Assente nei resi di esempio ricevuti prima che la scelta esistesse: non si inventa.
+    merce: step >= 2 && MERCE[r.dest] ? MERCE[r.dest] : null,
     articoli: [{ pid: r.pid, nome: p?.name || t('Prodotto'), quantita, prezzo, totale: soldi(quantita * prezzo) }],
     cliente: c ? { id: c.id, nome: c.name, email: c.email || '', citta: c.city || '' } : null,
   };
@@ -170,6 +181,10 @@ export const TESTI = {
   rimborsatoIl: t('Rimborsato il'),
   richiestoIl: t('Richiesto il'),
   dove: t('Torna sul pagamento originale'),
+  doveContanti: t('Contanti dalla cassa'),
+  doveLettore: t('Sulla carta, dal lettore della cassa'),
+  doveCassa: t('Dalla cassa, come ha pagato il cliente'),
+  merce: t('Merce'),
   apri: numero => t('Apri il reso {numero}', { numero }),
   reso: numero => t('Reso {numero}', { numero }),
   cadauno: prezzo => t('{prezzo} cadauno', { prezzo }),

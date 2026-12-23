@@ -228,6 +228,8 @@ export async function creaPromozione(scope: MedusaContainer, dati: NuovaPromozio
     code: dati.codice,
     type: "standard",
     is_automatic: false,
+    // Lo sconto è sul prezzo che il cliente vede, IVA compresa. Senza, Medusa ci aggiunge l'IVA e un 10% toglie il 12,2%.
+    is_tax_inclusive: true,
     status: dati.attivo ? "active" : "inactive",
     limit: dati.limite_usi ?? null,
     metadata: conNota(dati.metadata, dati.descrizione),
@@ -260,6 +262,7 @@ export async function aggiornaPromozione(scope: MedusaContainer, attuale: Promoz
           {
             id: attuale.id,
             code: dati.codice,
+            is_tax_inclusive: true,
             limit: dati.limite_usi ?? null,
             campaign_id,
             metadata: conNota(attuale.metadata, dati.descrizione),

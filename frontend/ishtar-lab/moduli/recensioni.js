@@ -8,9 +8,9 @@
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-clienti.mjs. Nomi, titoli, testi
 // delle recensioni e risposte sono dati: non si traducono.
 import { wt as stato, it as cambia, en as Flip, tn as gsap, Kt as menoMovimento } from '../assets/kit-BLRx7j0_.js';
-import { h, soldi, oraPannello } from './board.js';
+import { conferma, h, soldi, oraPannello } from './board.js';
 import { inizialiDi, tintaDi } from './board-ordini.mjs';
-import { quadroRecensioni, filtraRecensioni, recensioniDemo, quandoRecensione, verificataNellaDemo } from './recensioni.mjs';
+import { quadroRecensioni, filtraRecensioni, recensioniDemo, quandoRecensione, verificataNellaDemo, confermaEliminazione } from './recensioni.mjs';
 import { installaSchedaOspite } from './scheda-ospite.js';
 import { t, numero, data as dataLingua } from '../lingua/lingua.mjs';
 
@@ -25,6 +25,7 @@ const ICONA = {
   pubblica: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.5"></path></svg>',
   nascondi: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5l17 17"></path><path d="M10.4 5.6A9 9 0 0 1 12 5.5c4.6 0 7.8 3.9 8.8 6.5-.4 1-1.1 2.2-2.2 3.4M6.7 6.9C4.9 8.1 3.7 9.9 3.2 12c1 2.6 4.2 6.5 8.8 6.5 1.7 0 3.2-.5 4.5-1.3"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>',
   rispondi: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5L4.5 11.5l5 5"></path><path d="M4.5 11.5h9.5a5.5 5.5 0 0 1 5.5 5.5v1"></path></svg>',
+  elimina: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"></path><path d="M9.5 7V4.8h5V7"></path><path d="M6.5 7l.9 12.2h9.2L17.5 7"></path><path d="M10.2 10.5v5.2M13.8 10.5v5.2"></path></svg>',
   verificato: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 3v5.2c0 4.2-2.9 7.6-7 8.8-4.1-1.2-7-4.6-7-8.8V6.5z"></path><path d="M8.8 12.2l2.2 2.2 4.2-4.4"></path></svg>',
 };
 const PILLOLE = {
@@ -125,7 +126,8 @@ function htmlAzioni(r, occupata, scrivendo) {
   const nascondi = `<button type="button" class="btn btn--sm" data-azione="nascondi"${dis}>${ICONA.nascondi}${t('Nascondi')}</button>`;
   // Con una risposta già scritta, «Modifica» e «Togli» stanno nel suo riquadro; mentre si scrive, «Rispondi» sparisce.
   const rispondi = r.reply || scrivendo ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-azione="rispondi"${dis}>${ICONA.rispondi}${t('Rispondi')}</button>`;
-  return (r.status === 'pending' ? pubblica + nascondi : r.status === 'published' ? nascondi : pubblica) + rispondi;
+  const elimina = `<button type="button" class="ibtn ibtn--sm ibtn--flat il-rec__elimina" data-azione="elimina" aria-label="${t('Elimina per sempre')}" title="${t('Elimina per sempre')}"${dis}>${ICONA.elimina}</button>`;
+  return (r.status === 'pending' ? pubblica + nascondi : r.status === 'published' ? nascondi : pubblica) + rispondi + elimina;
 }
 
 function htmlScheda(r, { prodotti, clienti, ordini, editore, occupate, adesso }) {
@@ -197,6 +199,35 @@ export function installaRecensioni(moduli) {
     disegna();
   }
 
+  // Cancellazione definitiva (Decisione 7): sempre con la conferma. Nel database la riga sparisce davvero, nella demo
+  // sparisce da questo browser. Il fuoco torna alla recensione dopo, o alla prima.
+  async function elimina(r) {
+    if (nonLetto()) return;
+    const reale = moduli.modalita === 'reale';
+    const si = await conferma({
+      titolo: t('Eliminare la recensione di {nome}?', { nome: r.name }),
+      testo: r.reply ? t('Spariscono per sempre il voto, il testo del cliente e la risposta del negozio.') : t('Spariscono per sempre il voto e il testo del cliente.'),
+      nota: reale
+        ? t('Non si può annullare. Nel registro attività resta chi l’ha eliminata e quando, senza il testo. Se vuoi solo toglierla dal negozio, basta nasconderla.')
+        : t('Non si può annullare. Se vuoi solo toglierla dal negozio, basta nasconderla.'),
+      si: t('Elimina per sempre'),
+      prudente: true,
+    });
+    const id = String(r.id);
+    if (!si) { sezione?.querySelector(`.il-rec__scheda[data-id="${CSS.escape(id)}"] [data-azione="elimina"]`)?.focus(); return; }
+    if (!trova(id)) return;
+    const posto = [...(sezione?.querySelectorAll('.il-rec__scheda') || [])].findIndex(x => x.dataset.id === id);
+    if (reale) confermaEliminazione(id);
+    cambia(s => { s.reviews = (s.reviews || []).filter(x => String(x.id) !== id); });
+    if (reale) {
+      try { await moduli.salvaOra(); } finally { confermaEliminazione(null); }
+      if (!(moduli.server.get('reviews') || []).some(x => String(x.id) === id)) moduli.avviso(t('Recensione eliminata.'));
+    } else moduli.avviso(t('Recensione eliminata.'));
+    disegna();
+    const schede = sezione?.querySelectorAll('.il-rec__scheda') || [];
+    (schede[Math.min(Math.max(posto, 0), schede.length - 1)]?.querySelector('[data-azione]') ?? sezione?.querySelector('.il-rec__chips .chip'))?.focus();
+  }
+
   function azione(nome, id) {
     const r = trova(id);
     if (!r) return;
@@ -205,6 +236,7 @@ export function installaRecensioni(moduli) {
     else if (nome === 'nascondi') salva(id, x => ({ ...x, status: 'hidden' }), x => x.status === 'hidden', t('Recensione nascosta.'));
     else if (nome === 'rispondi') { editore = { id: r.id, testo: r.reply || '' }; disegna(); fuoco(); }
     else if (nome === 'togli') salva(id, x => ({ ...x, reply: '', replyT: null }), x => !x.reply, t('Risposta tolta.'));
+    else if (nome === 'elimina') elimina(r);
   }
 
   function fuoco() {

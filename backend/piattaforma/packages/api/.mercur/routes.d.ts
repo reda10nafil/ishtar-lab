@@ -696,7 +696,7 @@ export type Routes = {
             me: typeof import("../src/api/admin/permessi/me/route");
         };
         recensioni: typeof import("../src/api/admin/recensioni/route") & {
-            $id: {
+            $id: typeof import("../src/api/admin/recensioni/[id]/route") & {
                 risposta: typeof import("../src/api/admin/recensioni/[id]/risposta/route");
                 stato: typeof import("../src/api/admin/recensioni/[id]/stato/route");
             };
@@ -720,7 +720,9 @@ export type Routes = {
             };
         };
         spese: typeof import("../src/api/admin/spese/route") & {
-            $id: typeof import("../src/api/admin/spese/[id]/route");
+            $id: typeof import("../src/api/admin/spese/[id]/route") & {
+                ricevuta: typeof import("../src/api/admin/spese/[id]/ricevuta/route");
+            };
         };
         team: typeof import("../src/api/admin/team/route") & {
             $id: typeof import("../src/api/admin/team/[id]/route");

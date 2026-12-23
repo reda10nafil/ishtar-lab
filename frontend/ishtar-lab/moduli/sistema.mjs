@@ -16,11 +16,11 @@ const conMinuscola = s => (s ? s[0].toLowerCase() + s.slice(1) : s);
 
 // Campi del pannello senza corrispettivo nelle API: restano quelli del browser e non si salvano.
 const LOCALI = ['announcement', 'freeShip', 'flat', 'express', 'localPickup', 'themeAccent'];
-const AVVISI_LOCALI = ['orders', 'returns', 'reviews', 'digest'];
+const AVVISI_LOCALI = ['orders', 'returns', 'digest'];
 const LOCALI_NEUTRI = { announcement: '', freeShip: 0, flat: 0, express: 0, localPickup: false, themeAccent: 'rose' };
 const CAMPI_NEGOZIO = ['store', 'legalName', 'email', 'phone', 'address', 'vatNo', 'currency', 'timeZone', 'vat', 'goal', 'goalMonth'];
 // Avvisi del pannello che nel database sono fonti della campanella: chiave nello stato → id della fonte.
-const AVVISI_SERVER = { stock: 'scorte', chats: 'chat' };
+const AVVISI_SERVER = { stock: 'scorte', chats: 'chat', reviews: 'recensioni' };
 
 // Indirizzo strutturato delle API ↔ riga unica del pannello: «via, CAP città, provincia, paese».
 export function indirizzoTesto(ind = {}) {
@@ -75,7 +75,7 @@ export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
       stock: avviso('stock'),
       chats: avviso('chats'),
       returns: !!locali.alerts.returns,
-      reviews: !!locali.alerts.reviews,
+      reviews: avviso('reviews'),
       digest: !!locali.alerts.digest,
     },
     freeShip: locali.freeShip,
@@ -233,7 +233,7 @@ export const team = {
 /* ───────────── Avvisi (stato.notices) ───────────── */
 
 const TONI = { errore: 'bad', attesa: 'warn', info: 'info' };
-const ICONE_AVVISO = { scorta: 'box', richiesta: 'help', prodotto: 'tag', modifica: 'edit', connettore: 'puzzle', chat: 'chat', correzione: 'edit', rifiuto: 'alert' };
+const ICONE_AVVISO = { scorta: 'box', richiesta: 'help', prodotto: 'tag', modifica: 'edit', connettore: 'puzzle', chat: 'chat', recensione: 'star', correzione: 'edit', rifiuto: 'alert' };
 // Le pagine della console (campo «a») diventano pagine del pannello; il router manda le sconosciute alla home.
 export function percorsoPannello(a) {
   const p = String(a ?? '');
@@ -242,6 +242,7 @@ export function percorsoPannello(a) {
   if (p.startsWith('/revisione') || p.startsWith('/prodotti')) return 'products/catalogue';
   if (p.startsWith('/connettori')) return 'apps';
   if (p.startsWith('/conversazioni')) return ['chats/open', ...p.split('/').slice(2, 3)].join('/');
+  if (p.startsWith('/recensioni')) return 'customers/reviews';
   if (p.startsWith('/ordini')) return 'orders';
   return undefined;
 }

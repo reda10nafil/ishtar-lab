@@ -283,6 +283,11 @@ class Server(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_limite_della_ricevuta(self):
+        # Il file di una ricevuta passa dal ponte con 15 MB; ogni altra scrittura dei moduli resta a 1 MB.
+        self.assertEqual(ponte.instrada("POST", "/api/m/spese/spe_01ABC/ricevuta"), ("/admin/spese/spe_01ABC/ricevuta", 15 * 1024 * 1024))
+        self.assertEqual(ponte.instrada("POST", "/api/m/spese/spe_01ABC")[1], 1024 * 1024)
+
     def test_delete_servito(self):
         self.assertTrue(callable(getattr(avvia_pannello.Handler, "do_DELETE", None)))
 
