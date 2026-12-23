@@ -2,7 +2,7 @@
 // EN: frase italiana (chiave di t()) → inglese. IT: frase inglese (chiave di tr()) → italiano.
 // REGOLE: [espressione ancorata senza flag g, sostituzione] per frasi inglesi con numeri o nomi dentro.
 // File: chat/chat.js, chat/casella.mjs, chat/controllo.mjs, chat/api.mjs (scritti in inglese). Le frasi con {segnaposto}
-// le riempie riempi() di casella.mjs dopo tr(). Le voci con il contesto fra parentesi («Closed (chat)», «New (customer)»,
+// le riempie riempi() di casella.mjs dopo tr(). Le voci con il contesto fra parentesi («Closed (chat)»,
 // «Archived (order)») servono quando lo stesso testo inglese ha già un'altra traduzione in un'altra area.
 export const EN = {
 };
@@ -143,9 +143,8 @@ export const IT = {
   'this customer': 'questo cliente',
   'Customer not loaded': 'Cliente non caricato',
   'Try again': 'Riprova',
-  'Regular': 'Abituale',
-  'New (customer)': 'Nuovo',
-  'Reseller': 'Rivenditore',
+  'Open profile': 'Apri profilo',
+  'You: {testo}': 'Tu: {testo}',
   'Newsletter': 'Newsletter',
   'via {canale}': 'tramite {canale}',
   'Orders': 'Ordini',

@@ -26,3 +26,7 @@ Percorso: `#/chats` (gruppo Store), `#/chats/open`, `#/chats/closed`. Collegata 
 3. Risposte rapide come pulsanti sopra il campo, non solo dietro un pulsante.
 4. Barra in basso del telefono: Chats al posto di Analytics (riga della sezione 0).
 5. Canali veri: bloccati dagli account (Telegram, Meta, email) del titolare.
+
+## Aggiornamento del 23 dicembre 2026 (ticket 20)
+
+Punti 1-4 chiusi: voci provate a schermo con chat finte, contatori e risposte rapide già presenti, Chat nella barra del telefono dal ticket 18. In più la scheda del cliente usa il segmento di Clienti e lo stato di preparazione di Ordini, con i collegamenti. Resta il punto 5: i canali veri aspettano gli account del titolare. Dettagli nel ticket 20.
