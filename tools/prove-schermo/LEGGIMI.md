@@ -159,3 +159,9 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     581 ordini uguali, diverso solo il 4138 (un'ora, cambio dell'ora).
   - `prova-sconti-ponte.py` (server vero, pochi secondi): crea, cambia ed elimina un codice e una campagna in bozza; alla fine stampa
     quanti ne restano. Lascia voci nel registro delle attività.
+- Ticket 20 (23/12), Chat. Tutte con `chat-finte.js` acceso; dopo `prova-chat.js` rilanciarlo due volte per ripartire da chat pulite.
+  - `prova-chat.js` (70 s): passa a «Dati demo» e fa tutti i gesti (letta, ricerca, risposta rapida, invio, «Riprova», messaggio nuovo,
+    chiudi e riapri, ordine, profilo, scollega e ricollega, cassetto a 820). Attesi: `stessoId: true`, `daLeggere: 1` poi `dopo: 0`,
+    in `errori` solo il 503 voluto. Resta su «Dati demo».
+  - `foto-chat.js` (un minuto): IT/EN alle cinque larghezze, più testi tagliati. Attesi: `guai: {}`, `errori: []`.
+  - `foto-chat-riferimento.js`: le stesse viste del riferimento, in sola lettura.

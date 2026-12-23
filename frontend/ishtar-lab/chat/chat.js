@@ -3,16 +3,20 @@
 // mai nello stato dimostrativo salvato nel browser, mai nel registro delle attività del kit.
 import {
   nn as modulo, wt as demo, Mt as usaDemo, d as Testata, b as Schede, t as Avatar, p as Pill, o as Vuoto, m as Ricerca, q as Icona,
-  j as apriCassetto, N as apriFinestra, A as conferma, F as avviso,
+  j as apriCassetto, N as apriFinestra, A as conferma, F as avviso, c as PillEvasione,
 } from '../assets/kit-BLRx7j0_.js';
 import {richiesta} from './api.mjs';
 import {creaCasella} from './controllo.mjs';
 import {
   etichettaCanale, etichettaStato, nomeContatto, quandoElenco, quandoMessaggio, soldi, statoOrdine, unisci, statoRisposta,
   testoErrore, nuovoId, oggettoRisposta, ultimaEmail, avvisoRispondiA, clienteConEmail, testoVerifica, testoCompleto, avvisoVerifica,
-  verificaContatto, inviaConTasto, notaSito, pagineDaMostrare, testoPagina, riempi, conContesto,
+  verificaContatto, inviaConTasto, notaSito, pagineDaMostrare, testoPagina, riempi,
 } from './casella.mjs';
+import {gruppoDaServer, nelPannello, ordiniScheda, profilo} from './scheda-cliente.mjs';
 import {attesaRiprova} from '../catalogo/collegamento.mjs';
+// Gruppo del cliente come in Clienti › People (ticket 20), con le soglie scelte in Segments.
+import {infoClienti} from '../moduli/clienti-valore.js';
+import {CHIAVE_SOGLIE, leggiSoglie} from '../moduli/clienti-valore.mjs';
 // Testi scritti in inglese con tr() (fase 2, lingue): l'italiano sta in lingua/testi/chat.mjs; i {segnaposto} li riempie riempi().
 import {tr} from '../lingua/lingua.mjs';
 
@@ -205,7 +209,8 @@ function Riga({r, scheda, attiva, adesso, esito}) {
     h('span', {className: 'chat-riga__testo'},
       h('span', {className: 'chat-riga__su'}, h('b', null, nome), h('time', {dateTime: r.ultimo_messaggio_il}, quandoElenco(r.ultimo_messaggio_il, adesso))),
       h('span', {className: 'chat-riga__su'},
-        h('small', {className: 'chat-riga__estratto'}, r.estratto),
+        // «In attesa» vuol dire che l'ultimo messaggio è del negozio (statoDopo nel backend): lo dice anche l'anteprima.
+        h('small', {className: 'chat-riga__estratto'}, r.stato === 'in_attesa' ? riempi(tr('You: {testo}'), {testo: r.estratto}) : r.estratto),
         r.non_letti > 0 && h('span', {className: 'badge chat-riga__nuovi', 'aria-label': r.non_letti === 1 ? tr('1 unread') : riempi(tr('{n} unread'), {n: r.non_letti})}, r.non_letti)),
       h('span', {className: 'chat-riga__info'},
         h('small', null, etichettaCanale(r.canale)),
@@ -398,7 +403,20 @@ function Rapide({righe, errore, inserisci}) {
       h(Icona, {name: righe.length ? 'edit' : 'plus', size: 'sm'}), righe.length ? tr('Manage') : tr('Add quick reply')));
 }
 
+// Id del database di una voce del pannello: quelle create in questa visita hanno ancora l'id del browser.
+const idServer = id => window.IshtarModuli?.alias?.get(String(id)) ?? id;
+
+function gruppoCliente(cliente) {
+  const suo = nelPannello(demo.customers, cliente.id, idServer);
+  const info = suo && infoClienti().get(suo.id);
+  if (info?.segmento) return info.segmento;
+  let soglie = null;
+  try { soglie = localStorage.getItem(CHIAVE_SOGLIE); } catch { /* spazio non disponibile: soglie predefinite */ }
+  return gruppoDaServer(cliente, Date.now(), leggiSoglie(soglie));
+}
+
 function SchedaCliente({idConversazione}) {
+  usaDemo(); // clienti e ordini del pannello arrivano anche dopo la scheda
   const s = usaCasella();
   const dati = idConversazione && s.aperta.id === idConversazione ? s.aperta.dati : null;
   const identita = dati?.identita;
@@ -435,28 +453,32 @@ function SchedaCliente({idConversazione}) {
   }
   const {cliente, ordini = []} = scheda.dati;
   const nome = nomeCliente(cliente);
-  // «New» ha già un'altra traduzione (segmento «Nuovi»): qui la voce con il contesto.
-  const segni = [cliente.abituale && tr('Regular'), cliente.nuovo && conContesto(tr('New (customer)'), 'New'), cliente.rivenditore && tr('Reseller'), cliente.newsletter && tr('Newsletter')].filter(Boolean);
+  const gruppo = gruppoCliente(cliente);
+  const apri = profilo(demo.customers, cliente.id, idServer);
   const adesso = Date.now();
   return h('div', {className: 'chat-scheda'},
     h('div', {className: 'chat-scheda__testa'}, h(Avatar, {name: nome, size: 'lg'}), h('b', null, nome),
       h('small', null, [cliente.citta, riempi(tr('via {canale}'), {canale})].filter(Boolean).join(' · ')),
-      segni.length > 0 && h('span', {className: 'chips chat-scheda__segni'}, segni.map(x => h(Pill, {key: x, tone: 'accent', dot: false}, x)))),
+      h('span', {className: 'chips chat-scheda__segni'},
+        h(Pill, {tone: gruppo.tono, dot: gruppo.punto}, gruppo.etichetta),
+        cliente.newsletter && h(Pill, {tone: 'plain', dot: false}, tr('Newsletter')))),
     h('dl', {className: 'chat-scheda__numeri'},
       h('div', null, h('dt', null, tr('Orders')), h('dd', null, cliente.ordini ?? 0)),
       h('div', null, h('dt', null, tr('Spent')), h('dd', null, soldi(cliente.speso, 'eur'))),
       h('div', null, h('dt', null, tr('Last order')), h('dd', null, cliente.ultimo_ordine ? quandoElenco(cliente.ultimo_ordine, adesso) : '—'))),
+    // Sotto i numeri e non in fondo: con nota e cinque ordini a 1440 finirebbe sotto il taglio della colonna.
+    apri && h('a', {className: 'btn chat-scheda__profilo', href: apri}, h(Icona, {name: 'user'}), tr('Open profile')),
     (cliente.email || cliente.telefono) && h('p', {className: 'chat-scheda__contatti'},
       cliente.email && h('a', {href: `mailto:${cliente.email}`}, h(Icona, {name: 'mail', size: 'sm'}), cliente.email),
       cliente.telefono && h('a', {href: `tel:${cliente.telefono}`}, h(Icona, {name: 'phone', size: 'sm'}), cliente.telefono)),
     cliente.note && h(Fragment, null, h('div', {className: 'section-label'}, tr('Note')), h('p', {className: 'chat-scheda__nota'}, cliente.note)),
     h('div', {className: 'section-label'}, tr('Recent orders')),
-    ordini.length ? h('ul', {className: 'chat-ordini'}, ordini.slice(0, 5).map(o => {
-      const st = o.bozza ? {testo: tr('Draft'), tono: 'plain'} : statoOrdine(o.stato);
-      return h('li', {key: o.id, className: 'chat-ordine'},
+    ordini.length ? h('ul', {className: 'chat-ordini'}, ordiniScheda(ordini, demo.orders, idServer).map(o => {
+      const st = o.stato && statoOrdine(o.stato);
+      return h('li', {key: o.id}, h(o.href ? 'a' : 'span', {className: 'chat-ordine', href: o.href ?? undefined},
         h('span', {className: 'cell__text'}, h('b', null, o.numero != null ? `#${o.numero}` : tr('Order')), h('small', null, quandoMessaggio(o.creato_il, adesso))),
-        h(Pill, {tone: st.tono, dot: false}, st.testo),
-        h('b', {className: 'chat-ordine__totale'}, soldi(o.totale, o.valuta)));
+        o.evasione ? h(PillEvasione, {f: o.evasione}) : st && h(Pill, {tone: st.tono, dot: false}, st.testo),
+        h('b', {className: 'chat-ordine__totale'}, soldi(o.totale, o.valuta))));
     })) : h('p', {className: 'chat-aiuto'}, tr('No orders yet.')),
     h('button', {type: 'button', className: 'btn btn--sm chat-scheda__scollega', onClick: () => scollega(nome)}, tr('Unlink')));
 }

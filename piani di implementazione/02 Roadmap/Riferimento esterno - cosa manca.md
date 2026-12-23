@@ -393,7 +393,7 @@ Confronto a schermo del 22/12/2026 a 1440: riferimento in sola lettura, nostro p
 | Codice in scheda con offerta, occasione e condizione | fatto, forma diversa | T19 | Resta la tabella originale: codice con nota, offerta con «oltre 30,00 €» se c’è un minimo; si tiene (nota 11) |
 | Per codice: utilizzi, anche sul limite («N su M») | fatto e provato | T19 | «18 / 250» in demo (nota 11) |
 | Per codice: vendite portate e costo dello sconto | fatto e provato | T19 | 23/12: colonne «Vendite · 120 g» con gli ordini e «Sconto · 120 g»; con più codici sullo stesso ordine l’importo si divide (nota 11) |
-| Per codice: stato (attivo, in pausa, programmato, finito) con date di inizio e fine | fatto e provato | T19 | 23/12: colonna «Stato del codice» con data d’inizio o scadenza e giorni che mancano; «Programmato» viene dal server, la finestra non fa scegliere l’inizio (nota 11) |
+| Per codice: stato (attivo, in pausa, programmato, finito) con date di inizio e fine | fatto e provato | T19 | 23/12: colonna «Stato del codice» con data d’inizio o scadenza e giorni che mancano; «Programmato» viene dal server, visto a schermo con un codice futuro («Inizio 28 dic»); la finestra non fa scegliere l’inizio (nota 11) |
 | Copia del codice | fatto e provato | T19 | (nota 11) |
 | Interruttore attivo per codice | fatto e provato | T19 | (nota 11) |
 | Finestra nuovo codice: codice, tipo (percentuale, importo, spedizione gratuita), valore, limite | fatto e provato | T19 | Aperta e chiusa senza salvare; in più «Genera» (nota 11) |
@@ -412,15 +412,15 @@ Confronto del 22/12/2026: riferimento in sola lettura; da noi nessuna chat né n
 |---|---|---|---|
 | Voce Chats nel menu con il contatore dei non letti | fatto e provato | T18 | **23/12 (T18):** provata con chat finte (nel database non ce ne sono): sale quando arriva un messaggio, scende quando si legge, uguale in menu, barra del telefono e «Altro» |
 | Testata con sottotitolo sui canali | fatto e provato | T20 | (nota 12) |
-| Schede aperte / chiuse con contatori | fatto, forma diversa | T20 | In corso / Concluse, senza contatori (nota 12) |
+| Schede aperte / chiuse con contatori | fatto e provato | T20 | 23/12: In corso / Concluse con i numeri, sopra le colonne; cambiano chiudendo e riaprendo (nota 12) |
 | Ricerca nelle chat | fatto e provato | T20 | (nota 12) |
-| Elenco: iniziali, nome, ultimo messaggio, ora, non letti | da verificare | T20 | Nel codice; nessuna chat da mostrare (nota 12) |
-| Conversazione: nome e canale in testa, messaggi con orario | da verificare | T20 | Nel codice; nessuna chat (nota 12) |
-| Risposte rapide come pulsanti sopra il campo | fatto, forma diversa | T20 | Pulsante «Risposte rapide» con gestione (aggiungi, modifica, elimina); dentro la chat non visto (nota 12) |
-| Chiudi la chat (e riapri) | da verificare | T20 | «Chiudi chat» con conferma e «Riapri» nel codice (nota 12) |
-| Campo del messaggio e invio | da verificare | T20 | Nel codice (Ctrl+Invio); l'invio passa dal canale collegato (nota 12) |
-| Scheda del cliente accanto: città, segmento, ordini, speso, ultimo ordine | da verificare | T20 | Nel codice, con collegamento della chat a un cliente (nota 12) |
-| Ultimi ordini del cliente con stato e importo, «apri profilo» | da verificare | T20 | «Ultimi ordini» nel codice (nota 12) |
+| Elenco: iniziali, nome, ultimo messaggio, ora, non letti | fatto e provato | T20 | 23/12, con chat finte: anche «Tu: …» quando si aspetta la risposta del cliente (non nelle chat concluse o riaperte: il server non dice di chi è l'ultimo messaggio); i non letti si azzerano aprendo (nota 12) |
+| Conversazione: nome e canale in testa, messaggi con orario | fatto e provato | T20 | 23/12, con chat finte: in più oggetto dell'email, stato di consegna e «Nuovi messaggi» se si sta leggendo più in su (nota 12) |
+| Risposte rapide come pulsanti sopra il campo | fatto e provato | T20 | 23/12: pulsanti sopra il campo, entrano nel testo e non partono da sole; in più «Gestisci» (nota 12) |
+| Chiudi la chat (e riapri) | fatto e provato | T20 | 23/12, con chat finte: passa a Concluse senza campo di risposta; «Riapri» la riporta; la conferma c'è solo se una risposta non è partita (nota 12) |
+| Campo del messaggio e invio | fatto e provato | T20 | 23/12, con chat finte: Invio manda (Ctrl+Invio per le email); server spento: «Non ancora inviata» e «Riprova» con lo stesso id. L'invio vero aspetta un canale collegato (nota 12) |
+| Scheda del cliente accanto: città, segmento, ordini, speso, ultimo ordine | fatto e provato | T20 | 23/12: il segmento è quello di Clienti (VIP, Abituale, Nuovo, A rischio, Ingrosso) con le soglie scelte lì; in più contatti, nota, Newsletter (nota 12) |
+| Ultimi ordini del cliente con stato e importo, «apri profilo» | fatto e provato | T20 | 23/12: ultimi cinque, ognuno apre il suo ordine, con lo stato di preparazione di Ordini; «Apri profilo», sotto i numeri e sempre visibile, apre la scheda in Clienti (nota 12) |
 | Canali veri (chat del sito, Instagram, SMS) | bloccato da account dei canali (Telegram, Meta, email) del titolare | T22 | Nessun canale collegato in App (nota 12) |
 
 ## 13. Email (nota 13)
@@ -525,13 +525,13 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 250 |
-| fatto, forma diversa | 47 |
+| fatto e provato | 258 |
+| fatto, forma diversa | 45 |
 | logica fatta, manca a schermo | 0 |
 | manca | 12 |
 | deciso di non farlo | 9 |
 | bloccato da | 27 |
-| da verificare | 8 |
+| da verificare | 2 |
 | **Totale** | **353** |
 
 Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta, manca a schermo, m = manca, dn = deciso di non farlo, b = bloccato da, dv = da verificare):
@@ -550,7 +550,7 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 17 | 1 | 0 | 1 | 3 | 5 | 0 | 27 |
 | 10 Invoices (nota 10) | 15 | 6 | 0 | 0 | 3 | 0 | 0 | 24 |
 | 11 Discounts (nota 11) | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 16 |
-| 12 Chats (nota 12) | 3 | 2 | 0 | 0 | 0 | 1 | 6 | 12 |
+| 12 Chats (nota 12) | 11 | 0 | 0 | 0 | 0 | 1 | 0 | 12 |
 | 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
 | 14 Apps (nota 14) | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 9 |
 | 15 Settings (nota 15) | 9 | 3 | 0 | 4 | 0 | 1 | 0 | 17 |
@@ -561,8 +561,8 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 ## Quante voci mancano davvero
 
 - **Da fare per intero: 12** (manca 12, logica fatta ma non a schermo 0).
-- Da portare alla forma del riferimento: 47 (la funzione c'è già; per alcune la proposta è tenerle così).
-- Da guardare a schermo, con il motivo nella riga: 8.
+- Da portare alla forma del riferimento: 45 (la funzione c'è già; per alcune la proposta è tenerle così).
+- Da guardare a schermo, con il motivo nella riga: 2.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 9.
-- Fatte e provate: 250.
+- Fatte e provate: 258.

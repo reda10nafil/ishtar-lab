@@ -12,9 +12,10 @@
 
 /* Elenco */
 .chat__strumenti { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.chat__strumenti .inwrap { flex: 1 1 140px; min-width: 0; max-width: none; }
+/* Sotto 190 px il segnaposto della ricerca si tagliava («Cerca nelle cha»): nella colonna stretta il canale va a capo. */
+.chat__strumenti .inwrap { flex: 999 1 190px; min-width: 0; max-width: none; }
 /* Larghezza del testo più lungo («All channels»): una misura fissa lo tagliava sul telefono. */
-.chat__canale { flex: 0 0 auto; width: auto; }
+.chat__canale { flex: 1 0 auto; width: auto; }
 .chat__scorri { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .chat__righe { list-style: none; margin: 0; padding: 6px; }
 .chat-riga {
@@ -33,6 +34,8 @@
 .chat-riga__info { display: flex; gap: 4px; color: var(--muted); font-size: var(--fs-2xs); }
 
 /* Conversazione */
+/* Il fuoco ci arriva da solo a una colonna (per i lettori di schermo): non è un comando, niente bordo. */
+.chat__conv:focus { outline: none; }
 .chat__conv--vuota { justify-content: center; }
 .chat__testa { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .chat__chi { flex: 1; display: flex; flex-direction: column; }
@@ -112,7 +115,12 @@
 .chat-proposta p { margin: 0; overflow-wrap: anywhere; }
 .chat-proposta ul { align-self: stretch; }
 .chat-ordini { list-style: none; margin: 0; padding: 0; }
-.chat-ordine { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.chat-ordine {
+  display: flex; gap: 8px; align-items: center; padding: 8px; margin: 0 -8px; border-radius: var(--r-sm);
+  color: inherit; text-decoration: none;
+}
+.chat-ordini li { border-bottom: 1px solid var(--line); }
+a.chat-ordine:hover { background: var(--card-3); }
 .chat-ordine .cell__text { flex: 1; display: flex; flex-direction: column; }
 .chat-ordine .cell__text small { color: var(--muted); }
 .chat-ordine__totale { white-space: nowrap; }
