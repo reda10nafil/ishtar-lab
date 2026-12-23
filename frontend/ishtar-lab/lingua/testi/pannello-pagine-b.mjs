@@ -21,7 +21,6 @@ export const IT = {
   'Phone': 'Telefono',
   'Shop address': 'Indirizzo del negozio',
   'VAT number': 'Partita IVA',
-  'Daily sales goal (€)': 'Obiettivo di vendita giornaliero (€)',
   'Prices include VAT': 'Prezzi IVA inclusa',
   'Shown to customers with 20% VAT included': 'Mostrati ai clienti con l’IVA al 20% inclusa',
   'Save details': 'Salva i dati',

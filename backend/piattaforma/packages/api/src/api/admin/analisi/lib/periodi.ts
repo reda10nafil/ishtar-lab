@@ -26,6 +26,14 @@ export function partiNelFuso(data: Date, fuso: string): Parti {
   return { anno: leggi("year"), mese: leggi("month"), giorno: leggi("day"), ora: leggi("hour"), minuto: leggi("minute") }
 }
 
+/** Obiettivo del giorno: quello del mese diviso per i giorni del mese (nel fuso del negozio); senza, quello del giorno salvato. */
+export function obiettivoDelGiorno(dati: { obiettivo_giornaliero: number | null; obiettivo_mensile: number | null }, adesso: Date, fuso: string) {
+  if (!dati.obiettivo_mensile) return dati.obiettivo_giornaliero
+  const { anno, mese } = partiNelFuso(adesso, fuso)
+  const giorni = new Date(Date.UTC(anno, mese, 0)).getUTCDate()
+  return Math.round((dati.obiettivo_mensile / giorni) * 100) / 100
+}
+
 const scarto = (data: Date, fuso: string) => {
   const p = partiNelFuso(data, fuso)
   return Date.UTC(p.anno, p.mese - 1, p.giorno, p.ora, p.minuto) - Math.floor(data.getTime() / 60_000) * 60_000

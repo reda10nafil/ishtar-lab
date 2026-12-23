@@ -18,7 +18,10 @@ export type DatiNegozio = {
   /** Valuta mostrata negli importi: i prezzi non vengono convertiti. */
   valuta: CodiceValuta
   fuso: string
+  /** Vale solo se manca quello del mese (negozi impostati prima del 23/12/2026). */
   obiettivo_giornaliero: number | null
+  /** Obiettivo di vendita del mese: quello del giorno si ricava da qui (`obiettivoDelGiorno` in analisi/lib/periodi.ts). */
+  obiettivo_mensile: number | null
 }
 export type RegoleSpedizione = { giorni_max_evasione: number | null }
 export type StatoApp = { installata: boolean; attiva: boolean }
@@ -36,6 +39,7 @@ const PREDEFINITE: Impostazioni = {
     valuta: "EUR",
     fuso: "Europe/Rome",
     obiettivo_giornaliero: null,
+    obiettivo_mensile: null,
   },
   spedizioni: { giorni_max_evasione: null },
   app: {},

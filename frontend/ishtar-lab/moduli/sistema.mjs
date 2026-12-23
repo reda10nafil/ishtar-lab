@@ -4,6 +4,7 @@
 // valori scritti nello stato e confrontati da logica o test («Team member», «No role», «Invited», «Free», argomenti…).
 import { unitoNome, ms, campiCambiati, NonSupportato, RIMANDA } from './motore.mjs';
 import { t } from '../lingua/lingua.mjs';
+import { giornalieroDa } from './obiettivo.mjs';
 
 const P = '/api/m';
 const testo = v => String(v ?? '').trim();
@@ -17,7 +18,7 @@ const conMinuscola = s => (s ? s[0].toLowerCase() + s.slice(1) : s);
 const LOCALI = ['announcement', 'freeShip', 'flat', 'express', 'localPickup', 'themeAccent'];
 const AVVISI_LOCALI = ['orders', 'returns', 'reviews', 'digest'];
 const LOCALI_NEUTRI = { announcement: '', freeShip: 0, flat: 0, express: 0, localPickup: false, themeAccent: 'rose' };
-const CAMPI_NEGOZIO = ['store', 'email', 'phone', 'address', 'vatNo', 'currency', 'vat', 'goal'];
+const CAMPI_NEGOZIO = ['store', 'email', 'phone', 'address', 'vatNo', 'currency', 'vat', 'goal', 'goalMonth'];
 
 // Indirizzo strutturato delle API ↔ riga unica del pannello: «via, CAP città, provincia, paese».
 export function indirizzoTesto(ind = {}) {
@@ -59,8 +60,10 @@ export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
     vat: !!negozio.prezzi_con_iva,
     vatNo: negozio.partita_iva ?? '',
     // Solo quello del database, 0 se non c'è (T13, 23/12/2026): il valore nel browser è quello di fabbrica della demo (1.600 €),
-    // perché un obiettivo salvato con «Dati reali» finisce nel database.
-    goal: Number(negozio.obiettivo_giornaliero) || 0,
+    // perché un obiettivo salvato con «Dati reali» finisce nel database. Si imposta quello del mese (T16): il giorno si
+    // ricava da lì; `obiettivo_giornaliero` vale solo se il mese non c'è (negozi impostati prima).
+    goalMonth: Number(negozio.obiettivo_mensile) || 0,
+    goal: Number(negozio.obiettivo_mensile) > 0 ? giornalieroDa(negozio.obiettivo_mensile, Date.now()) : Number(negozio.obiettivo_giornaliero) || 0,
     announcement: locali.announcement,
     alerts: {
       orders: !!locali.alerts.orders,
@@ -80,7 +83,9 @@ export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
 // Corpo completo per POST impostazioni/negozio: si parte dai dati freschi del server e si cambiano solo i campi toccati.
 export function negozioVersoServer(server, prima, dopo) {
   const c = new Set(campiCambiati(prima, dopo));
-  const goal = Number(dopo.goal);
+  const positivo = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+  // Un obiettivo solo nel database: se c'è quello del mese il giorno resta vuoto (si ricava dal mese, vedi obiettivo.mjs).
+  const toccato = c.has('goal') || c.has('goalMonth'), mese = positivo(dopo.goalMonth);
   return {
     nome: c.has('store') ? testo(dopo.store) : server.nome,
     email: c.has('email') ? testo(dopo.email) : server.email ?? '',
@@ -90,7 +95,8 @@ export function negozioVersoServer(server, prima, dopo) {
     valuta: c.has('currency') ? String(dopo.currency || 'EUR').toUpperCase() : server.valuta,
     fuso: server.fuso,
     prezzi_con_iva: c.has('vat') ? !!dopo.vat : !!server.prezzi_con_iva,
-    obiettivo_giornaliero: c.has('goal') ? (Number.isFinite(goal) && goal > 0 ? goal : null) : server.obiettivo_giornaliero ?? null,
+    obiettivo_giornaliero: !toccato ? server.obiettivo_giornaliero ?? null : mese ? null : positivo(dopo.goal),
+    obiettivo_mensile: toccato ? mese : server.obiettivo_mensile ?? null,
   };
 }
 
@@ -308,6 +314,7 @@ export function voceDaServer(v, perEmail = new Map()) {
     who: perEmail.get(String(v.chi ?? '').toLowerCase()) ?? v.chi ?? '',
     what: v.azienda ? `${azione} (${v.azienda})` : azione,
     icon: iconaVoce(v.azione),
+    fatto: true, // il testo dice cosa è successo, non «chi ha fatto cosa»: la Dashboard mette la persona nella riga piccola
   };
 }
 

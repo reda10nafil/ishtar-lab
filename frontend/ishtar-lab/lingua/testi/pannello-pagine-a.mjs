@@ -78,7 +78,6 @@ export const IT = {
 
   // ── Panoramica (home) ──
   ' orders': ' ordini',
-  ' to pack': ' da preparare',
   ', and ': ' e ',
   ' is running low.': ' sta finendo.',
   'Full report': 'Report completo',
@@ -114,35 +113,17 @@ export const IT = {
   'Nothing to pack': 'Niente da preparare',
   'New online and wholesale orders will queue up here.': 'Qui si mettono in coda i nuovi ordini online e all’ingrosso.',
   'Best sellers': 'Più venduti',
-  'Units sold in the last 7 days': 'Pezzi venduti negli ultimi 7 giorni',
   'Catalogue': 'Catalogo',
   'Running low': 'Quasi finiti',
   'At or under the reorder point': 'Al punto di riordino o sotto',
   'Inventory': 'Inventario',
   'Sold out': 'Esaurito',
-  'Pouring': 'In arrivo',
-  'Pour': 'Ordina',
   'Shelves are full': 'Scaffali pieni',
   'Team activity': 'Attività del team',
-  ' people on today': ' persone in servizio oggi',
   'Someone': 'Qualcuno',
   'Insight': 'Spunto',
-  'The Autumn Edit email brought in ': 'L’email The Autumn Edit ha portato ',
-  'Orders jumped 60% the two days after it landed. A gift-guide send before Bonfire Night would land in the same window.': 'Gli ordini sono saliti del 60% nei due giorni dopo l’invio. Una guida ai regali prima di Bonfire Night cadrebbe nello stesso periodo.',
   'Plan a send': 'Pianifica un invio',
-  'Browsing': 'Navigano',
-  'In a basket': 'Nel carrello',
-  'At checkout': 'Al pagamento',
-  'Right now': 'Adesso',
-  'On the online shop': 'Sul negozio online',
   'Live': 'Attivo',
-  // «people» / «browsing» (didascalia di Right now) restano in inglese: «people» è anche l'id della scheda Persone,
-  // passato come prop `sub` alla barra delle schede, che strato.js tradurrebbe.
-  'Latest sales': 'Ultime vendite',
-  'Walk-in at the shop': 'Cliente al banco',
-  'Today’s goal · ': 'Obiettivo di oggi · ',
-  ' orders so far': ' ordini finora',
-  'Change the daily goal': 'Cambia l’obiettivo giornaliero',
 
   // ── Prodotti (products): catalogo, inventario, collezioni ──
   'Products': 'Prodotti',
@@ -420,12 +401,10 @@ export const REGOLE = [
 
   // Panoramica
   [/^Good (morning|afternoon|evening), (.+)$/, m => `${SALUTO[m[1]]}, ${m[2]}`],
-  [/^(.+) a month on average$/, '$1 al mese in media'],
-  [/^([\d.,]+) to pack · ([\d.,]+) ready for the 2pm collection$/, '$1 da preparare · $2 pronti per il ritiro delle 14'],
   [/^([\d.,]+) left · reorder at ([\d.,]+)$/, '$1 rimasti · riordino a $2'],
-  [/^ · ([\d.,]+) pouring$/, ' · $1 in arrivo'],
   // «started a pour of …» (registro attività, dopo il nome): «pour» qui è un riordino, come il pulsante «Reorder».
   [/^started a pour of (.+)$/, 'ha riordinato $1'],
+  [/^restocked (.+)$/, 'ha riordinato $1'],
   [/^Pour of ([\d.,]+) (.+) added to the workshop list$/, 'Riordino di $1 $2 aggiunto alla lista del laboratorio'],
   [/^Pour of ([\d.,]+) (.+) on the workshop list$/, 'Riordino di $1 $2 nella lista del laboratorio'],
 

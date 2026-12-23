@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { z } from "@medusajs/framework/zod"
 import { updateRegionsWorkflow, updateStoresWorkflow } from "@medusajs/medusa/core-flows"
 import { interroga, valida } from "../../../utili"
-import { leggiStore, metadatiCon, valutaBase, VALUTE } from "../lettura"
+import { impostazioniDi, leggiStore, metadatiCon, valutaBase, VALUTE } from "../lettura"
 
 const MASSIMO_OBIETTIVO = 100_000_000
 const CODICI = VALUTE.map((v) => v.codice) as [string, ...string[]]
@@ -17,6 +17,12 @@ const fusoValido = (fuso: string) => {
 }
 
 const breve = (messaggio: string, massimo: number) => z.string({ error: messaggio }).trim().max(massimo, messaggio)
+
+const obiettivo = z
+  .number({ error: "The goal must be an amount" })
+  .min(0, "The goal cannot be negative")
+  .max(MASSIMO_OBIETTIVO, "The goal is too high")
+  .nullable()
 
 const Negozio = z.object({
   nome: z.string({ error: "Enter the store name" }).trim().min(1, "Enter the store name").max(120, "Store name is too long"),
@@ -36,16 +42,15 @@ const Negozio = z.object({
   valuta: z.enum(CODICI, { error: "Choose EUR, GBP or USD" }),
   fuso: z.string({ error: "Choose a time zone" }).refine(fusoValido, "Invalid time zone"),
   prezzi_con_iva: z.boolean({ error: "Say whether prices include VAT" }),
-  obiettivo_giornaliero: z
-    .number({ error: "The goal must be an amount" })
-    .min(0, "The goal cannot be negative")
-    .max(MASSIMO_OBIETTIVO, "The goal is too high")
-    .nullable(),
+  obiettivo_giornaliero: obiettivo,
+  // Facoltativo: chi salva senza conoscerlo non lo cancella.
+  obiettivo_mensile: obiettivo.optional(),
 })
 
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
-  const { nome, prezzi_con_iva, ...dati } = valida(Negozio, req.body)
+  const { nome, prezzi_con_iva, ...inviati } = valida(Negozio, req.body)
   const store = await leggiStore(req.scope)
+  const dati = { ...inviati, obiettivo_mensile: inviati.obiettivo_mensile === undefined ? impostazioniDi(store).negozio.obiettivo_mensile : inviati.obiettivo_mensile }
   const attive = store.supported_currencies
   // La valuta scelta cambia solo come si mostrano gli importi: l'IVA segue la valuta in cui Medusa tiene i prezzi.
   const base = valutaBase(store)

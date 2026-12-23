@@ -615,3 +615,20 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - Verifiche: pannello 310/310, ponte 10 OK, bundle 8/8; console pulita su 15 pagine in demo e nei dati reali veri; `prova-cruscotto-reali.js` con ordini finti instradati (totali uguali alla somma degli ordini, 0 scritture); catture IT/EN a cinque larghezze affiancate al riferimento, rifatte anche per Sales e Traffic; tema chiaro guardato dal pulsante. Otto mandate al titolare. Alla lettura finale una cattura era a riquadri ripetuti e una presa a numeri in movimento: gli script ora scattano una foto alla volta a pagina ferma, le catture sono state rifatte tutte e `tools/prove-schermo/controlla-catture.py` non ne trova di rotte (182 immagini).
 - L'API 127.0.0.1:9273 era spenta dopo la chiusura dell'app: riaccesa con `node backend/infra/runtime.mjs start`, senza migrazioni né dati di prova.
 - Elenco «cosa manca», ticket 13 (chiuso), 16, 17, 21, 23, mappa, avanzamento e LEGGIMI delle prove aggiornati. Niente commit.
+
+
+## 2026-12-23 (sessione laterale, mattina) — GitHub: PR dei ticket 12, 05 e 13
+
+- Col sì del titolare caricati i rami `feat/riferimento-esterno-t12` (d5634c9), `-t05` (cb63c04) e `-t13` (4994ff5) e aperte le PR impilate T12 [#16](https://github.com/reda10nafil/ishtar-lab/pull/16), T05 [#17](https://github.com/reda10nafil/ishtar-lab/pull/17), T13 [#18](https://github.com/reda10nafil/ishtar-lab/pull/18): la #16 ha per base il ramo della #15, le altre quello del ticket prima. Main non toccato, niente unito.
+- Metodo della #15: commit-foto locale `foto/t13` (d1d2e0c) sopra `foto/t05`, poi `cherry-pick` senza conflitti.
+- Prove sui tre rami: pannello 411/411, 414/414 e 451/451; ponte 30 OK; consegna 4 OK; nessun dato personale nuovo. `modifica-bundle verifica` 8/8 nella copia operativa (nel clone mancano gli originali). Il repository non ha controlli automatici.
+
+
+## 2026-12-23 (sessione autonoma, giorno) — Ticket 16: Dashboard come nel riferimento
+
+- Pannello: tre numeri in cima al grafico (oggi finora, 7 giorni, ordini di oggi), intervallo di partenza 30 giorni; «Adesso» con presenti, carrelli, pagamento, conversione dei 30 giorni e obiettivo del mese; coda di preparazione (prima i pagati, conti veri, «Bacheca»); «Più venduti» 30 giorni con totale di sempre; tabella «Ultimi ordini»; «Riordina» al posto di «Pour»; attività con il fatto prima della persona; Spunto calcolato; nota in fondo. Moduli nuovi `obiettivo.mjs` e `presenze.js`, coppie in `tools/bundle-t16.mjs` (bundle `home`, `index`, `settings`: ora 9 file).
+- Impostazioni › Negozio: obiettivo del mese facoltativo, il giorno si ricava; zero e testo rifiutati con un messaggio; email di contatto facoltativa come sul server.
+- Backend, senza migrazioni: `obiettivo_mensile` nei metadati del negozio, obiettivo del giorno ricavato in `admin/analisi`, voce del registro «Product or stock changed». Backup `backup/20261223-120820` creato e verificato prima; API riavviata.
+- Prove: pannello 324/324, ponte 10 OK, bundle 9/9, typecheck 0 errori, backend 539/539; prove a schermo in demo e nei dati reali con 70 ordini finti instradati (0 scritture); catture IT/EN alle cinque larghezze affiancate al riferimento e tema chiaro; console pulita su 36 pagine a 1440 e 390, in demo e nei dati reali (`tools/prove-schermo/giro-console.js`, nuovo).
+- Errore di prova rimediato: «Riordina» premuto nella demo ha scritto 24 pezzi in arrivo sul prodotto vero Portamonete Dolly; annullati con un movimento contrario (`annulla-prova-t16-20261223`), quantità a 0, due righe nello storico. Nel registro delle attività restano anche sei voci delle prove: due «Prodotto o scorte modificati» e quattro «Dati del negozio aggiornati» (due riuscite con gli stessi valori, due rifiutate apposta: «Non riuscito»). Gli script ora fermano ogni scrittura; trappola scritta in `LEGGIMI.md`.
+- Elenco «cosa manca» (sezioni 1 e 15), ticket 16, mappa, avanzamento, LEGGIMI delle prove aggiornati.
