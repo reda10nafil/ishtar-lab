@@ -43,8 +43,6 @@ export function localiDa(settings = {}) {
   const s = settings || {};
   const fuori = {};
   for (const k of LOCALI) fuori[k] = s[k] ?? LOCALI_NEUTRI[k];
-  // Obiettivo giornaliero del browser: si mostra finché il database non ne ha uno (la barra laterale divide per goal).
-  fuori.goal = Number(s.goal) > 0 ? Number(s.goal) : 0;
   fuori.alerts = {};
   for (const k of ['stock', ...AVVISI_LOCALI]) fuori.alerts[k] = s.alerts?.[k] ?? true;
   return fuori;
@@ -60,8 +58,9 @@ export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
     currency: negozio.valuta || 'EUR',
     vat: !!negozio.prezzi_con_iva,
     vatNo: negozio.partita_iva ?? '',
-    // null nelle API: si tiene quello già impostato nel browser (mai inventato); 0 se non c'è nessun obiettivo.
-    goal: Number(negozio.obiettivo_giornaliero) || Number(locali.goal) || 0,
+    // Solo quello del database, 0 se non c'è (T13, 23/12/2026): il valore nel browser è quello di fabbrica della demo (1.600 €),
+    // perché un obiettivo salvato con «Dati reali» finisce nel database.
+    goal: Number(negozio.obiettivo_giornaliero) || 0,
     announcement: locali.announcement,
     alerts: {
       orders: !!locali.alerts.orders,
