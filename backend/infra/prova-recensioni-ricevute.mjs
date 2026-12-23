@@ -80,6 +80,12 @@ try {
   esito(troppo.stato === 400 && /too large/.test(troppo.dati?.message), 'oltre 10 MB viene rifiutato con il motivo');
   const tolta = await chiama('DELETE', P);
   esito(tolta.stato === 200 && tolta.dati.spesa.file === null && tolta.dati.spesa.ricevuta === false && !elenco().includes(k2.split('/')[1]), 'file tolto dall’archivio, la spesa torna senza ricevuta');
+  // Ticket 24: eliminata la spesa, il suo file non resta nell'archivio; la riga resta come cancellata.
+  await chiama('POST', P, { nome: 'ultima.pdf', contenuto: PDF.toString('base64') });
+  const k3 = chiave();
+  esito(elenco().includes(k3.split('/')[1]), 'ricevuta allegata di nuovo');
+  esito((await chiama('DELETE', `/api/m/spese/${spesa}`)).stato === 200 && !elenco().includes(k3.split('/')[1]), 'spesa eliminata: il file della ricevuta non è più nell’archivio');
+  esito(sql(`select count(*) from spesa where id='${spesa}' and deleted_at is not null;`) === '1' && (await chiama('GET', P)).stato === 404, 'la riga resta come cancellata e dal pannello non si apre');
   const voci = ((await chiama('GET', '/api/m/registro?limit=20')).dati?.voci ?? []).map(v => v.azione);
   esito(voci.includes('Receipt file attached') && voci.includes('Receipt file removed'), 'allegato e rimozione nel registro');
 } catch (e) { esito(false, `prova interrotta: ${String(e.stack ?? e).slice(0, 300)}`); } finally {

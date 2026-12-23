@@ -3,6 +3,9 @@
 // chiamate alle API. In modalità «demo» il pannello mostra i dati dimostrativi del browser come prima.
 import { wt as stato, it as cambia, F as avvisoKit } from '../assets/kit-BLRx7j0_.js';
 import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo } from './motore.mjs';
+import { modalitaDati, scritturaVietata } from './modalita.mjs';
+import { tieniTasti } from './finestre.js';
+import { dalServer } from '../lingua/server.mjs';
 import { sfasamento, riallineaDemo } from './demo-date.mjs';
 import ADATTATORI from './elenco.mjs';
 import { installaGuardie } from './guardie.js';
@@ -24,6 +27,7 @@ const ALIAS = 'ishtar:alias-id';
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function api(path, method = 'GET', body) {
+  if (scritturaVietata(path, method)) throw Error(t('In «Dati demo» niente si salva nel database: passa a «Dati reali».'));
   let r;
   try {
     r = await fetch(path, { method, headers: { 'X-Ishtar-Local': '1', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
@@ -32,7 +36,7 @@ export async function api(path, method = 'GET', body) {
   let dati = {};
   // Le pagine d'errore del ponte sono HTML: se ne tiene solo il messaggio.
   try { dati = testo ? JSON.parse(testo) : {}; } catch { dati = { message: /<p>Message: ([^<]*)/.exec(testo)?.[1] || t('Errore {stato}', { stato: r.status }) }; }
-  if (!r.ok) throw Object.assign(Error(dati.message || t('Richiesta non riuscita ({stato})', { stato: r.status })), { stato: r.status, dati });
+  if (!r.ok) throw Object.assign(Error(dalServer(dati.message) || t('Richiesta non riuscita ({stato})', { stato: r.status })), { stato: r.status, dati });
   return dati;
 }
 
@@ -53,7 +57,7 @@ class ModuliReali {
     this.errore = '';
   }
   get adattatori() { return ADATTATORI; }
-  get modalita() { return leggi(MODALITA) === 'demo' ? 'demo' : 'reale'; }
+  get modalita() { return modalitaDati(); }
 
   avviso(testo, errore = false) { setTimeout(() => avvisoKit(testo, errore ? { warn: true } : {}), 0); }
 
@@ -247,6 +251,14 @@ class ModuliReali {
   // dati reali dell'ultima volta, e la demo li mostrava come suoi (ticket 24, trovato il 23/12/2026 durante il 18).
   async imposta(modalita) {
     const daReale = this.modalita === 'reale';
+    // Prima di uscire dai dati reali si finisce di salvare: in demo le scritture sono ferme (modalita.mjs).
+    if (daReale && modalita === 'demo') {
+      await this.salvaOra();
+      if (await window.IshtarCatalog?.inAttesa?.()) {
+        this.avviso(t('Ci sono modifiche ai prodotti non ancora salvate: riprova quando il server risponde.'), true);
+        return false;
+      }
+    }
     scrivi(MODALITA, modalita);
     if (modalita === 'demo') {
       let foto = {};
@@ -262,6 +274,18 @@ class ModuliReali {
       await this.carica(ADATTATORI);
       this.avviso(t('Il pannello usa i dati reali del database Ishtar Lab.'));
     }
+    // Il catalogo si rilegge: lo strato della demo entra o esce.
+    await window.IshtarCatalog?.leggi?.().catch(() => {});
+    return true;
+  }
+
+  // Dopo «Ripristina i dati demo» delle Impostazioni (ticket 24): il pannello originale rimette i suoi dati di partenza, qui si
+  // tolgono i prodotti cambiati nel browser e la vecchia copia della demo. La pagina si riapre quando lo stato è salvato.
+  demoRipristinata() {
+    if (this.modalita !== 'demo') return;
+    window.IshtarCatalog?.azzeraDemo?.();
+    try { localStorage.removeItem(FOTO_DEMO); } catch { /* spazio del browser non disponibile */ }
+    setTimeout(() => location.reload(), 1500);
   }
 
   // Indicatore dell'origine dei dati (ticket 08, 22/12/2026). Prima era un chip fisso in basso a destra e copriva importi
@@ -315,14 +339,14 @@ class ModuliReali {
     d.innerHTML = `<header><h2>${h(t('Origine dei dati'))}</h2><button type="button" class="il-close btn" aria-label="${h(t('Chiudi'))}">×</button></header>
       <div class="il-dialog-body"><p>${reale ? t('Ora il pannello usa i <b>dati reali</b> del database: ciò che crei o modifichi viene salvato. Gli elenchi vuoti si riempiono con ordini, clienti e altri dati veri.') : t('Ora il pannello mostra i <b>dati dimostrativi</b> salvati nel browser: utili per provare, ma non vengono salvati nel database.')}</p>
       ${this.errore ? `<p class="il-form-error" role="alert">${h(this.errore)}</p>` : ''}
-      <details><summary>${h(t('Moduli'))}</summary><ul>${elenco}</ul><p class="il-help">${h(t('Il catalogo prodotti è sempre collegato al database.'))}</p></details>
+      <details><summary>${h(t('Moduli'))}</summary><ul>${elenco}</ul><p class="il-help">${h(t('I prodotti arrivano sempre dal database. In demo quantità, prezzi e stato cambiano solo in questo browser.'))}</p></details>
       <footer><button type="button" class="btn" data-copia>${h(t('Salva copia dei dati del browser'))}</button><button type="button" class="btn btn--primary" data-passa>${h(reale ? t('Mostra i dati demo') : t('Usa i dati reali'))}</button></footer></div>`;
     document.body.append(d);
     d.querySelector('.il-close').onclick = () => { d.close(); d.remove(); };
     d.querySelector('[data-copia]').onclick = async e => { e.target.disabled = true; try { const nome = await this.copiaBrowser(); this.avviso(t('Copia salvata in backup/browser/{nome}', { nome })); } catch (err) { this.avviso(t('Copia non salvata: {errore}', { errore: err.message }), true); } finally { e.target.disabled = false; } };
     // L'orologio del pannello (data di oggi o 30 ottobre della demo) si fissa all'avvio: dopo il cambio si ricarica.
-    d.querySelector('[data-passa]').onclick = async e => { e.target.disabled = true; await this.imposta(reale ? 'demo' : 'reale'); d.close(); d.remove(); setTimeout(() => location.reload(), 900); };
-    d.showModal();
+    d.querySelector('[data-passa]').onclick = async e => { e.target.disabled = true; const fatto = await this.imposta(reale ? 'demo' : 'reale'); d.close(); d.remove(); if (fatto) setTimeout(() => location.reload(), 900); };
+    tieniTasti(d).showModal();
   }
 }
 
@@ -341,6 +365,8 @@ if (!window.IshtarModuli) {
   installaSuoni();
   installaSelettoreLingua();
   window.addEventListener('ishtar:legacy-change', () => moduli.cambiato());
+  // Modalità cambiata in un'altra finestra: questa mostrerebbe i dati di prima e si crederebbe nell'altra. Si riapre.
+  window.addEventListener('storage', e => { if (e.key === MODALITA && e.newValue !== e.oldValue) location.reload(); });
   window.addEventListener('beforeunload', e => { if (moduli.inCorso) { e.preventDefault(); e.returnValue = ''; } });
   const via = () => moduli.avvia().catch(e => moduli.avviso(t('Dati reali non caricati: {errore}', { errore: e.message }), true));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();

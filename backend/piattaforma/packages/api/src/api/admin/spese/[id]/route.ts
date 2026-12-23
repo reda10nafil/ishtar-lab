@@ -1,5 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { Modules } from "@medusajs/framework/utils"
 import { invalido, valida } from "../../../utili"
+import { inFila } from "../../carte-regalo/comune"
 import { servizioSpese, spesaEsistente } from "../lib/comune"
 import { campiDatabase, euro, ModificaSpesa, schedaSpesa, type SpesaSalvata } from "../lib/regole"
 
@@ -15,9 +17,22 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   res.json({ spesa: schedaSpesa(spesa as unknown as SpesaSalvata) })
 }
 
-/** Una spesa eliminata sparisce dal pannello; la riga resta nel database come cancellata (recuperabile), con il suo file. */
+/**
+ * Una spesa eliminata sparisce dal pannello. La riga resta nel database come cancellata; il file della ricevuta no, perché dal
+ * pannello nessuno potrebbe più aprirlo né toglierlo (ticket 24). Se l'archivio non risponde la spesa torna com'era e si riprova.
+ */
 export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
-  const spesa = await spesaEsistente(req, req.params.id)
-  await servizioSpese(req).softDeleteSpesas([spesa.id])
-  res.json({ id: spesa.id, eliminata: true })
+  // La stessa fila di chi allega o toglie il file: una ricevuta arrivata nel frattempo non resta orfana.
+  await inFila(req, `ricevuta:${req.params.id}`, async () => {
+    const { id, ricevuta_chiave: chiave } = await spesaEsistente(req, req.params.id)
+    await servizioSpese(req).softDeleteSpesas([id])
+    if (!chiave) return
+    try {
+      await req.scope.resolve(Modules.FILE).deleteFiles([chiave])
+    } catch (errore) {
+      await servizioSpese(req).restoreSpesas([id])
+      throw errore
+    }
+  })
+  res.json({ id: req.params.id, eliminata: true })
 }

@@ -5,6 +5,7 @@ import { wt as stato } from '../assets/kit-BLRx7j0_.js';
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs. Il pulsante «New deal»
 // del pannello in italiano si legge «Nuova trattativa» (strato delle lingue): si riconoscono tutte e due le forme.
 import { t, tr } from '../lingua/lingua.mjs';
+import { tieniTasti } from './finestre.js';
 
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -37,7 +38,7 @@ function finestraRivenditore(moduli) {
       moduli.avviso(t('Rivenditore «{nome}» salvato. Ora puoi creare la trattativa.', { nome: corpo.nome }));
     } catch (err) { errore.textContent = err.message; pulsante.disabled = false; }
   };
-  d.showModal();
+  tieniTasti(d).showModal();
   d.querySelector('input[name=nome]').focus();
 }
 

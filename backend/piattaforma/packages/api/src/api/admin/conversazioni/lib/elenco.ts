@@ -35,6 +35,7 @@ type ConversazioneLetta = {
   stato: string
   oggetto: string | null
   ultimo_estratto: string
+  ultima_direzione?: string | null
   non_letti: number
   ultimo_messaggio_il: Date | string
   identita?: IdentitaLetta | null
@@ -47,6 +48,8 @@ export const rigaConversazione = (c: ConversazioneLetta) => ({
   nome: c.identita?.nome ?? null,
   recapito: c.identita?.recapito ?? null,
   estratto: c.ultimo_estratto,
+  /** «uscita»: l'ultimo messaggio è del negozio, e l'elenco lo dice («Tu: …») in qualunque stato sia la chat. */
+  ultima_direzione: c.ultima_direzione ?? null,
   oggetto: c.oggetto ?? null,
   non_letti: c.non_letti,
   ultimo_messaggio_il: c.ultimo_messaggio_il,

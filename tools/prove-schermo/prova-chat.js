@@ -1,5 +1,6 @@
-// Ticket 20 (23/12/2026): gesti della pagina Chat, in «Dati demo» con le chat finte. Prima: chat-finte.js attivo (risponde
-// al posto del server e ferma ogni scrittura: nessun invio reale). Circa 70 secondi. Uso: browser_run_code_unsafe con filename.
+// Ticket 20 (23/12/2026): gesti della pagina Chat, con le chat finte; dal ticket 24 in «Dati reali» (in demo la Chat è vuota).
+// chat-finte.js risponde al posto del server e ferma ogni scrittura: nessun invio reale. Circa 70 secondi. Uso:
+// node tools/prove-schermo/esegui.mjs reale tools/prove-schermo/chat-finte.js tools/prove-schermo/prova-chat.js
 async (page) => {
   const BASE = 'http://127.0.0.1:4273/ishtar-lab/', esito = {}, errori = [], chat = page.context().__chat;
   if (!chat) return 'manca chat-finte.js';
@@ -15,18 +16,18 @@ async (page) => {
   try {
     await apri('home', 1440, 900);
     esito.prima = await page.evaluate(() => IshtarModuli.modalita);
-    if (esito.prima !== 'demo') { await page.evaluate(() => IshtarModuli.imposta('demo')); await attesa(1500); }
+    if (esito.prima !== 'reale') return 'serve «Dati reali»';
     page.on('pageerror', suE); page.on('console', suC);
-    // Una cliente che la demo ha davvero, con la forma del server. È VIP nel pannello e la spesa è a zero apposta: il
-    // segmento deve essere quello di Clienti, non quello che verrebbe dai numeri del server.
-    const vera = await page.evaluate(async () => {
-      const { wt } = await import('/ishtar-lab/assets/kit-BLRx7j0_.js'), { infoClienti } = await import('/ishtar-lab/moduli/clienti-valore.js');
-      const info = infoClienti(), di = c => wt.orders.filter(o => o.customer === c.id).sort((a, b) => b.t - a.t);
-      const c = wt.customers.find(x => info.get(x.id).segmento.id === 'vip' && di(x).length >= 3) ?? wt.customers.find(x => di(x).length >= 3);
-      const suoi = di(c), [nome, ...resto] = c.name.split(' ');
-      return { gruppo: info.get(c.id).segmento.etichetta, evasioni: suoi.slice(0, 5).map(o => o.fulfil), cliente: { id: c.id, nome, cognome: resto.join(' '), email: c.email, citta: c.city, ordini: suoi.length, speso: 0, ultimo_ordine: new Date(suoi[0].t).toISOString() }, ordini: suoi.map(o => ({ id: o.id, numero: o.n || o.id, stato: 'pending', totale: 50, valuta: 'eur', bozza: false, creato_il: new Date(o.t).toISOString() })) };
-    });
+    // Una cliente inventata, servita anche al pannello. La spesa del server è a zero apposta: il segmento deve essere quello
+    // di Clienti (dagli ordini), non quello che verrebbe dai numeri del server.
+    const vera = { cliente: { id: 'cus_prova', nome: 'Giulia', cognome: 'Prova', email: 'giulia@prova.test', telefono: '+39 000 000 0000', citta: 'Torino', note: 'Preferisce essere scritta la sera.', ordini: 5, speso: 0, creato_il: new Date(Date.now() - 200 * 864e5).toISOString(), ultimo_ordine: new Date(Date.now() - 2 * 864e5).toISOString() },
+      ordini: [[1052, 189, 'not_fulfilled', 2], [1031, 249, 'shipped', 20], [1012, 215.5, 'delivered', 48], [1003, 89, 'delivered', 80], [998, 120, 'delivered', 120]].map(([numero, totale, evasione, giorni]) => ({ id: `order_p${numero}`, numero, stato: 'pending', evasione, totale, valuta: 'eur', bozza: false, creato_il: new Date(Date.now() - giorni * 864e5).toISOString() })) };
     chat.usaCliente(vera.cliente, vera.ordini);
+    await apri('customers', 1440, 900); await attesa(1500);
+    Object.assign(vera, await page.evaluate(async () => {
+      const { wt } = await import('/ishtar-lab/assets/kit-BLRx7j0_.js'), { infoClienti } = await import('/ishtar-lab/moduli/clienti-valore.js');
+      return { gruppo: infoClienti().get('cus_prova')?.segmento.etichetta, evasioni: wt.orders.filter(o => o.customer === 'cus_prova').sort((a, b) => b.t - a.t).slice(0, 5).map(o => o.fulfil) };
+    }));
     // 1. Elenco: contatori delle schede, «Tu:» sulla chat in attesa, non letti; aprendo una chat il segno sparisce.
     await apri('chats/open', 1440, 900);
     esito.elenco = { righe: await righe(), schede: await conti(), menu: await page.evaluate(() => document.querySelector('a.snav__item[aria-current] .snav__count, .snav [aria-current="page"] .snav__count')?.textContent ?? null) };

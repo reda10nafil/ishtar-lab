@@ -502,7 +502,7 @@ export const CATALOGO: Servizio[] = [
         { testo: "Copia il token che BotFather ti manda nel campo qui sotto" },
       ],
     },
-    uso: "Funziona: i messaggi privati al bot arrivano in Chats e le risposte partono da lì",
+    uso: "Funziona: i messaggi privati al bot arrivano in Chat e le risposte partono da lì",
     documentazione: "https://core.telegram.org/bots/api#getme",
     confermato: true,
     prova: (v) => ({
@@ -536,7 +536,7 @@ export const CATALOGO: Servizio[] = [
         { testo: "Copia URL del progetto e chiave segreta (Project Settings › API Keys) nei campi", link: "https://supabase.com/dashboard" },
       ],
     },
-    uso: "Funziona: i messaggi della chat del sito arrivano in Chats e le risposte tornano nella finestra",
+    uso: "Funziona: i messaggi della chat del sito arrivano in Chat e le risposte tornano nella finestra",
     documentazione: "https://supabase.com/docs/guides/api/api-keys",
     confermato: true,
     valida: validaSito,
@@ -581,7 +581,7 @@ export const CATALOGO: Servizio[] = [
         { testo: "Inserisci indirizzo, password e server IMAP/SMTP del tuo fornitore (esempi sotto i campi)" },
       ],
     },
-    uso: "Funziona: le email dei clienti arrivano in Chats e le risposte partono nello stesso filo",
+    uso: "Funziona: le email dei clienti arrivano in Chat e le risposte partono nello stesso filo",
     documentazione: "https://support.google.com/mail/answer/7126229",
     confermato: true,
     valida: (v) => {

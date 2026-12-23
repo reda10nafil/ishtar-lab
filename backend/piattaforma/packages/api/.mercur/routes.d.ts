@@ -674,7 +674,7 @@ export type Routes = {
             };
             blocco: typeof import("../src/api/admin/ordini/blocco/route");
             bozze: typeof import("../src/api/admin/ordini/bozze/route") & {
-                $id: {
+                $id: typeof import("../src/api/admin/ordini/bozze/[id]/route") & {
                     conferma: typeof import("../src/api/admin/ordini/bozze/[id]/conferma/route");
                 };
                 opzioni: typeof import("../src/api/admin/ordini/bozze/opzioni/route");

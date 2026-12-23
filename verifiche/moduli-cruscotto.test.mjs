@@ -272,3 +272,9 @@ test('Collections: barra per scheda, grafico dal più venduto, stati vuoti', () 
   const ferme = quota({ orders: [], collections });
   assert.ok(nodi(ferme.Grafico({ righe: ferme.calcola().righe })).some(x => x.tipo === 'Vuoto'));
 });
+
+test('variazione che non cambia: pillola neutra senza freccia; quelle vere e quelle mancanti le disegna il kit', () => {
+  const { Variazione } = crea(STATO);
+  for (const v of [0, 0.0004, -0.0004]) { const x = Variazione({ v }); assert.equal(x.tipo, 'span', String(v)); assert.equal(x.props.className, 'delta il-delta-pari'); assert.equal(x.props.children, '0,0%'); }
+  for (const v of [0.01, -0.2, null, undefined, NaN, Infinity]) assert.equal(Variazione({ v }).tipo, 'Delta', String(v));
+});

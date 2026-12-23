@@ -147,6 +147,7 @@ export const EN = {
   'Una recensione si pubblica o si nasconde: non torna in attesa.': 'A review is published or hidden: it can’t go back to pending.',
   'Una recensione si elimina solo dal suo pulsante, dopo la conferma.': 'A review can only be deleted from its own button, after you confirm.',
   'La città si salva aggiungendo un indirizzo al cliente: non è stata modificata.': 'The town is saved by adding an address to the customer: it wasn’t changed.',
+  'Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.': 'Customer added without the town: the database saves it with a full address.',
   'Questa modifica del cliente non si può salvare nei dati reali.': 'This change to the customer can’t be saved in live data.',
 };
 

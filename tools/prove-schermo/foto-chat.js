@@ -1,18 +1,15 @@
-// Ticket 20 (23/12/2026): catture della pagina Chat in italiano e inglese a 1920/1440/1280/820/390, in «Dati demo» con le
-// chat finte (prima: chat-finte.js attivo; se prova-chat.js è già passata, rilanciarlo due volte per ripartire da capo).
+// Ticket 20 (23/12/2026): catture della pagina Chat in italiano e inglese a 1920/1440/1280/820/390, in «Dati reali» con le
+// chat finte (dal ticket 24 la demo non ha chat; prima: chat-finte.js attivo; se prova-chat.js è già passata, rilanciarlo due volte per ripartire da capo).
 // Misura anche testi tagliati e sbordamenti. Circa 60 secondi. Uscita: outputs/riferimento-t20/nostro/<lingua>/.
 // Uso: browser_run_code_unsafe con filename; poi affianca.py --pagine elenco,conversazione.
 async (page) => {
   const BASE = 'http://127.0.0.1:4273/ishtar-lab/', USCITA = 'outputs/riferimento-t20/nostro', esito = { guai: {}, errori: [] };
   if (!page.context().__chat) return 'manca chat-finte.js';
   await page.goto(BASE + '#/home'); await page.waitForTimeout(2500);
-  if (await page.evaluate(() => IshtarModuli.modalita) !== 'demo') { await page.evaluate(() => IshtarModuli.imposta('demo')); await page.waitForTimeout(1500); }
-  // Una cliente con ordini che la demo ha davvero (nome inventato): così gruppo, evasione e collegamenti si vedono.
-  const vera = await page.evaluate(async () => {
-    const { wt } = await import('/ishtar-lab/assets/kit-BLRx7j0_.js'), di = c => wt.orders.filter(o => o.customer === c.id).sort((a, b) => b.t - a.t);
-    const c = wt.customers.find(x => di(x).length >= 4), suoi = di(c), totali = [189, 249, 215.5, 89, 120];
-    return { cliente: { id: c.id, nome: 'Giulia', cognome: 'Prova', email: 'giulia@prova.test', telefono: '+39 000 000 0000', citta: 'Torino', note: 'Preferisce essere scritta la sera.', ordini: suoi.length, speso: 1249.5, creato_il: new Date(c.since).toISOString(), ultimo_ordine: new Date(suoi[0].t).toISOString() }, ordini: suoi.map((o, i) => ({ id: o.id, numero: o.n || o.id, stato: 'pending', totale: totali[i % 5], valuta: 'eur', bozza: false, creato_il: new Date(o.t).toISOString() })) };
-  });
+  if (await page.evaluate(() => IshtarModuli.modalita) !== 'reale') return 'serve «Dati reali»';
+  // Una cliente inventata con cinque ordini, servita anche al pannello: gruppo, evasione e collegamenti si vedono.
+  const vera = { cliente: { id: 'cus_prova', nome: 'Giulia', cognome: 'Prova', email: 'giulia@prova.test', telefono: '+39 000 000 0000', citta: 'Torino', note: 'Preferisce essere scritta la sera.', ordini: 5, speso: 862.5, creato_il: new Date(Date.now() - 200 * 864e5).toISOString(), ultimo_ordine: new Date(Date.now() - 2 * 864e5).toISOString() },
+    ordini: [[1052, 189, 'not_fulfilled', 2], [1031, 249, 'shipped', 20], [1012, 215.5, 'delivered', 48], [1003, 89, 'delivered', 80], [998, 120, 'delivered', 120]].map(([numero, totale, evasione, giorni]) => ({ id: `order_p${numero}`, numero, stato: 'pending', evasione, totale, valuta: 'eur', bozza: false, creato_il: new Date(Date.now() - giorni * 864e5).toISOString() })) };
   page.context().__chat.usaCliente(vera.cliente, vera.ordini);
   const misura = p => p.evaluate(() => {
     const via = [], visibile = e => e.getClientRects().length > 0;

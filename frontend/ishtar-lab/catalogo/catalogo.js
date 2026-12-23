@@ -4,6 +4,10 @@ import {parseCSV} from './csv.mjs';
 import {destinazione,DESTINAZIONI,prodottoDaRiga,campiCambiati,convenzioneColonna,ambigui,normalizza} from './importa.mjs';
 import {impronta,differenze,decidi,firmaProdotti,soloCampi} from './sincronizza.mjs';
 import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda} from './collegamento.mjs';
+import {applicaStrato,registraStrato,leggiStrato,salvaStrato} from './demo.mjs';
+import {inDemo} from '../moduli/modalita.mjs';
+import {tieniTasti} from '../moduli/finestre.js';
+import {dalServer} from '../lingua/server.mjs';
 import '../branding-ui.mjs';
 import {t,soldi} from '../lingua/lingua.mjs';
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,7 +21,11 @@ const nuovoId=()=>crypto.randomUUID().replaceAll('-','');
 const options=(items,selected,nome=v=>v)=>items.map(v=>`<option value="${h(v)}" ${v===selected?'selected':''}>${h(nome(v))}</option>`).join('');
 const genere=v=>v==='Uomo'?t('Uomo'):v==='Donna'?t('Donna'):v;
 const siNo=v=>v==='Sì'?t('Sì'):v==='No'?t('No'):v;
+// In «Dati demo» niente parte verso il database: le modifiche rapide restano nel browser (demo.mjs), il resto si fa coi dati reali.
+const soloReali=()=>t('In «Dati demo» il catalogo vero non si tocca: per creare, importare o modificare la scheda di un prodotto passa a «Dati reali».');
+const fermoInDemo=()=>{if(!inDemo())return false;nativeToast(soloReali(),{warn:true});return true;};
 async function api(path='/api/catalogo',body){
+  if(body&&inDemo())throw Error(soloReali());
   const form=body instanceof FormData;
   // Ogni errore porta lo stato HTTP (0 = rete o ponte irraggiungibili) per decidere se riprovare (collegamento.mjs).
   // Con un rifiuto arrivano anche il codice (per esempio «scorte») e i campi in conflitto (412): servono alla coda.
@@ -26,7 +34,7 @@ async function api(path='/api/catalogo',body){
   try{response=await fetch(path,{method:body?'POST':'GET',headers:{'X-Ishtar-Local':'1',...(body&&!form?{'Content-Type':'application/json'}:{})},...(body?{body:form?body:JSON.stringify(body)}:{})});}
   catch{throw fallito(t('Server del catalogo non raggiungibile'),0);}
   let data;try{data=await response.json();}catch{throw fallito(t('Richiesta non riuscita ({stato})',{stato:response.status}),response.status);}
-  if(!response.ok)throw fallito(data.message||t('Errore {stato}',{stato:response.status}),response.status,data);return data;
+  if(!response.ok)throw fallito(dalServer(data.message)||t('Errore {stato}',{stato:response.status}),response.status,data);return data;
 }
 
 class Catalogo extends HTMLElement {
@@ -46,11 +54,11 @@ class Catalogo extends HTMLElement {
   modal(title,body,wide=false){this.dialog?.close();this.dialog?.remove();const dialog=document.createElement('dialog');dialog.className='il-dialog modal glass '+(wide?'modal--wide':'');
     dialog.setAttribute('aria-label',title);
     dialog.innerHTML=`<header><h2>${h(title)}</h2><button type="button" class="il-close" aria-label="${h(t('Chiudi finestra'))}">×</button></header><div class="il-dialog-body">${body}</div>`;this.append(dialog);this.dialog=dialog;dialog.querySelectorAll('input:not([type=checkbox]):not([type=file])').forEach(x=>x.classList.add('input'));dialog.querySelectorAll('select').forEach(x=>x.classList.add('select'));dialog.querySelectorAll('textarea').forEach(x=>x.classList.add('textarea'));dialog.querySelectorAll('button').forEach(x=>{x.classList.add('btn');if(x.classList.contains('il-primary'))x.classList.add('btn--primary');});dialog.querySelectorAll('.il-field').forEach(x=>x.classList.add('field'));dialog.querySelectorAll('.il-form-grid').forEach(x=>x.classList.add('formgrid'));
-    dialog.querySelector('.il-close').onclick=()=>{if(this.busy)return;dialog.close();dialog.remove();};dialog.addEventListener('cancel',e=>{if(this.busy)e.preventDefault();});dialog.showModal();return dialog;}
+    dialog.querySelector('.il-close').onclick=()=>{if(this.busy)return;dialog.close();dialog.remove();};dialog.addEventListener('cancel',e=>{if(this.busy)e.preventDefault();});tieniTasti(dialog).showModal();return dialog;}
   field(label,name,value,type='text',extra=''){return `<label class="il-field"><span>${h(label)}</span><input name="${h(name)}" type="${type}" value="${h(value)}" ${extra}></label>`;}
   license(){const titolare='Reda Zahloul',email='<a href="mailto:ralreda54@gmail.com">ralreda54@gmail.com</a>';
     this.modal(t('Ishtar Lab · Licenza'),`<p><strong>${t('Contributi Ishtar © 2026 {titolare}.',{titolare})}</strong></p><p>${t('Uso personale e non commerciale secondo la licenza Ishtar. Per modificare il codice occorre il permesso scritto di {titolare}. L’uso commerciale richiede un accordo scritto separato.',{titolare})}</p><p>${t('I sorgenti delle modifiche autorizzate vanno restituiti entro 30 giorni a {email}.',{email})}</p><p><a class="btn" href="/legal/LICENSE-Ishtar.txt" target="_blank" rel="noopener">${t('Leggi la licenza completa')}</a></p><p class="il-help">${t('Le condizioni Ishtar riguardano i contributi di cui il titolare dispone. Le librerie mantengono i propri termini.')}</p>`);}
-  edit(original){const p=structuredClone(original||{name:'',sku:'',category:this.data.categories[0]?.name,description:'',size:'',color:'',gender:'Unisex',material:'',price:0,cost:0,stock:0,photos:[],custom:{},demo:false});
+  edit(original){if(fermoInDemo())return;const p=structuredClone(original||{name:'',sku:'',category:this.data.categories[0]?.name,description:'',size:'',color:'',gender:'Unisex',material:'',price:0,cost:0,stock:0,photos:[],custom:{},demo:false});
     const dialog=this.modal(original?t('Modifica prodotto'):t('Nuovo prodotto'),`<form id="il-product-form"><nav class="il-tabs" aria-label="${h(t('Sezioni scheda prodotto'))}">${[t('Dettagli'),t('Varianti e scorte'),t('Foto'),t('Campi personalizzati')].map((scheda,i)=>`<button type="button" data-tab="${i}" class="${i===0?'il-selected':''}">${scheda}</button>`).join('')}</nav>
     <section data-panel="0"><div class="il-form-grid">${this.field(t('Nome prodotto'),'name',p.name,'text','required maxlength="200"')}${this.field(t('SKU / codice articolo'),'sku',p.sku,'text',`required maxlength="80" ${original?'readonly':''}`)}<label class="il-field"><span>${t('Categoria')}</span><select name="category">${options(this.data.categories.map(c=>c.name),p.category)}</select></label><label class="il-field"><span>${t('Destinazione')}</span><select name="gender">${options(p.gender?[...new Set(['Uomo','Donna','Unisex',p.gender])]:['','Uomo','Donna','Unisex'],p.gender,genere)}</select></label>${this.field(t('Materiale / composizione'),'material',p.material)}<label class="il-field il-full"><span>${t('Descrizione')}</span><textarea name="description" rows="5">${h(p.description)}</textarea></label></div></section>
     <section data-panel="1" hidden><div class="il-form-grid">${this.field(t('Taglia'),'size',p.size)}<label class="il-field"><span>${t('Colore')}</span><input name="color" value="${h(p.color)}" list="il-colors"><datalist id="il-colors">${options(['Nero','Avorio','Blu notte','Verde smeraldo','Rosso rubino','Bordeaux','Rosa cipria','Lilla','Cioccolato'])}</datalist></label>${this.field(t('Prezzo vendita (€)'),'price',p.price,'number','min="0" step="0.01" required')}${this.field(t('Costo acquisto (€)'),'cost',p.cost,'number','min="0" step="0.01" required')}${this.field(t('Quantità disponibile'),'stock',p.stock,'number',`min="${Math.min(0,Number(p.stock)||0)}" step="1" required ${p.stock_locked?'readonly':''}`)}</div><p class="il-help">${t('Ogni SKU è un articolo vendibile. Taglia, colore, prezzo e giacenza vengono salvati nel database.')} ${p.stock_locked?t('Questo articolo ha scorte in più depositi: la quantità si cambia dal Magazzino.'):t('La quantità scritta qui è un conteggio: se nel frattempo le scorte sono cambiate (per esempio per un ordine) il salvataggio lo segnala.')}</p></section>
@@ -100,14 +108,14 @@ class Catalogo extends HTMLElement {
       finally{this.busy=false;form.querySelector('[type=submit]').disabled=false;}};
     form.addEventListener('invalid',e=>{const panel=e.target.closest('[data-panel]');if(panel)dialog.querySelector(`[data-tab="${panel.dataset.panel}"]`).click();},true);
   }
-  fields(){let fields=structuredClone(this.data.fields);const prima=structuredClone(this.data.fields);const tipi={text:t('Testo'),number:t('Numero'),select:t('Scelta da elenco'),color:t('Colore'),boolean:t('Sì / No'),date:t('Data')};const dialog=this.modal(t('Personalizza campi'),`<p>${t('Questi campi verranno salvati nel database e compariranno nelle schede prodotto e nell’importazione CSV.')}</p><div class="il-field-list"></div><form id="il-new-field"><div class="il-form-grid">${this.field(t('Nome del campo'),'label','', 'text','required maxlength="100"')}<label class="il-field"><span>${t('Tipo')}</span><select name="type">${Object.entries(tipi).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="il-field"><span>${t('Categoria')}</span><select name="category"><option value="">${t('Tutte')}</option>${options(this.data.categories.map(c=>c.name))}</select></label>${this.field(t('Scelte separate da virgola'),'options','')}<label><input type="checkbox" name="required"> ${t('Obbligatorio')}</label><button type="submit">＋ ${t('Aggiungi campo')}</button></div></form><p class="il-form-error" role="alert"></p><footer><button class="il-primary" data-save>${t('Salva configurazione')}</button></footer>`);
+  fields(){if(fermoInDemo())return;let fields=structuredClone(this.data.fields);const prima=structuredClone(this.data.fields);const tipi={text:t('Testo'),number:t('Numero'),select:t('Scelta da elenco'),color:t('Colore'),boolean:t('Sì / No'),date:t('Data')};const dialog=this.modal(t('Personalizza campi'),`<p>${t('Questi campi verranno salvati nel database e compariranno nelle schede prodotto e nell’importazione CSV.')}</p><div class="il-field-list"></div><form id="il-new-field"><div class="il-form-grid">${this.field(t('Nome del campo'),'label','', 'text','required maxlength="100"')}<label class="il-field"><span>${t('Tipo')}</span><select name="type">${Object.entries(tipi).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="il-field"><span>${t('Categoria')}</span><select name="category"><option value="">${t('Tutte')}</option>${options(this.data.categories.map(c=>c.name))}</select></label>${this.field(t('Scelte separate da virgola'),'options','')}<label><input type="checkbox" name="required"> ${t('Obbligatorio')}</label><button type="submit">＋ ${t('Aggiungi campo')}</button></div></form><p class="il-form-error" role="alert"></p><footer><button class="il-primary" data-save>${t('Salva configurazione')}</button></footer>`);
     const render=()=>{dialog.querySelector('.il-field-list').innerHTML=fields.map((f,i)=>`<div><input aria-label="${h(t('Nome campo {n}',{n:i+1}))}" value="${h(f.label)}" data-label="${i}"><span>${h(tipi[f.type]||f.type)} · ${h(f.category||t('Tutte'))}</span><button data-up="${i}" ${i===0?'disabled':''} aria-label="${h(t('Sposta su {campo}',{campo:f.label}))}">↑</button><button data-remove="${i}" aria-label="${h(t('Rimuovi campo {campo}',{campo:f.label}))}">×</button></div>`).join('');dialog.querySelectorAll('[data-label]').forEach(x=>x.oninput=()=>{fields[+x.dataset.label].label=x.value;});dialog.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[fields[i-1],fields[i]]=[fields[i],fields[i-1]];render();});dialog.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{fields.splice(+b.dataset.remove,1);render();});};render();
     dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(d.type==='select'&&!d.options.trim()){dialog.querySelector('.il-form-error').textContent=t('Inserire almeno una scelta');return;}fields.push({id:'campo_'+crypto.randomUUID().replaceAll('-','').slice(0,16),label:d.label,type:d.type,category:d.category,options:d.options.split(',').map(s=>s.trim()).filter(Boolean),required:d.required==='on'});e.target.reset();render();};
     // Con la configurazione di partenza: se un'altra finestra l'ha cambiata nel frattempo il server risponde 412.
     dialog.querySelector('[data-save]').onclick=async e=>{e.target.disabled=true;try{await api('/api/catalogo',{fields,prima});dialog.close();await this.load();this.notice(t('Campi personalizzati salvati'));}
       catch(err){if(err.stato===412){dialog.close();await this.load();nativeToast(`${frase(err.message)} ${t('Catalogo ricaricato: riaprire «Personalizza campi» per rifare la modifica.')}`,{warn:true});return;}dialog.querySelector('.il-form-error').textContent=err.message;}finally{e.target.disabled=false;}};
   }
-  async readFile(file){try{if(!/\.csv$/i.test(file.name))throw Error(t('Scegliere un file CSV'));if(file.size>8*1024*1024)throw Error(t('Il CSV supera 8 MB'));
+  async readFile(file){if(fermoInDemo())return;try{if(!/\.csv$/i.test(file.name))throw Error(t('Scegliere un file CSV'));if(file.size>8*1024*1024)throw Error(t('Il CSV supera 8 MB'));
     // UTF-8 se valido, altrimenti la codifica «ANSI» di Excel su Windows (Windows-1252), segnalata nell'anteprima.
     const byte=await file.arrayBuffer();let testo,codifica='UTF-8';
     try{testo=new TextDecoder('utf-8',{fatal:true}).decode(byte);}catch{testo=new TextDecoder('windows-1252').decode(byte);codifica='Windows-1252';}
@@ -222,6 +230,13 @@ Catalogo.prototype.syncChanges=function(){
   // cassa, nuovi ordini e resi dimostrativi non cambiano le scorte reali e i valori del database tornano nello stato demo.
   const prima=this.commercio,dopo=impronta(legacy);this.commercio=dopo;
   const trovate=differenze(legacy.products||[],this.data.products);
+  // In demo ogni modifica resta nel browser, anche le scorte mosse da ordini, cassa e resi: niente da ripristinare.
+  if(inDemo()){
+    if(!trovate.length)return;
+    let strato=leggiStrato();
+    for(const {id,campi} of trovate){Object.assign(this.data.products.find(x=>x.id===id),campi);strato=registraStrato(strato,this.server.get(id),campi);}
+    salvaStrato(strato);return;
+  }
   const esito=decidi({rotta:location.hash,prima,dopo,differenze:trovate});
   if(esito==='ripristina'){
     clearTimeout(this.restoreTimer);this.restoreTimer=setTimeout(()=>{this.render();
@@ -264,9 +279,21 @@ Catalogo.prototype.leggi=async function(){
   const recenti=new Map([...(this.riallineati||[])].filter(([id,v])=>v>inizio&&this.server?.has(id)).map(([id])=>[id,this.server.get(id)]));
   dati.products=(dati.products||[]).map(p=>structuredClone(recenti.get(p.id)??p));
   this.server=new Map(dati.products.map(p=>[p.id,structuredClone(p)]));
-  dati.products=conModificheInAttesa(dati.products||[],this.pendingWrites);
+  dati.products=inDemo()?applicaStrato(dati.products||[],leggiStrato()):conModificheInAttesa(dati.products||[],this.pendingWrites);
   this.data=dati;this.ready=true;this.offline=false;this.retries=0;clearTimeout(this.retryTimer);
   this.querySelector('.il-error')?.remove();this.render();
+};
+// «Ripristina i dati demo»: i prodotti tornano ai valori del database.
+Catalogo.prototype.azzeraDemo=function(){
+  if(!inDemo())return;
+  salvaStrato({});
+  if(!this.ready)return;
+  this.data.products=[...this.server.values()].map(p=>structuredClone(p));this.render();
+};
+// Prima di passare alla demo: salva le modifiche in coda e dice se ne restano.
+Catalogo.prototype.inAttesa=async function(){
+  clearTimeout(this.changeTimer);await this.flush();
+  return !!this.pendingWrites?.size;
 };
 // Scheda confermata dal server dopo un salvataggio: diventa la copia del server e, con le modifiche ancora in coda
 // sommate, quella del pannello. Si ridisegna solo se cambia qualcosa (per esempio scorte vendute nel frattempo), subito:
@@ -331,7 +358,7 @@ if(!window.IshtarCatalog){
   window.addEventListener('beforeunload',e=>{if(controller.pendingWrites?.size||controller.flushing){e.preventDefault();e.returnValue='';}});
   document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files')&&location.hash.startsWith('#/products'))e.preventDefault();});
   document.addEventListener('drop',e=>{if(!location.hash.startsWith('#/products')||!e.dataTransfer?.files.length)return;e.preventDefault();controller.readFile(e.dataTransfer.files[0]);});
-  controller.importChoose=()=>{const file=controller.querySelector('.il-file');file.value='';file.click();};
+  controller.importChoose=()=>{if(fermoInDemo())return;const file=controller.querySelector('.il-file');file.value='';file.click();};
   document.body.append(controller);
 }
 export default function Products(props){return runtime().jsx(OriginalProducts,props);}

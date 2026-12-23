@@ -75,5 +75,8 @@ describe("righe dell'elenco", () => {
     })
     expect(riga.identita_id).toBe("idco_01JD8XW4M3T7KQ2")
     expect(rigaConversazione({ id: "conv_2", canale: "telegram", stato: "aperta", oggetto: null, ultimo_estratto: "x", non_letti: 0, ultimo_messaggio_il: "2026-11-14T10:00:00Z" }).identita_id).toBeNull()
+    // Di chi è l'ultimo messaggio: null finché non si sa, mai dedotto dallo stato.
+    expect(riga.ultima_direzione).toBeNull()
+    expect(rigaConversazione({ id: "conv_3", canale: "telegram", stato: "chiusa", oggetto: null, ultimo_estratto: "x", ultima_direzione: "uscita", non_letti: 0, ultimo_messaggio_il: "2026-11-14T10:00:00Z" }).ultima_direzione).toBe("uscita")
   })
 })

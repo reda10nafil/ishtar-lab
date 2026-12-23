@@ -169,9 +169,9 @@ export const EN = {
   "Copia l'indirizzo di ritorno qui sotto e incollalo tra gli indirizzi di reindirizzamento (redirect URI) dell'app, identico carattere per carattere":
     'Copy the return address below and paste it among the app’s redirect URIs, identical character for character',
   "Per ora verifica soltanto l'accesso: la sincronizzazione non è ancora sviluppata": 'For now it only checks access: syncing is not built yet',
-  'Funziona: i messaggi privati al bot arrivano in Chats e le risposte partono da lì': 'Works: private messages to the bot arrive in Chats and replies go out from there',
-  'Funziona: i messaggi della chat del sito arrivano in Chats e le risposte tornano nella finestra': 'Works: site chat messages arrive in Chats and replies go back to the window',
-  'Funziona: le email dei clienti arrivano in Chats e le risposte partono nello stesso filo': 'Works: customer emails arrive in Chats and replies go out in the same thread',
+  'Funziona: i messaggi privati al bot arrivano in Chat e le risposte partono da lì': 'Works: private messages to the bot arrive in Chats and replies go out from there',
+  'Funziona: i messaggi della chat del sito arrivano in Chat e le risposte tornano nella finestra': 'Works: site chat messages arrive in Chats and replies go back to the window',
+  'Funziona: le email dei clienti arrivano in Chat e le risposte partono nello stesso filo': 'Works: customer emails arrive in Chats and replies go out in the same thread',
   'Importa prodotti, varianti, scorte, clienti e ordini in sola lettura, con anteprima': 'Imports products, variants, stock, customers and orders read-only, with a preview',
   'Importa prodotti, clienti e ordini in sola lettura, con anteprima e associazione dei campi': 'Imports products, customers and orders read-only, with a preview and field mapping',
   'E-commerce privato (API)': 'Private e-commerce (API)',
@@ -334,6 +334,7 @@ export const EN = {
   'Accesso a {nome} funzionante': 'Access to {nome} works',
   'Verifica l\'accesso a {nome}': 'Check access to {nome}',
   'Verifica': 'Check',
+  'In «Dati demo» le app non si collegano e non importano: passa a «Dati reali».': 'In “Demo data” apps don’t connect or import: switch to “Real data”.',
   'Scollega': 'Disconnect',
   'Scollega {nome}': 'Disconnect {nome}',
 };

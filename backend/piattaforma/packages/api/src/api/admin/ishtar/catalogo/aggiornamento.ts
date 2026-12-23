@@ -84,9 +84,9 @@ export async function aggiornaProdotto(req: AuthenticatedMedusaRequest, config: 
     } catch (errore) {
       throw new RifiutoScorte((errore as Error).message)
     }
-    const [voceSoglia] = offerta.voci_magazzino
+    const voci = offerta.voci_magazzino
     const soglia = piano.soglia ?? null
-    if (soglia !== null && !voceSoglia) throw invalido("Articolo senza voce di magazzino: punto di riordino non salvato")
+    if (soglia !== null && !voci.length) throw invalido("Articolo senza voce di magazzino: punto di riordino non salvato")
     const firma = destinazione ? await chi(req) : ""
     const salva = async () => {
       // Voce senza livello: deposito dell'azienda, letto qui dentro (con il lucchetto del deposito se va creato).
@@ -101,7 +101,7 @@ export async function aggiornaProdotto(req: AuthenticatedMedusaRequest, config: 
         offerta: piano.offerta
           ? { id: offerta.id, ...(piano.offerta.prezzo !== undefined ? { prices: prezziAggiornati(offerta, piano.offerta.prezzo) } : {}), ...(piano.offerta.metadata ? { metadata: piano.offerta.metadata } : {}) }
           : null,
-        soglia: soglia === null ? null : { voce: voceSoglia, valore: soglia },
+        soglia: soglia === null ? null : { voci, valore: soglia },
         updated_by: req.auth_context.actor_id,
       }
       // Invio ripetuto di una modifica già salvata, o niente di cambiato: nessuna scrittura.

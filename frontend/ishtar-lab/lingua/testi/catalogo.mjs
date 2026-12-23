@@ -153,6 +153,7 @@ export const EN = {
   'Scegli CSV inventario': 'Choose inventory CSV',
   // Collegamento al server e salvataggi in coda
   'Catalogo non collegato al server: la modifica non è stata salvata.': 'Catalogue not connected to the server: the change was not saved.',
+  'In «Dati demo» il catalogo vero non si tocca: per creare, importare o modificare la scheda di un prodotto passa a «Dati reali».': 'In “Demo data” the real catalogue isn’t touched: switch to “Real data” to create, import or edit a product.',
   'Azione dimostrativa: scorte e prezzi reali del catalogo non sono stati modificati.': 'Demo action: real catalogue stock and prices were not changed.',
   'e altri {n}': 'and {n} more',
   'Modifica di «{nome}» non salvata:': 'Change to «{nome}» not saved:',

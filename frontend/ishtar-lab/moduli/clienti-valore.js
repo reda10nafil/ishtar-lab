@@ -19,6 +19,7 @@ import {
   destinatari, collegamentoBozza, avvisoCarico,
 } from './clienti-valore.mjs';
 import { caricoClienti } from './clienti.mjs';
+import { tieniTasti } from './finestre.js';
 import { t, tr, soldi as importo } from '../lingua/lingua.mjs';
 
 const paginaSegmenti = () => /^#\/customers\/segments(\/|$)/.test(location.hash);
@@ -157,7 +158,7 @@ function scriviAlGruppo(s) {
     }
   };
   aggiorna();
-  d.showModal();
+  tieniTasti(d).showModal();
   form.elements.oggetto.focus();
 }
 

@@ -10,6 +10,7 @@ import { azioniOrdine, senzaOrdine, nuovoReso, idOrdineDaTitolo, firmaOrdine, to
 import { risolutore } from './ordini.mjs';
 import { MOTIVI, testoMotivo, motivoDi } from './resi-elenco.mjs';
 import { oraPannello } from './board.js';
+import { tieniTasti } from './finestre.js';
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs. In italiano lo strato
 // delle lingue legge «Close» del pannello come «Chiudi»: il pulsante si cerca con tutte e due le forme.
 import { t, tr, soldi, data } from '../lingua/lingua.mjs';
@@ -35,9 +36,7 @@ function finestra(titolo, corpo) {
   const chiudi = () => { if (d.open) d.close(); d.remove(); };
   d.querySelector('.il-close').onclick = chiudi;
   d.addEventListener('close', () => d.remove());
-  // Aperta sopra una scheda: senza questo Esc e Tab li prende la scheda sotto (si chiude lei e la finestra resta).
-  d.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') e.stopPropagation(); });
-  d.showModal();
+  tieniTasti(d).showModal();
   return { d, chiudi };
 }
 

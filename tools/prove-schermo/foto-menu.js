@@ -1,7 +1,7 @@
 // Ticket 18 (23/12/2026): menu, barra in alto e telefono in demo, IT e EN. Foto in outputs/riferimento-t18/nostro/<lingua>/:
 // menu-<w>.png a 1920/1440/1280/820/390, crea-1440.png, altro-390.png, più menu-chiaro-1440.png. Misure a ogni finestra:
 // quanto scorre il menu, voci con contatore sotto il bordo, testi tagliati, contatori letti. Circa 50 secondi. Prima:
-// pannello su «Dati demo» e chat-finte.js attivo (il contatore di Chat altrimenti è zero). Rimette lingua, tema e finestra.
+// in «Dati reali» chat-finte.js attivo (il contatore di Chat altrimenti è zero); va anche in demo. Rimette lingua, tema e finestra.
 async (page) => {
   const BASE = 'http://127.0.0.1:4273/ishtar-lab/', USCITA = 'outputs/riferimento-t18/nostro';
   const FOTO = [[1920, 1080], [1440, 900], [1280, 800], [820, 1180], [390, 844]], SOLO_MISURE = [[1366, 650], [1280, 720], [1100, 800], [1024, 768], [761, 900], [360, 740]];
@@ -28,7 +28,8 @@ async (page) => {
   const chiavi = await page.evaluate(() => ({ l: localStorage.getItem('ishtar:lingua'), t: localStorage.getItem('lumelle:theme') }));
   try {
     esito.modalita = await page.evaluate(() => IshtarModuli.modalita);
-    if (esito.modalita !== 'demo' || !page.context().__chat) return { ...esito, manca: 'demo o chat-finte.js' };
+    // Dal ticket 24 la demo non ha chat: per vedere il contatore di Chat si gira in «Dati reali» con chat-finte.js.
+    if (esito.modalita === 'reale' && !page.context().__chat) return { ...esito, manca: 'chat-finte.js' };
     for (const lingua of ['it', 'en']) {
       await page.evaluate(l => localStorage.setItem('ishtar:lingua', l), lingua);
       await Promise.all([...FOTO, ...SOLO_MISURE].map(async ([w, h], i) => {

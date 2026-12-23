@@ -1,5 +1,6 @@
 import { consigliata, daImportare, domandaScollega, escapeHtml, faQualcosa, htmlCampi, htmlEsempi, htmlPassi, htmlRiepilogo, modoAccesso, nomeTipo, partiEsito, testoControllo, testoEsito, valoriConPrefisso } from "./viste.mjs";
 import { t, lingua, locale, dizionari } from "../lingua/lingua.mjs";
+import { scritturaVietata } from "../moduli/modalita.mjs";
 
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/connettori.mjs.
 const categories = { social: t("Social"), messaggi: t("Messaggi"), spedizioni: t("Spedizioni"), pagamenti: t("Pagamenti"), contabilita: t("Contabilità"), email: t("Email"), negozi: t("Negozi online"), ai: t("IA"), analisi: t("Analisi") };
@@ -17,9 +18,9 @@ const descrizioni = {
   linkedin: "Pubblica aggiornamenti aziendali e trova nuovi partner.",
   x: "Pubblica post e leggi le interazioni.",
   whatsapp: "Conversazioni con i clienti e notifiche degli ordini.",
-  telegram: "Bot per i messaggi dei clienti: le chat private arrivano nella casella Chats. Usalo solo per questo.",
-  chat_sito: "Finestra di chat per il sito del negozio: i messaggi arrivano in Chats e le risposte tornano nella stessa finestra. I messaggi passano da un progetto Supabase dedicato, così questo computer non è mai esposto a Internet.",
-  casella_email: "Indirizzo email del negozio: le email dei clienti arrivano in Chats e le risposte partono nello stesso filo. Funziona con Gmail, Aruba, Libero, Register.it, iCloud e Yahoo; Outlook e Microsoft 365 non sono ancora supportati.",
+  telegram: "Bot per i messaggi dei clienti: le chat private arrivano nella casella Chat. Usalo solo per questo.",
+  chat_sito: "Finestra di chat per il sito del negozio: i messaggi arrivano in Chat e le risposte tornano nella stessa finestra. I messaggi passano da un progetto Supabase dedicato, così questo computer non è mai esposto a Internet.",
+  casella_email: "Indirizzo email del negozio: le email dei clienti arrivano in Chat e le risposte partono nello stesso filo. Funziona con Gmail, Aruba, Libero, Register.it, iCloud e Yahoo; Outlook e Microsoft 365 non sono ancora supportati.",
   sendcloud: "Etichette, tracciamento e resi con Poste, BRT, GLS e altri corrieri.",
   stripe: "Pagamenti online, rimborsi e pagamenti in negozio.",
   "fatture-in-cloud": "Fatture ai clienti e documenti dei fornitori.",
@@ -66,7 +67,7 @@ const errori = {
   "Enter a valid email address": "Scrivi un indirizzo email valido",
   "Enter only the server name, for example imap.gmail.com": "Scrivi solo il nome del server, per esempio imap.gmail.com",
   "Ports are numbers, for example 993": "Le porte sono numeri, per esempio 993",
-  // Esiti della prova dei canali della casella Chats (backend: modules/conversazioni/canali)
+  // Esiti della prova dei canali della casella Chat (backend: modules/conversazioni/canali)
   "The mail server can't be reached": "Il server di posta non è raggiungibile",
   "The mail server is busy: try again later": "Il server di posta è occupato: riprova più tardi",
   "The mailbox refused the username or password": "La casella ha rifiutato nome utente o password",
@@ -111,6 +112,7 @@ class IshtarConnectors extends HTMLElement {
   disconnectedCallback() { window.removeEventListener("hashchange", this.onRoute); this.dialog?.close(); }
   renderLoading() { this.innerHTML = `<div class="il-con-loading" role="status">${t("Caricamento connettori…")}</div>`; }
   async request(path, method = "GET", body) {
+    if (scritturaVietata(path, method)) throw new Error(t("In «Dati demo» le app non si collegano e non importano: passa a «Dati reali»."));
     const response = await fetch(path, { method, headers: { "X-Ishtar-Local": "1", ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(it(errori, data.message || data.error) || t("Richiesta non riuscita ({stato})", { stato: response.status }));

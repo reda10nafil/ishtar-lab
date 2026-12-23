@@ -71,6 +71,7 @@ export default class ConversazioniModuleService extends MedusaService({ Conversa
       oggetto: e.oggetto ?? null,
       ultimo_messaggio_il: e.quando,
       ultimo_estratto: estratto(e.testo),
+      ultima_direzione: "entrata",
       non_letti: 0,
     }, contesto))
 
@@ -91,7 +92,7 @@ export default class ConversazioniModuleService extends MedusaService({ Conversa
       id: conversazione.id,
       stato: statoDopo(conversazione.stato, "entrata"),
       non_letti: conversazione.non_letti + 1,
-      ...(piuVecchio ? {} : { ultimo_messaggio_il: e.quando, ultimo_estratto: estratto(e.testo), ...(e.oggetto && !sospetta ? { oggetto: e.oggetto } : {}) }),
+      ...(piuVecchio ? {} : { ultimo_messaggio_il: e.quando, ultimo_estratto: estratto(e.testo), ultima_direzione: "entrata" as const, ...(e.oggetto && !sospetta ? { oggetto: e.oggetto } : {}) }),
     }, contesto)
     return { conversazione_id: conversazione.id, messaggio_id: messaggio.id, nuovo: true }
   }
@@ -189,6 +190,7 @@ export default class ConversazioniModuleService extends MedusaService({ Conversa
       non_letti: nonLetti,
       ultimo_messaggio_il: messaggio.quando,
       ultimo_estratto: estratto(testo),
+      ultima_direzione: "uscita",
     }, contesto)
     return { messaggio, decisione: "invia" }
   }

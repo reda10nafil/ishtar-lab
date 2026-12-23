@@ -48,7 +48,8 @@ export default {
     carico = { caricati: clienti.length, totale: Math.max(clienti.length, Number(d.conteggio) || 0) };
     return clienti.map(daServer);
   },
-  async crea(x, { api }) {
+  async crea(x, { api, avviso }) {
+    if (String(x.city ?? '').trim()) avviso?.(t('Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.'));
     return (await api('/api/m/clienti', 'POST', versoServer(x))).id;
   },
   async aggiorna(prima, dopo, { api, avviso }) {

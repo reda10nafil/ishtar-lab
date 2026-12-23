@@ -1,7 +1,7 @@
 // Quando una modifica dello stato dimostrativo può essere scritta nel database del catalogo.
 // Tutte le azioni del pannello passano dalla stessa funzione di stato (evento ishtar:legacy-change): cassa, nuovo
 // ordine, conversione di bozze e resi ricevuti cambiano anche le scorte, ma sono dati dimostrativi. Si salvano solo le
-// modifiche fatte nella pagina Prodotti che non toccano ordini, resi o bozze; da altre pagine solo la merce in arrivo
+// (in «Dati demo» non si salva nulla: ticket 24, demo.mjs) modifiche fatte nella pagina Prodotti che non toccano ordini, resi o bozze; da altre pagine solo la merce in arrivo
 // («Pour» della scheda Running low nella Home, stessa azione di «Ordina» nell'inventario). Le altre vengono annullate.
 const CAMPI=['stock','price','cost','status','incoming','reorder'];
 const PREDEFINITI={status:'draft',incoming:0,reorder:5};

@@ -527,6 +527,25 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "ultima_direzione": {
+          "name": "ultima_direzione",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [
+            "entrata",
+            "uscita"
+          ],
+          "mappedType": "enum"
+        },
         "non_letti": {
           "name": "non_letti",
           "type": "integer",

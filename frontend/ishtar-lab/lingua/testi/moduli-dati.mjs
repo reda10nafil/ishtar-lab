@@ -30,7 +30,6 @@ export const EN = {
   'Un pagamento già registrato non si cambia dal pannello.': 'A payment that’s already recorded can’t be changed from the panel.',
   'Questa modifica dell’ordine non si può salvare nei dati reali.': 'This change to the order can’t be saved in live data.',
   'Le bozze si modificano trasformandole in ordine.': 'To change a draft, turn it into an order.',
-  'Nei dati reali le bozze non si eliminano: l’API non ha questa azione.': 'Drafts can’t be deleted in live data: the API has no such action.',
   'Scegli l’ordine e il prodotto del reso.': 'Choose the order and the product for the return.',
   'Questo prodotto non è nell’ordine.': 'This product isn’t in the order.',
   'Questa modifica del reso non si può salvare nei dati reali.': 'This change to the return can’t be saved in live data.',
