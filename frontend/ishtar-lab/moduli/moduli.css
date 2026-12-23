@@ -733,3 +733,42 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 .il-coll__grafico { margin-top: var(--gap); }
 .il-coll__grafico .il-coll__barra { height: 10px; }
 .il-coll__grafico .il-motivi__riga span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ───── Prodotti (moduli/prodotti.js, T17, 23/12) ───── */
+.il-prod__ordina { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; }
+.il-prod__ordina .select { width: auto; height: 38px; }
+.il-prod__venduti { display: flex !important; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.il-prod__riquadro { min-width: 0; }
+.ostat .il-prod__riquadro small { display: block; }
+.ostat small.il-prod__sotto { margin-top: 2px; font-size: var(--fs-xs); font-weight: 500; text-wrap: pretty; }
+.il-prod__riordino.pd__priceform .input { width: 72px; height: 36px; }
+.il-prod__nome { color: inherit; text-decoration: none; }
+.il-prod__nome:hover b { color: var(--accent-text); }
+.il-prod__recensioni { display: grid; gap: 12px; }
+:is(.il-prod__recensioni, .il-prod__vuoto) { margin-bottom: 18px; } /* sotto c’è il pulsante «Modifica dettagli» */
+.il-prod__recensioni article { display: grid; gap: 4px; justify-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.il-prod__recensioni article:last-of-type { border-bottom: 0; padding-bottom: 0; }
+.il-prod__recensioni p { margin: 0; overflow-wrap: anywhere; }
+.il-prod__piede { display: grid; gap: 3px; min-width: 0; }
+/* La tabella ha sette colonne: sotto i 1400 px il nome si accorcia, sul tablet restano il numero (senza barra) e la copertura. */
+@media (min-width: 761px) and (max-width: 1399px) { .il-prod__nome { max-width: 220px; } }
+@media (min-width: 761px) and (max-width: 1099px) {
+  .il-prod__nome { max-width: 164px; }
+  .il-prod__tabella .level, .il-prod__tabella :is(th, td):nth-child(4) { display: none; }
+  .il-prod__tabella .inv-level { min-width: 0; }
+  .il-prod__tabella :is(th, td) { padding-inline: 8px; }
+  .il-prod__tabella :is(th, td):first-child { padding-left: 18px; }
+  .il-prod__tabella :is(th, td):last-child { padding-right: 18px; }
+}
+@media (min-width: 820px) and (max-width: 1099px) { .il-prod__nome { max-width: 200px; } }
+@media (max-width: 760px) {
+  .toolbar__end.il-prod__strumenti { flex-wrap: wrap; }
+  .il-prod__ordina { flex: 1; }
+  .il-prod__ordina .select { flex: 1; }
+  /* Prima riga: ordine e vista. Seconda: lo stato, a tutta larghezza. */
+  .il-prod__strumenti .il-prod__ordina + .seg { order: 1; flex: 1 0 100%; }
+  .il-prod__strumenti .il-prod__ordina + .seg button { flex: 1; justify-content: center; }
+  .il-prod__strumenti .il-prod__ordina ~ .seg:last-child { flex: none; width: auto; }
+  .chead:has(+ .table-wrap .il-prod__tabella), .chead:has(+ .table-wrap .il-prod__tabella) .seg { flex-wrap: wrap; }
+  .chead:has(+ .table-wrap .il-prod__tabella) .chead__text { flex: 1 0 100%; }
+}

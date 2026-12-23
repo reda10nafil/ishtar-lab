@@ -48,6 +48,8 @@ export const CAMPI_MODIFICABILI = {
   status: z.enum(["draft", "active", "archived"]),
   photos: z.array(imageUrl).max(30),
   demo: z.boolean(),
+  /** Punto di riordino: non è nella scheda del prodotto ma nella voce di magazzino (soglia di sicurezza, come nel Magazzino). */
+  reorder: z.number().int().min(0).max(1_000_000),
 } as const
 
 export const Field = z.object({

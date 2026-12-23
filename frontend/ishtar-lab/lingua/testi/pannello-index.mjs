@@ -263,6 +263,7 @@ export const REGOLE = [
   [/^(\S+) approved — label emailed$/, '$1 approvato — etichetta inviata per email'],
   [/^(\S+) received back in the workshop$/, '$1 tornato in laboratorio'],
   // Ricerca rapida
+  [/^1 in stock$/, '1 disponibile'],
   [/^([\d.,]+) in stock$/, '$1 disponibili'],
   [/^used ([\d.,]+)×$/, 'usato $1×'],
   // Nuovo prodotto

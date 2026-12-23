@@ -130,3 +130,14 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   - `giro-console.js` (ogni modalità, un minuto): 36 pagine a 1440 e 390 con errori e avvisi della console, pagine vuote e scorrimento
     orizzontale; in demo anche le foto di Impostazioni › Negozio. Attesi: `pagine: {}`, `vie: {}`, `scritture: []`. Da rifare a ogni
     ticket che tocca file comuni (`index`, kit, `moduli.css`, lingue); le foto delle Impostazioni mostrano l'email del negozio: non mandarle.
+- Ticket 17 (23/12), Prodotti: Catalogo, Inventario, Collezioni e scheda. Vale la trappola del ticket 16 (catalogo vero anche in demo).
+  - `foto-prodotti-riferimento.js`: il riferimento, sola lettura, in `outputs/riferimento-t17/riferimento/`.
+  - `foto-prodotti.js` (demo, un minuto): IT/EN alle cinque larghezze, scheda a 1440 e 390, tema chiaro. In `daGuardare` restano solo
+    i nomi lunghi accorciati nella tabella a 1280 e 820 (il nome intero è nel suggerimento). Poi `affianca.py` con `--pagine
+    catalogo,scorte,collezioni` e, a parte, `--pagine scheda --larghezze 1440,390`.
+  - `prova-prodotti.js` (demo, un minuto): ordine, filtri, punto di riordino, «Riordina» e «Ricevi», scheda. Le `POST` al catalogo
+    ricevono una risposta finta nel browser: il database non cambia. Attesi: altre scritture nessuna, `errori: []`.
+  - `prova-prodotti-reali.js` («Dati reali», un minuto): dati veri IT/EN a 1440 e 390, poi due ordini e due recensioni serviti dalla
+    prova. Attesi: `scritture: []`, `errori: []`, riga finta con 3 venduti e copertura, scheda con 5 pezzi e una sola recensione.
+  - `prova-soglia-ponte.py` (server vero, pochi secondi): punto di riordino con valore uguale, partenza sbagliata e negativo; con
+    `--scrivi` una scrittura vera e il ripristino su un prodotto «(demo)». Ogni chiamata lascia una voce nel registro delle attività.
