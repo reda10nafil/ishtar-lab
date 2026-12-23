@@ -285,6 +285,7 @@ export const REGOLE = [
   [/^added (.+) as a customer$/, 'ha aggiunto $1 ai clienti'],
   [/^created the code (.+)$/, 'ha creato il codice $1'],
   [/^scheduled the campaign (.+)$/, 'ha programmato la campagna $1'],
+  [/^ended (.+) early$/, 'ha terminato in anticipo $1'],
   [/^moved return (\S+) to (Requested|Approved|Received|Refunded)$/, (m) => `ha segnato il reso ${m[1]} come ${STATO_RESO[m[2]]}`],
   // Avvisi che cominciano con un nome scritto dall'utente: tenute in fondo perché più larghe; il nome passa così com'è
   // (forme neutre, perché la stessa frase può arrivare da altre aree con un soggetto diverso)

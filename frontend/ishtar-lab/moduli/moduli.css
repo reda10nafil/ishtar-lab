@@ -794,3 +794,21 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
    Il contatore è quello dei pulsanti della barra in alto (.ibtn__badge); qui sta accanto all'icona, non nell'angolo della
    voce, che sul telefono è larga il doppio. */
 .tabbar .ibtn__badge { top: 5px; right: calc(50% - 21px); }
+
+/* ───── Sconti e campagne (moduli/offerte.js, T19, 23/12) ───── */
+.il-off__cifra { display: grid; justify-items: end; gap: 2px; }
+.il-off__stato { display: grid; justify-items: start; gap: 4px; }
+.il-off__stato small { text-wrap: pretty; }
+.camp__stats.il-off__resa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.il-off__corsa { display: grid; gap: 6px; }
+.il-off__corsa > span:last-child { display: flex; justify-content: space-between; gap: 10px; }
+.camp__head .cell__text small:has(> span:not(:empty)) { white-space: normal; } /* il codice va a capo invece di troncarsi */
+@media (min-width: 761px) and (max-width: 1279px) { .view .ostats.il-off__riquadri { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Sette colonne: sul tablet si stringono i margini e la barra degli utilizzi, così l'interruttore resta in vista. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .il-off__tabella :is(th, td) { padding-inline: 7px; }
+  .il-off__tabella :is(th, td):first-child { padding-left: 18px; }
+  .il-off__tabella :is(th, td):last-child { padding-right: 18px; }
+  .il-off__tabella .code__use { min-width: 64px; }
+}
+@media (max-width: 760px) { .il-off__stato { justify-items: end; text-align: right; } }

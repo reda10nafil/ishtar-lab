@@ -1,5 +1,5 @@
 // Modifica dei bundle compilati del pannello (fasi 1, 2 e 4 del rifacimento, 21/12/2026; ticket 11 e 08, 22/12/2026;
-// ticket 05, 13, 16, 17 e 18, 23/12/2026). Uso, dalla radice di redx:
+// ticket 05, 13, 16, 17, 18 e 19, 23/12/2026). Uso, dalla radice di redx:
 //   node tools/modifica-bundle.mjs prova [--finta]  → genera tools/prove-schermo/prova-fase1.js dal modello, con le
 //                                                     modifiche dentro (--finta: pagine Finances/Invoices di prova)
 //   node tools/modifica-bundle.mjs applica          → copia gli originali in backup/codice/ (se mancano) e riscrive i file
@@ -20,12 +20,13 @@ import { MODIFICHE_T13 } from './bundle-t13.mjs';
 import { MODIFICHE_T16 } from './bundle-t16.mjs';
 import { MODIFICHE_T17 } from './bundle-t17.mjs';
 import { MODIFICHE_T18 } from './bundle-t18.mjs';
+import { MODIFICHE_T19 } from './bundle-t19.mjs';
 
 // Fase 1 (navigazione), fase 2 (lingue), fase 4 (clienti), ticket 11 (ordini), ticket 08 (layout), ticket 05 (bozze) e
-// ticket 13 (grafici), ticket 16 (Dashboard), ticket 17 (Prodotti) e ticket 18 (menu) insieme, nell'ordine: per ogni file prima le coppie della fase 1, poi della
-// 2, poi della 4, poi dei ticket 11, 08, 05, 13, 16, 17 e 18.
+// ticket 13 (grafici), ticket 16 (Dashboard), ticket 17 (Prodotti), ticket 18 (menu) e ticket 19 (Sconti) insieme, nell'ordine: per ogni file prima le coppie della fase 1, poi della
+// 2, poi della 4, poi dei ticket 11, 08, 05, 13, 16, 17, 18 e 19.
 const MODIFICHE = {};
-for (const fonte of [MODIFICHE_FASE1, MODIFICHE_FASE2, MODIFICHE_FASE4, MODIFICHE_T11, MODIFICHE_T08, MODIFICHE_T05, MODIFICHE_T13, MODIFICHE_T16, MODIFICHE_T17, MODIFICHE_T18]) {
+for (const fonte of [MODIFICHE_FASE1, MODIFICHE_FASE2, MODIFICHE_FASE4, MODIFICHE_T11, MODIFICHE_T08, MODIFICHE_T05, MODIFICHE_T13, MODIFICHE_T16, MODIFICHE_T17, MODIFICHE_T18, MODIFICHE_T19]) {
   for (const [nome, coppie] of Object.entries(fonte)) MODIFICHE[nome] = [...(MODIFICHE[nome] || []), ...coppie];
 }
 

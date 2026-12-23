@@ -25,13 +25,14 @@ export async function leggiTutte(api, percorso, campo) {
 const iso = v => (v === null || v === undefined || v === '' ? null : new Date(v).toISOString());
 const centesimi = v => Math.round(Number(v) * 100) / 100;
 const intero = v => { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : null; };
+const minimo = v => (Number(v) > 0 ? centesimi(v) : null);
 const percorsoId = id => encodeURIComponent(String(id));
 
 // ─── Codici sconto ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 const TIPI = { percentuale: 'percent', importo: 'amount', spedizione: 'shipping' };
 const TIPI_API = { percent: 'percentuale', amount: 'importo', shipping: 'spedizione' };
-// Nota che la finestra «New discount code» mette da sola: non è una descrizione scritta dall'utente.
+// Nota che la finestra «New discount code» mette da sola quando il campo resta vuoto: non è scritta dall'utente.
 const NOTA_AUTOMATICA = 'Created just now';
 // La finestra del pannello data «starts» con il suo orologio dimostrativo (parte dal 30 ottobre 2026 all'apertura
 // della pagina e scorre da lì, quindi resta indietro rispetto alla data vera): un inizio si
@@ -39,10 +40,8 @@ const NOTA_AUTOMATICA = 'Created just now';
 const MARGINE_INIZIO = 60_000;
 
 const notaVera = nota => { const n = String(nota ?? '').trim(); return n && n !== NOTA_AUTOMATICA ? n : null; };
-// L'API accetta «descrizione», ma il metodo di applicazione di Medusa 2.22.3 non ha quel campo: la nota non resta
-// salvata (provato il 21 novembre 2026: la scheda torna sempre con descrizione null). Si invia comunque, nel caso il
-// backend la conservi in futuro, e chi la scrive viene avvisato.
-const AVVISO_NOTA = t('La nota del codice sconto non si salva nei dati reali: l\'API non la conserva.');
+// Minimo d'ordine e nota si salvano dal ticket 19 (23/12/2026): regola della promozione e metadati, vedi
+// backend/…/api/admin/sconti/minimo.ts.
 
 export function scontoDaServer(c) {
   const x = {
@@ -55,7 +54,9 @@ export function scontoDaServer(c) {
     // «programmato» è attivo sul server e partirà da solo: l'interruttore del pannello resta acceso.
     active: c.stato === 'attivo' || c.stato === 'programmato',
     note: c.descrizione || '', // la pagina cerca dentro la nota: sempre una stringa
+    state: c.stato, // lo decide il server (date e limite): qui si legge soltanto
   };
+  if (c.minimo) x.min = Number(c.minimo);
   if (c.limite_usi) x.limit = c.limite_usi;
   const fine = ms(c.fine);
   if (fine) x.ends = fine;
@@ -71,9 +72,11 @@ export function nuovoSconto(x, ora = Date.now()) {
     descrizione: notaVera(x.note),
     tipo,
     valore: tipo === 'spedizione' ? null : Number(x.value),
+    minimo: minimo(x.min),
     limite_usi: intero(x.limit),
     inizio: x.starts && x.starts > ora + MARGINE_INIZIO ? iso(x.starts) : null,
-    fine: x.ends ? iso(x.ends) : null,
+    // Durata scelta nella finestra: vale da adesso, non dall'orologio della pagina.
+    fine: !x.ends ? null : iso(x.starts && x.ends > x.starts && x.starts <= ora + MARGINE_INIZIO ? ora + (x.ends - x.starts) : x.ends),
     attivo: x.active !== false,
   };
 }
@@ -98,15 +101,18 @@ export function corpoSconto(attuale, prima, dopo) {
     if (!corpo.tipo) throw new NonSupportato(t('Questo tipo di sconto non si può salvare nei dati reali.'));
   }
   if (cambiati.includes('kind') || cambiati.includes('value')) corpo.valore = corpo.tipo === 'spedizione' ? null : Number(dopo.value);
+  // Un minimo omesso resta com'è sul server; null lo toglie.
+  if (cambiati.includes('min')) corpo.minimo = minimo(dopo.min);
+  if (cambiati.includes('note')) corpo.descrizione = notaVera(dopo.note);
   if (cambiati.includes('limit')) corpo.limite_usi = intero(dopo.limit);
   if (cambiati.includes('starts')) corpo.inizio = iso(dopo.starts);
   if (cambiati.includes('ends')) corpo.fine = iso(dopo.ends);
   return corpo;
 }
 
-const SCONTO_SALVABILI = ['code', 'kind', 'value', 'limit', 'starts', 'ends'];
+const SCONTO_SALVABILI = ['code', 'kind', 'value', 'limit', 'starts', 'ends', 'min', 'note'];
 // Gli usi li conta il server (la cassa del pannello fa uses++ da sola): una loro variazione non si invia.
-const SCONTO_DERIVATI = ['uses'];
+const SCONTO_DERIVATI = ['uses', 'state'];
 
 export const sconti = {
   chiave: 'discounts',
@@ -117,10 +123,8 @@ export const sconti = {
   },
   // Un elemento nuovo con «duplicaDi» (id di un codice esistente) diventa una copia fatta dal server: nasce in pausa
   // con il codice «…-COPY». La pagina originale non ha questo comando: serve a eventuali strumenti aggiunti.
-  async crea(x, { api, avviso }) {
+  async crea(x, { api }) {
     if (x.duplicaDi) return (await api(`/api/m/sconti/codici/${percorsoId(x.duplicaDi)}/duplica`, 'POST', {})).codice.id;
-    if (x.min) avviso(t('La spesa minima non si salva nei dati reali: il codice vale su qualunque importo.'));
-    if (notaVera(x.note)) avviso(AVVISO_NOTA);
     return (await api('/api/m/sconti/codici', 'POST', nuovoSconto(x))).codice.id;
   },
   async aggiorna(prima, dopo, { api }) {
@@ -133,8 +137,6 @@ export const sconti = {
       await api(`/api/m/sconti/codici/${id}`, 'POST', corpoSconto(attuale, prima, dopo));
     }
     if (cambiati.includes('active')) await api(`/api/m/sconti/codici/${id}/stato`, 'POST', { attivo: !!dopo.active });
-    if (nonSalvabili.includes('min')) throw new NonSupportato(t('La spesa minima del codice non si può salvare nei dati reali.'));
-    if (nonSalvabili.includes('note')) throw new NonSupportato(AVVISO_NOTA);
     if (nonSalvabili.length) throw new NonSupportato(t('Questa modifica del codice sconto non si può salvare nei dati reali.'));
   },
   async elimina(x, { api }) {

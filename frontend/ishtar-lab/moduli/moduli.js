@@ -3,6 +3,7 @@
 // chiamate alle API. In modalità «demo» il pannello mostra i dati dimostrativi del browser come prima.
 import { wt as stato, it as cambia, F as avvisoKit } from '../assets/kit-BLRx7j0_.js';
 import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo } from './motore.mjs';
+import { sfasamento, riallineaDemo } from './demo-date.mjs';
 import ADATTATORI from './elenco.mjs';
 import { installaGuardie } from './guardie.js';
 import { installaAzioniOrdine } from './azioni-ordine.js';
@@ -73,6 +74,15 @@ class ModuliReali {
     if (SOLO_REALI.some(k => k in foto)) { for (const k of SOLO_REALI) delete foto[k]; scrivi(FOTO_DEMO, JSON.stringify(foto)); }
   }
 
+  // Date della demo in pari con il suo orologio (demo-date.mjs): una volta sola, sui dati salvati prima di questa correzione.
+  raddrizzaDemo() {
+    let foto = {};
+    try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { return; }
+    if (!sfasamento(foto)) return;
+    this.applica(riallineaDemo(Object.fromEntries(Object.keys(foto).filter(k => stato[k] !== undefined).map(k => [k, copia(stato[k])])), foto));
+    scrivi(FOTO_DEMO, JSON.stringify(riallineaDemo(foto)));
+  }
+
   // Dati del server nello stato del pannello. Un record creato da una pagina conserva nel pannello l'id provvisorio che
   // la pagina gli ha dato (le schede aperte lo tengono in memoria): l'alias lo lega all'id del database, che si usa
   // soltanto nelle chiamate alle API. Una creazione rifiutata chiude prima la scheda provvisoria tornando all'elenco.
@@ -130,7 +140,7 @@ class ModuliReali {
     this.chip();
     // Una copia al giorno, in silenzio: protegge i dati dimostrativi e le preferenze del browser.
     if (Date.now() - Number(leggi('ishtar:ultima-copia-browser') || 0) > 864e5) this.copiaBrowser().catch(() => {});
-    if (this.modalita !== 'reale') { this.togliSoloReali(); return; }
+    if (this.modalita !== 'reale') { this.togliSoloReali(); this.raddrizzaDemo(); return; }
     await this.carica(ADATTATORI);
   }
 
@@ -241,6 +251,7 @@ class ModuliReali {
     if (modalita === 'demo') {
       let foto = {};
       try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { foto = {}; }
+      if (sfasamento(foto)) { foto = riallineaDemo(foto); scrivi(FOTO_DEMO, JSON.stringify(foto)); }
       const valori = valoriDemo(foto, this.reali, SOLO_REALI, daReale);
       this.reali.clear(); this.server.clear();
       if (Object.keys(valori).length) this.applica(valori);

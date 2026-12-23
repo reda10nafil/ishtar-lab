@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { leggiImpostazioni, leggiStore } from "../../impostazioni/lettura"
+import { codiciDi } from "./codici"
 import { prossimoPasso } from "./evasione"
 import type { Indirizzo, OrdineGrezzo } from "./lettura"
 import { puoAnnullare, puoIncassare } from "./pagamento"
@@ -100,6 +101,7 @@ export async function scheda(req: AuthenticatedMedusaRequest, u: Unico) {
     fatturazione: indirizzoDi(primo.billing_address),
     consegna: u.ordini.flatMap((o) => (o.shipping_methods ?? []).map((m) => ({ nome: m.name, importo: Number(m.amount) }))),
     importi: { articoli: somma("item_total"), spedizione: somma("shipping_total"), tasse: somma("tax_total"), sconti: somma("discount_total"), totale: u.totale },
+    codici: codiciDi(u.ordini),
     pagamenti,
     incassato: pagamenti.filter((p) => p.incassato_il).reduce((s, p) => s + p.importo, 0),
     rimborsato: pagamenti.reduce((s, p) => s + p.rimborsato, 0),

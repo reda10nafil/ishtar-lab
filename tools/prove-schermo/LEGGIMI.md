@@ -149,3 +149,13 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     undici finestre. Attesi: `errori: []`, `tagliati: []`, `largo: false`; `sotto` pieno solo a 1366×650 e 761×900.
   - `prova-menu.js` (demo, chat finte accese, 40 s): «Nuovo» › Fattura, ricerca rapida anche da una fattura aperta (ne crea una nel
     browser), suggerimenti, verso delle pagine, numero delle chat sul telefono. Attesi: `errori: []`, `scritture` solo `…/letta`.
+- Ticket 19 (23/12), sconti e campagne. Le prime due vogliono il pannello già su «Dati demo».
+  - `foto-sconti.js` (un minuto): IT/EN alle cinque larghezze, finestre «Nuovo codice» e «Nuova campagna», tema chiaro. Attesi:
+    `daGuardare: {}`, `errori: []`.
+  - `prova-sconti.js` (50 s): gesti in demo, poi in «Dati reali» con un codice, un ordine e due campagne serviti dalla prova. Finisce su
+    «Dati reali». Attesi: `errori: []`; `inviati` elenca ciò che sarebbe partito, niente arriva al server.
+  - `foto-sconti-riferimento.js`: le stesse pagine del riferimento, in sola lettura.
+  - `prova-date-demo.js` (mezzo minuto, profilo nuovo): demo nata dai «Dati reali» contro demo aperta per prima. Attesi: `prima: 0`,
+    581 ordini uguali, diverso solo il 4138 (un'ora, cambio dell'ora).
+  - `prova-sconti-ponte.py` (server vero, pochi secondi): crea, cambia ed elimina un codice e una campagna in bozza; alla fine stampa
+    quanti ne restano. Lascia voci nel registro delle attività.

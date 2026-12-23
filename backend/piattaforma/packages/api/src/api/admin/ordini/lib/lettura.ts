@@ -14,6 +14,9 @@ export type DettaglioRiga = {
   return_dismissed_quantity?: number
 }
 
+/** Sconto su una riga o sulla spedizione, con il codice che lo ha dato. */
+export type Ritocco = { code?: string | null; amount?: number | null }
+
 export type Riga = {
   id: string
   title: string
@@ -28,6 +31,7 @@ export type Riga = {
   quantity: number
   total: number
   metadata: Metadati
+  adjustments?: Ritocco[] | null
   detail?: DettaglioRiga | null
   offer?: { id: string; seller_id: string; sku?: string | null; metadata?: Metadati } | null
 }
@@ -89,7 +93,7 @@ export type OrdineGrezzo = {
   sales_channel?: { name: string } | null
   shipping_address?: Indirizzo | null
   billing_address?: Indirizzo | null
-  shipping_methods?: { id: string; name: string; amount: number; shipping_option_id: string | null }[] | null
+  shipping_methods?: { id: string; name: string; amount: number; shipping_option_id: string | null; adjustments?: Ritocco[] | null }[] | null
   items?: Riga[] | null
   fulfillments?: Collo[] | null
   payment_collections?: Incasso[] | null
@@ -122,7 +126,9 @@ const CAMPI = [
   "shipping_address.*",
   "billing_address.*",
   "shipping_methods.*",
+  "shipping_methods.adjustments.*",
   "items.*",
+  "items.adjustments.*",
   "items.total",
   "items.offer.id",
   "items.offer.seller_id",

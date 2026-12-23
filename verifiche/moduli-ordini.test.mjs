@@ -78,6 +78,14 @@ test('ordine dal server: incassi e rimborsi del database per il conto economico'
   assert.equal('money' in ordineDaServer(SCHEDA, risolvi), false, 'senza elenco dei pagamenti il campo non c\'è');
 });
 
+test('codice sconto dell’ordine: uno solo in `code`, più d’uno anche in `codes` con quanto hanno tolto', () => {
+  assert.ok(!('code' in ordineDaServer({ ...SCHEDA, codici: [] }, risolvi)));
+  const uno = ordineDaServer({ ...SCHEDA, codici: [{ codice: 'PROVA10', importo: 10 }] }, risolvi);
+  assert.deepEqual([uno.code, uno.codes], ['PROVA10', undefined]);
+  const due = ordineDaServer({ ...SCHEDA, codici: [{ codice: 'PROVA10', importo: 10 }, { codice: 'POSTA', importo: 5 }] }, risolvi);
+  assert.deepEqual([due.code, due.codes], ['PROVA10', [{ code: 'PROVA10', amount: 10 }, { code: 'POSTA', amount: 5 }]]);
+});
+
 test('invarianti che il pannello dà per scontati', () => {
   const casi = [
     SCHEDA,

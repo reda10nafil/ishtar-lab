@@ -24,7 +24,9 @@ const CAMP = {
 
 test('campagna dal server: stati del pannello, solo email, misure dimostrative a 0', () => {
   const x = campagnaDaServer(CAMP);
-  assert.deepEqual(x, { id: 'camp_1', name: 'Prova autunno', kind: 'Email', status: 'draft', date: Date.parse(CAMP.created_at), audience: 2, opens: 0, clicks: 0, orders: 0, revenue: 0, subject: 'Nuovi arrivi' });
+  assert.deepEqual(x, { id: 'camp_1', name: 'Prova autunno', kind: 'Email', status: 'draft', date: Date.parse(CAMP.created_at), audience: 2, opens: 0, clicks: 0, orders: 0, revenue: 0, subject: 'Nuovi arrivi', code: null, budget: null, ends: null });
+  const offerta = campagnaDaServer({ ...CAMP, codice: 'PROVA10', budget_centesimi: 4550, fine_il: '2026-12-01T22:59:59.000Z' });
+  assert.deepEqual([offerta.code, offerta.budget, offerta.ends], ['PROVA10', 45.5, Date.parse('2026-12-01T22:59:59.000Z')]);
   const prog = campagnaDaServer({ ...CAMP, stato: 'programmata', programmata_il: '2026-11-25T08:00:00.000Z' });
   assert.equal(prog.status, 'scheduled');
   assert.equal(prog.date, Date.parse('2026-11-25T08:00:00.000Z'));
@@ -42,6 +44,19 @@ test('campagna dal server: stati del pannello, solo email, misure dimostrative a
 test('carica: le campagne dimostrative non compaiono', async () => {
   const { api } = finta(() => ({ campagne: [CAMP, { ...CAMP, id: 'demo-0', nome: 'Demo', dimostrativa: true }] }));
   assert.deepEqual((await campagne.carica(api)).map(c => c.id), ['camp_1']);
+});
+
+test('offerta della campagna: rotta sua, solo i campi cambiati, mai un invio', async () => {
+  const { api, chiamate } = finta(() => ({ campagna: CAMP }));
+  const prima = campagnaDaServer({ ...CAMP, stato: 'inviata', codice: 'PROVA10' });
+  await campagne.aggiorna(prima, { ...prima, ends: Date.parse('2026-12-01T10:00:00Z') }, contesto(api));
+  await campagne.aggiorna(prima, { ...prima, code: null, budget: 12.5 }, contesto(api));
+  assert.deepEqual(chiamate, [
+    { path: '/api/m/marketing/campagne/camp_1/offerta', method: 'POST', body: { fine_il: '2026-12-01T10:00:00.000Z' } },
+    { path: '/api/m/marketing/campagne/camp_1/offerta', method: 'POST', body: { codice: null, budget_centesimi: 1250 } },
+  ]);
+  assert.deepEqual(nuovaCampagna({ name: 'Con offerta', code: 'PROVA10', budget: 80, ends: Date.parse('2026-12-01T10:00:00Z') }),
+    { nome: 'Con offerta', oggetto: 'Con offerta', testo: 'Con offerta', pubblico: 'tutti', codice: 'PROVA10', budget_centesimi: 8000, fine_il: '2026-12-01T10:00:00.000Z' });
 });
 
 test('nuova campagna: bozza con l\'oggetto (o il nome) come testo, mai inviabile così', () => {

@@ -19,5 +19,9 @@ export const Campagna = model
     destinatari: model.number().default(0),
     inviati: model.number().default(0),
     falliti: model.number().default(0),
+    // Offerta collegata (ticket 19): il codice sconto si lega per nome, come sugli ordini.
+    codice: model.text().nullable(),
+    budget_centesimi: model.number().nullable(),
+    fine_il: model.dateTime().nullable(),
   })
   .indexes([{ on: ["stato"] }])
