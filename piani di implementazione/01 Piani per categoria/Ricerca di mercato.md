@@ -1,13 +1,13 @@
 ---
 title: "Ricerca di mercato"
-updated: 2026-11-07
+updated: 2026-12-23
 type: documentazione-progetto
 tags: [ishtar-lab, piano, mer]
 ---
 
 # Ricerca di mercato
 
-## Stato reale al 7 novembre 2026
+## Punto di partenza (7 novembre 2026, superato dalla tabella sotto)
 
 Non è stato identificato un modulo operativo di ricerca mercato: i grafici recuperati non effettuano confronti con concorrenti o analisi della domanda. Questa è un'estensione proposta, non una capacità attuale.
 
@@ -15,7 +15,23 @@ Evidenze: Inventario dei moduli API e pagine: assenza di una pipeline mercato ve
 
 ## Interventi proposti
 
-Tutti gli elementi seguenti sono **da fare**; la priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+
+<!-- backlog: inizio, scritto da tools/backlog.py -->
+7 voci: 0 fatte, 0 parziali, 7 da fare. Delle 7 aperte dipendono da: titolare 7.
+
+| ID | Priorità | Intervento | Stato | Prova e cosa manca |
+|---|---|---|---|---|
+| MER-01 | P2 | Definire domande, paesi e concorrenti | Da fare | **Manca (titolare):** Mercati e concorrenti da scegliere. |
+| MER-02 | P2 | Fonti autorizzate con provenienza | Da fare | **Manca (titolare):** Fonti da approvare. |
+| MER-03 | P2 | Confronto prezzi comparabili | Da fare | **Manca (titolare):** Dipende da MER-01 e MER-02. |
+| MER-04 | P2 | Storico e variazioni del mercato | Da fare | **Manca (titolare):** Dipende da MER-01 e MER-02. |
+| MER-05 | P2 | Domanda, tendenze e stagionalità | Da fare | **Manca (titolare):** Dipende da MER-01 e MER-02. |
+| MER-06 | P3 | Proposte di assortimento motivate | Da fare | **Manca (titolare):** Dipende da MER-01 e MER-02. |
+| MER-07 | P3 | Previsioni valutate su dati storici | Da fare | **Manca (titolare):** Dipende da MER-01 e MER-02. |
+<!-- backlog: fine -->
+
+### Criteri di accettazione
 
 | ID | Priorità | Risultato e prova di accettazione |
 |---|---|---|

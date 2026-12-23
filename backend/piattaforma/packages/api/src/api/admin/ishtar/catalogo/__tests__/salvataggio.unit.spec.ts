@@ -1,4 +1,5 @@
 import { aggiornamentoProdotto, applicaCampi, confrontaCampi, controllaCampi, destinazioneScorte, messaggioConflitto, modificaOfferta, preparaModifica, stessiCampi } from "../salvataggio"
+import { CHIAVI_PANNELLO } from "../../../../../workflows/catalogo/ripristino"
 
 const livello = (voce: string, deposito: string, quantita: number) => ({ voce_id: voce, deposito_id: deposito, quantita })
 
@@ -20,6 +21,11 @@ describe("scorte: dove registrare i movimenti del pannello", () => {
 describe("aggiornamento del prodotto: solo ciò che è cambiato", () => {
   const nuova = { name: "Borsa", description: "Pelle", material: "Lino", status: "active", category: "Borse", gender: "Donna", size: "M", color: "Nero",
     demo: false, photos: ["https://x/a.jpg"], custom: { fodera: "Seta" }, price: 1, cost: 1, stock: 1, sku: "S" }
+  it("nei metadati scrive solo le chiavi che l'annullo sa rimettere", () => {
+    const tutto = aggiornamentoProdotto(new Set(["name", "status", "category", "gender", "size", "color", "custom", "photos", "material", "reorder"]), nuova, "pcat_1", "prod_1") as any
+    expect(Object.keys(tutto.metadata).filter((k) => !CHIAVI_PANNELLO.includes(k))).toEqual([])
+    expect(Object.keys(tutto.metadata).sort()).toEqual([...CHIAVI_PANNELLO].sort())
+  })
   it("cambiano solo prezzo o scorte: nessuna scrittura sul prodotto", () => {
     expect(aggiornamentoProdotto(new Set(["price"]), nuova, "pcat_1", "prod_1")).toBeNull()
   })

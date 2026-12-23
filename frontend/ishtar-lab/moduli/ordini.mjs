@@ -1,6 +1,6 @@
 // Ordini (stato.orders), bozze (stato.drafts) e resi (stato.returns) del pannello ↔ API /admin/ordini e /admin/cassa.
 // Forme del pannello:
-//   orders:  {id, n, t, customer?, channel:"online"|"shop"|"wholesale", lines:[{pid,qty,price}], discount, shipping,
+//   orders:  {id, n, t, customer?, channel:"online"|"shop"|"wholesale", lines:[{pid,qty,price,paid?}], discount, shipping,
 //             pay:"paid"|"pending"|"refunded", fulfil:"unfulfilled"|"packed"|"shipped"|"delivered"|"collected",
 //             method, events:[{t,what}] (dal più vecchio), note?,
 //             money?: {total, paid:[{amount,t}], refunds:[{amount,t}]} (denaro del database, per finanza.mjs)}
@@ -115,19 +115,55 @@ export function eventiDa(o) {
 // Righe della scheda → righe del pannello; stesso prodotto e prezzo (per esempio in due aziende) in una riga sola. Una
 // riga che non corrisponde a nessun prodotto del catalogo porta con sé il titolo del database: il pannello mostra quello.
 const senzaProdotto = (pid, titolo) => (!pid && testo(titolo) ? { titolo: testo(titolo) } : {});
-export function righeOrdine(righe = [], risolvi = () => null) {
+// Righe del server raggruppate come le vuole il pannello, ognuna col suo valore pieno (IVA compresa, prima dello sconto).
+function raggruppa(righe = [], risolvi = () => null) {
   const out = [];
   for (const r of righe) {
     const pid = risolvi({ sku: r.sku, titolo: r.titolo });
     const qty = Number(r.quantita) || 0, price = soldi(r.prezzo);
-    const uguale = pid && out.find(l => l.pid === pid && l.price === price);
-    if (uguale) uguale.qty += qty; else out.push({ pid, qty, price, ...senzaProdotto(pid, r.titolo) });
+    const pieno = Number.isFinite(r.pieno) ? r.pieno : (Number(r.prezzo) || 0) * qty;
+    // `paid`: quanto ha pagato il cliente per tutta la riga (sconti tolti, IVA compresa). Serve ai ricavi per prodotto
+    // (vendite.mjs) e ai resi: il prezzo online del database è senza IVA e quello della cassa è prima dello sconto.
+    const paid = Number.isFinite(r.pagato) ? r.pagato : null;
+    const uguale = pid && out.find(x => x.riga.pid === pid && x.riga.price === price);
+    if (uguale) {
+      uguale.riga.qty += qty; uguale.pieno += pieno;
+      if (paid != null) uguale.riga.paid = (uguale.riga.paid ?? 0) + paid;
+    } else out.push({ pieno, riga: { pid, qty, price, ...(paid != null ? { paid } : {}), ...senzaProdotto(pid, r.titolo) } });
   }
   return out;
 }
+export const righeOrdine = (righe, risolvi) => raggruppa(righe, risolvi).map(x => x.riga);
+
+const cent = v => Math.round((Number(v) || 0) * 100 + 1e-7);
+
+/**
+ * Conto dell'ordine come lo ha pagato il cliente: righe − sconto + spedizione = totale, in centesimi interi e sommando ciò
+ * che si legge. Parte dalle righe del server con l'IVA, prima (`pieno`) e dopo (`pagato`) lo sconto: i totali di Medusa
+ * calano dopo un reso, e il prezzo online è senza IVA. L'arrotondamento finisce nello sconto, se c'è, altrimenti nelle
+ * righe, un centesimo alla volta dal resto più alto. Restituisce {lines, discount, shipping}; ogni riga ha il suo prezzo.
+ */
+export function contoOrdine(righe = [], importi = {}, risolvi = () => null) {
+  const gruppi = raggruppa(righe, risolvi), lines = gruppi.map(x => x.riga), pieni = gruppi.map(x => x.pieno);
+  const pieno = pieni.reduce((s, x) => s + x, 0);
+  const pagato = lines.reduce((s, l, i) => s + (Number.isFinite(l.paid) ? l.paid : pieni[i]), 0);
+  const netta = Number(importi.spedizione) || 0, piena = Number.isFinite(importi.spedizione_piena) ? importi.spedizione_piena : netta;
+  const totale = cent(pagato + netta), spedizione = cent(piena);
+  const sconto = pieno - pagato + piena - netta > 1e-6 ? Math.max(0, cent(pieno) + spedizione - totale) : 0;
+  const centesimi = pieni.map(x => Math.floor(x * 100 + 1e-7));
+  let resto = totale + sconto - spedizione - centesimi.reduce((s, x) => s + x, 0);
+  const ordine = pieni.map((x, i) => [x * 100 - centesimi[i], i]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  for (let k = 0; ordine.length && resto !== 0; k++) { const passo = Math.sign(resto); centesimi[ordine[k % ordine.length]] += passo; resto -= passo; }
+  lines.forEach((l, i) => {
+    if (!l.qty) return;
+    const tondo = soldi(centesimi[i] / 100 / l.qty);
+    l.price = cent(tondo * l.qty) === centesimi[i] ? tondo : centesimi[i] / 100 / l.qty;
+  });
+  return { lines, discount: sconto / 100, shipping: spedizione / 100 };
+}
 
 // Denaro del database: pagamenti incassati e rimborsi, con la loro data, e totale corrente dell'ordine. Il conto
-// economico (finanza.mjs) lo preferisce alle righe, i cui prezzi online sono senza IVA mentre la spedizione la include.
+// economico (finanza.mjs) lo preferisce alle righe: sono i soldi entrati e usciti davvero.
 // Il pannello originale non lo usa.
 export const denaroDa = o => ({
   total: soldi(o.importi?.totale ?? o.totale),
@@ -148,8 +184,7 @@ const codiciDa = o => {
 };
 
 export function ordineDaServer(o, risolvi) {
-  const lines = righeOrdine(o.righe, risolvi);
-  const shipping = soldi(o.importi?.spedizione);
+  const { lines, discount, shipping } = contoOrdine(o.righe, o.importi, risolvi);
   return {
     id: o.id,
     n: Number.isFinite(Number(o.numero)) ? Number(o.numero) : 0,
@@ -159,7 +194,7 @@ export function ordineDaServer(o, risolvi) {
     lines,
     // Il pannello calcola il totale come righe − sconto + spedizione (prezzi con IVA inclusa) e toglie da sé il
     // rimborso dei resi: il totale corrente del database, già ridotto dai resi ricevuti, non serve.
-    discount: soldi(o.importi?.sconti),
+    discount,
     ...codiciDa(o),
     shipping,
     pay: pagamentoDa(o.pagamento),

@@ -17,6 +17,9 @@ type ProdottoLetto = {
   metadata?: Record<string, unknown> | null
 }
 
+/** Chiavi dei metadati che il salvataggio del pannello scrive (catalogo/salvataggio.ts): le uniche da rimettere se viene annullato. */
+export const CHIAVI_PANNELLO = ["ishtar_v1", "genere"]
+
 export type FotografiaProdotto = {
   id: string
   title: string | null

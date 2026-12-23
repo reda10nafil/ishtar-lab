@@ -1,13 +1,13 @@
 ---
 title: "Prezzi costi e finanza"
-updated: 2026-11-07
+updated: 2026-12-23
 type: documentazione-progetto
 tags: [ishtar-lab, piano, fin]
 ---
 
 # Prezzi costi e finanza
 
-## Stato reale al 7 novembre 2026
+## Punto di partenza (7 novembre 2026, superato dalla tabella sotto)
 
 Prezzo e costo articolo persistono nel catalogo; non sono una contabilità certificata. Molti importi del catalogo sono stati inventati per la DEMO e non rappresentano acquisti, margini o valori fiscali reali.
 
@@ -15,7 +15,23 @@ Evidenze: API admin/ishtar/catalogo e catalogo/comune/offerte; provenienza-demo.
 
 ## Interventi proposti
 
-Tutti gli elementi seguenti sono **da fare**; la priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+
+<!-- backlog: inizio, scritto da tools/backlog.py -->
+7 voci: 0 fatte, 2 parziali, 5 da fare. Delle 7 aperte dipendono da: questo PC 4, titolare 2, account esterno 1.
+
+| ID | Priorità | Intervento | Stato | Prova e cosa manca |
+|---|---|---|---|---|
+| FIN-01 | P1 | Separare valori demo e prezzi confermati | Da fare | Il segno «dati dimostrativi» esiste sui prodotti. **Manca (questo PC):** Prezzi confermati, chi li ha confermati, ed esclusione dai conti reali. |
+| FIN-02 | P1 | Valute, imposte e arrotondamenti | Parziale | Euro, regione Italia con IVA 22%, sconti giusti con e senza IVA (T23). **Manca (titolare):** Aliquota e regola dell’ordine minimo, da confermare. |
+| FIN-03 | P2 | Margine completo per ordine e prodotto | Parziale | Margine per prodotto; costo del venduto informativo nelle Finanze. **Manca (questo PC):** Trasporto, commissioni e resi nel margine; costo per ordine. |
+| FIN-04 | P2 | Listini e storico prezzi | Da fare | **Manca (questo PC):** Listini e storico dei prezzi. |
+| FIN-05 | P2 | Riconciliazione incassi e documenti | Da fare | **Manca (account esterno):** Dati di un fornitore di pagamenti. |
+| FIN-06 | P2 | Esportazione o integrazione contabile | Da fare | Estratto delle Finanze in CSV. **Manca (titolare):** Gestionale da scegliere col commercialista. |
+| FIN-07 | P3 | Budget e scenari decisionali | Da fare | **Manca (questo PC):** Scenari separati dai conti veri. |
+<!-- backlog: fine -->
+
+### Criteri di accettazione
 
 | ID | Priorità | Risultato e prova di accettazione |
 |---|---|---|

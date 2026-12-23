@@ -131,7 +131,9 @@ export function dettaglioReso(r, { ordini = [], clienti = [], prodotti = [] } = 
   const p = prodotti.find(x => String(x.id) === String(r.pid)) ?? null;
   const riga = (o?.lines || []).find(l => String(l.pid) === String(r.pid));
   const quantita = Number(r.qty) || 0, step = Number(r.step) || 0;
-  const prezzo = soldi(riga?.price ?? (quantita ? (Number(r.refund) || 0) / quantita : 0));
+  // Negli ordini del database vale quanto è stato pagato il pezzo, sconto e IVA compresi: è ciò che torna al cliente.
+  const unitario = Number.isFinite(riga?.paid) && riga.qty > 0 ? riga.paid / riga.qty : riga?.price ?? (quantita ? (Number(r.refund) || 0) / quantita : 0);
+  const prezzo = soldi(unitario);
   return {
     id: r.id,
     numero: String(r.id),
@@ -149,7 +151,7 @@ export function dettaglioReso(r, { ordini = [], clienti = [], prodotti = [] } = 
     dove: o?.channel !== 'shop' ? TESTI.dove : { contanti: TESTI.doveContanti, carta: TESTI.doveLettore }[pagatoAlBanco(o.method)] ?? TESTI.doveCassa,
     // Assente nei resi di esempio ricevuti prima che la scelta esistesse: non si inventa.
     merce: step >= 2 && MERCE[r.dest] ? MERCE[r.dest] : null,
-    articoli: [{ pid: r.pid, nome: p?.name || t('Prodotto'), quantita, prezzo, totale: soldi(quantita * prezzo) }],
+    articoli: [{ pid: r.pid, nome: p?.name || t('Prodotto'), quantita, prezzo, totale: soldi(quantita * unitario) }],
     cliente: c ? { id: c.id, nome: c.name, email: c.email || '', citta: c.city || '' } : null,
   };
 }

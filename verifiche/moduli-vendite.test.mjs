@@ -195,6 +195,21 @@ test('i più redditizi: solo gli ultimi 30 giorni fino all’orologio, dal più 
   assert.deepEqual(piuRedditizi({ orders: [] }, ORA), []);
 });
 
+test('ricavi per prodotto: ciò che il cliente ha pagato, con sconto e IVA, non il prezzo scritto sulla riga', () => {
+  const riga = (pid, qty, price, altro = {}) => ({ pid, qty, price, ...altro });
+  const orders = [
+    // database: cassa con sconto 15% e un pezzo su tre reso, online senza IVA nel prezzo
+    { ...ordine('cassa', quando(2026, 9, 20), 0), lines: [riga('a', 3, 19.99, { paid: 50.9745 })], discount: 9, money: { total: 33.98, paid: [{ amount: 50.97 }], refunds: [{ amount: 16.99 }] } },
+    { ...ordine('web', quando(2026, 9, 21), 0), lines: [riga('b', 2, 10, { paid: 24.4 })], shipping: 5, money: { total: 29.4, paid: [{ amount: 29.4 }], refunds: [] } },
+    // demo: lo sconto dell'ordine si divide fra le righe
+    { ...ordine('demo', quando(2026, 9, 22), 0), lines: [riga('c', 1, 30), riga('d', 1, 10)], discount: 4, shipping: 0, pay: 'paid' },
+  ];
+  const returns = [{ order: 'cassa', step: 3, pid: 'a', qty: 1, refund: 16.99 }];
+  const m = Object.fromEntries(piuRedditizi({ orders, returns }, ORA).map(x => [x.pid, x.ricavi]));
+  assert.deepEqual(m, { a: 33.98, b: 24.4, c: 27, d: 9 });
+  assert.deepEqual(piuRedditizi({ orders: [{ ...orders[2], discount: 99 }] }, ORA), [], 'uno sconto più alto del totale non dà ricavi negativi');
+});
+
 test('ricavi di oggi (anello del menu): come «Oggi» della Dashboard, rimborsi e ordini dopo l’orologio esclusi', () => {
   const stato = { orders: [ordine('o1', quando(2026, 9, 30, 9), 50), { ...ordine('o2', quando(2026, 9, 30, 8), 80), pay: 'refunded' },
     ordine('o3', quando(2026, 9, 30, 23), 999), ordine('o4', quando(2026, 9, 29), 70)] };

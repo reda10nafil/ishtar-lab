@@ -12,6 +12,10 @@ const FASI_APERTE = ['richiesto', 'approvato', 'ricevuto'];
 const intero = v => Number(v) || 0;
 const soldi = v => Math.round((Number(v) || 0) * 100) / 100 || 0;
 
+// Quanto ha pagato il cliente per un pezzo (sconto tolto, IVA compresa): è ciò che il server rimborsa. Non arrotondato: si
+// arrotonda il totale del reso.
+const pagatoAPezzo = r => (Number.isFinite(r.pagato) && intero(r.quantita) > 0 ? r.pagato / intero(r.quantita) : soldi(r.prezzo));
+
 // Righe che si possono rendere: quanti pezzi lo dice il server (`rendibili`: spediti, o usciti dal banco per una vendita
 // della cassa, meno quelli già in reso o rientrati), e collegate a un prodotto del catalogo (l'adattatore dei resi lo richiede).
 export function righeRendibili(scheda, risolvi = () => null) {
@@ -19,7 +23,7 @@ export function righeRendibili(scheda, risolvi = () => null) {
   for (const r of scheda?.righe || []) {
     const max = intero(r.rendibili);
     const pid = risolvi({ sku: r.sku, titolo: r.titolo });
-    if (max > 0 && pid) out.push({ rid: r.id, pid, titolo: String(r.titolo ?? ''), max, prezzo: soldi(r.prezzo) });
+    if (max > 0 && pid) out.push({ rid: r.id, pid, titolo: String(r.titolo ?? ''), max, prezzo: pagatoAPezzo(r) });
   }
   return out;
 }
@@ -61,8 +65,7 @@ export function nuovoReso({ ordine, riga, quantita, motivo, ora, id, dest = 'rim
   };
 }
 
-// Totale come lo mostra la scheda del pannello (righe − sconto + spedizione, prezzi con IVA): il totale del server può
-// essere diverso e nel dialog confonderebbe.
+// Totale come lo mostra la scheda del pannello: righe − sconto + spedizione, con l'IVA (contoOrdine di ordini.mjs).
 export const totaleOrdine = (o = {}) =>
   soldi((o.lines || []).reduce((s, l) => s + intero(l.qty) * (Number(l.price) || 0), 0) - (Number(o.discount) || 0) + (Number(o.shipping) || 0));
 

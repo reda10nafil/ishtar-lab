@@ -7,16 +7,18 @@ tags: [ishtar-lab, indice]
 
 # Ishtar Lab - Inizia qui
 
+**Stato al 23 dicembre 2026:** il rifacimento sul riferimento esterno è chiuso, tranne due ticket che aspettano il titolare o servizi esterni. Gli stati di ogni voce, con prova e cosa manca, sono in [[Backlog completo]] (fonte `backlog.csv`, strumento `python tools/backlog.py`) e in [[Stato delle funzioni]]. In «Dati reali» il pannello legge e scrive nel database; in «Dati demo» non tocca niente di vero. Nessun account esterno è collegato.
+
 **Riferimento esterno (21 dicembre 2026):** il piano da seguire è [[Riferimento esterno - piano di rifacimento]] (menu, lingue IT/EN, layout, Customers, Orders, Finances, Invoices come nel riferimento); prove e backup in [[Riferimento esterno - avanzamento]]; note di analisi in `02 Roadmap/Riferimento esterno - analisi/`.
 
 **Connettori (21 novembre, notte):** accesso semplificato e import dai negozi in [[Connettori - accesso semplice e import dai negozi]].
 
-**Stato aggiornato al 21 novembre:** backend locale allineato al main GitHub `c7020bf` (PR #12 incluse), migrazioni eseguite, CRM Chats e pagina App e connettori della v2 aperti nella UI locale. Il ponte restituisce 20 connettori. Nessun account è collegato; la sezione gestisce credenziali e prove ma non equivale a sincronizzare vendite o pubblicare contenuti. Docker/API/pannello avviati. Connessioni reali a sito, account Google, clienti e commercianti ancora da configurare; Home e molti moduli restano demo. Per capire come passare da demo ad attività collegata iniziare da [[Piano collegamento end-to-end]].
+**Com’era al 21 novembre (superato dalla riga del 23 dicembre):** backend locale allineato al main GitHub `c7020bf` (PR #12 incluse), migrazioni eseguite, CRM Chats e pagina App e connettori della v2 aperti nella UI locale. Il ponte restituisce 20 connettori. Nessun account è collegato; la sezione gestisce credenziali e prove ma non equivale a sincronizzare vendite o pubblicare contenuti. Docker/API/pannello avviati. Connessioni reali a sito, account Google, clienti e commercianti ancora da configurare; Home e molti moduli restano demo. Per capire come passare da demo ad attività collegata iniziare da [[Piano collegamento end-to-end]].
 
 Questo vault raccoglie **a cosa serve Ishtar Lab, come è costruito, cosa funziona davvero e cosa manca**. Lo stato delle funzioni è aggiornato con le verifiche locali del 21 novembre e con gli aggiornamenti CRM confluiti nel main il 14 novembre. Le note mantengono anche verifiche storiche datate: non equivalgono a un collaudo completo ripetuto oggi.
 
 > [!important] Punto di partenza
-> Il catalogo/inventario è collegato al database locale. Dashboard, ordini, clienti, marketing e visite conservano dati dimostrativi. Vedere una pagina o un grafico non significa che sia collegato al sito.
+> «Dati reali» mostra solo ciò che c’è nel database; dove manca una fonte (visite, pagamenti) la pagina lo dice. Vedere una pagina o un grafico non significa che sia collegato al sito.
 
 ## Percorso di lettura
 

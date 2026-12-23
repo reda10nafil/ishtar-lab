@@ -1,4 +1,5 @@
-import { destinazioneDi, faseDi, unitario, type ResoGrezzo } from "../resi-regole"
+import { daRimborsare, destinazioneDi, faseDi, rimborsabileDi, unitario, type ResoGrezzo } from "../resi-regole"
+import { alCentesimo } from "../../../../utili"
 import { rendibiliDi, rigaDiRichiesta } from "../richieste"
 import type { DettaglioRiga, Riga } from "../lettura"
 
@@ -29,6 +30,42 @@ describe("resi: importo di un pezzo", () => {
   })
   it("un pezzo regalato vale zero, non il prezzo pieno", () => {
     expect(unitario(riga({}, { total: 0 }))).toBe(0)
+  })
+})
+
+describe("quanto ha pagato il cliente", () => {
+  const vendita = (extra: Partial<Riga>) => riga({ return_received_quantity: 1 }, { total: 0, tax_lines: [{ rate: 22 }], ...extra })
+  const pagato = (r: Riga) => rigaDiRichiesta(r).pagato
+  it("alla cassa il prezzo ha già l'IVA, online no; un reso non cambia ciò che è stato pagato", () => {
+    expect(pagato(vendita({ is_tax_inclusive: true }))).toBe(150)
+    expect(pagato(vendita({ is_tax_inclusive: false }))).toBeCloseTo(183, 6)
+  })
+  it("lo sconto si toglie nello stesso regime in cui è scritto, e non si va sotto zero", () => {
+    expect(pagato(vendita({ is_tax_inclusive: true, adjustments: [{ amount: 15, is_tax_inclusive: true }] }))).toBe(135)
+    expect(rigaDiRichiesta(vendita({ is_tax_inclusive: false, adjustments: [{ amount: 15, is_tax_inclusive: false }] })).pieno).toBeCloseTo(183, 6)
+    expect(pagato(vendita({ is_tax_inclusive: false, adjustments: [{ amount: 15, is_tax_inclusive: false }] }))).toBeCloseTo(164.7, 6)
+    expect(pagato(vendita({ is_tax_inclusive: true, adjustments: [{ amount: 200, is_tax_inclusive: true }] }))).toBe(0)
+  })
+  it("si incassa e si rimborsa in centesimi interi", () => {
+    expect([84.0946, 24.3878, 16.9895, 59.699999999999996, 1.005].map(alCentesimo)).toEqual([84.09, 24.39, 16.99, 59.7, 1.01])
+  })
+})
+
+describe("resi: quanto si può rimborsare", () => {
+  it("un centesimo di arrotondamento non abbassa il rimborso", () => {
+    expect(rimborsabileDi(24.39, 24.3832, 84.09)).toBe(24.39)
+    expect(rimborsabileDi(24.38, 24.3878, 84.09)).toBe(24.38)
+  })
+  it("incasso con più decimali: il rimborso intero è ciò che resta, gli altri non cambiano", () => {
+    expect(daRimborsare(24.39, 24.3878)).toBe(24.3878)
+    expect(daRimborsare(24.39, 84.09)).toBe(24.39)
+    expect(daRimborsare(24.39, 20)).toBe(24.39)
+  })
+  it("mai più di quanto è dovuto davvero, né di quanto resta incassato", () => {
+    expect(rimborsabileDi(50, 20, 100)).toBe(20)
+    expect(rimborsabileDi(8.97, 8.96, 8.96)).toBe(8.96)
+    expect(rimborsabileDi(50, 0, 100)).toBe(0)
+    expect(rimborsabileDi(50, -3, 100)).toBe(0)
   })
 })
 

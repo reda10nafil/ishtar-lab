@@ -14,7 +14,7 @@ import {
   markPaymentCollectionAsPaid,
 } from "@medusajs/medusa/core-flows"
 import { MercurModules } from "@mercurjs/types"
-import { interroga, invalido, rifiutato } from "../../../utili"
+import { alCentesimo as arrotonda, conLucchettoVoci, interroga, invalido, rifiutato } from "../../../utili"
 import { chi, inFila } from "../../carte-regalo/comune"
 import { leggiImpostazioni } from "../../impostazioni/lettura"
 import { eseguiScorte } from "../../magazzino/lib/scrittura"
@@ -50,7 +50,6 @@ export const NuovaVendita = z.object({
 type DatiVendita = z.infer<typeof NuovaVendita>
 type Cliente = { id: string; email: string; nome: string } | null
 
-const arrotonda = (valore: number) => Math.round(valore * 100) / 100
 
 type OrdineCreato = {
   id: string
@@ -243,6 +242,8 @@ async function vendi(req: AuthenticatedMedusaRequest, dati: DatiVendita) {
     logger.warn(`Vendita in cassa non riuscita su ${id}: ${(errore as Error).message}`)
     await ritira(req, id, convertita).catch((e: Error) => logger.error(`Ordine ${id} da controllare: ${e.message}`))
     if (errore instanceof MedusaError && errore.type === MedusaError.Types.INVALID_DATA) throw errore
+    // Un ordine online ha preso i pezzi fra il controllo e la riserva: si dice quanti ne restano, non «riprova».
+    if (/not enough stock/i.test((errore as Error).message)) controllaScorte(await calcolaConto(req.scope, contesto, dati.righe, dati.codice || null))
     throw invalido("The sale didn't go through and nothing was charged: try again")
   }
 
@@ -302,7 +303,8 @@ async function rimettiScorte(req: AuthenticatedMedusaRequest, ordine: OrdineDaAn
     await evasioni.updateFulfillment(evasione.id, { delivered_at: null } as never)
     await cancelOrderFulfillmentWorkflow(req.scope).run({ input: { order_id: ordine.id, fulfillment_id: evasione.id, no_notification: true, canceled_by: req.auth_context.actor_id } as never })
     for (const voce of evasione.items ?? []) {
-      if (voce?.inventory_item_id) await inventario.adjustInventory(voce.inventory_item_id, evasione.location_id, Number(voce.quantity))
+      const articolo = voce?.inventory_item_id
+      if (articolo) await conLucchettoVoci(req, [articolo], () => inventario.adjustInventory(articolo, evasione.location_id, Number(voce.quantity)))
     }
   }
 }
@@ -311,7 +313,10 @@ async function rimettiScorte(req: AuthenticatedMedusaRequest, ordine: OrdineDaAn
 async function ritira(req: AuthenticatedMedusaRequest, id: string, convertita: boolean) {
   if (!convertita) {
     const { items } = await leggiOrdine(req, id)
-    await req.scope.resolve(Modules.INVENTORY).deleteReservationItemsByLineItem(items.map((i) => i.id))
+    const inventario = req.scope.resolve(Modules.INVENTORY)
+    const righe = items.map((i) => i.id)
+    const riservate = await inventario.listReservationItems({ line_item_id: righe }, { select: ["id", "inventory_item_id"] })
+    if (riservate.length) await conLucchettoVoci(req, riservate.map((r) => r.inventory_item_id), () => inventario.deleteReservationItemsByLineItem(righe))
     await deleteDraftOrdersWorkflow(req.scope).run({ input: { order_ids: [id] } })
     return
   }

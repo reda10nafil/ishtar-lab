@@ -334,3 +334,9 @@ test('scala del grafico entrate e uscite: valori tondi, zero in mezzo, tutto vuo
   assert.ok(senzaNaN(vuota));
   assert.equal(scalaEntrateUscite([]).vuota, true);
 });
+
+test('totale dalle righe: si arrotonda la riga e non il prezzo del pezzo', () => {
+  // 3 pezzi per 26,90 € in tutto: 8,9667 l'uno. Arrotondando il prezzo verrebbe 26,91.
+  assert.equal(totaleOrdine({ lines: [{ qty: 3, price: 26.9 / 3 }, { qty: 2, price: 24.39 }], discount: 0, shipping: 8.42 }), 2690 + 4878 + 842);
+  assert.equal(totaleOrdine({ lines: [{ qty: 3, price: 19.99 }], discount: 8.99, shipping: 0 }), 5098);
+});

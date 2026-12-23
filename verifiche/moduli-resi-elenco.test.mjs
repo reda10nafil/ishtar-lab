@@ -138,6 +138,9 @@ test('dettaglio: ordine col numero, cliente, articolo con quantità × prezzo de
   assert.equal(d.rimborsatoIl, null);
   const fatto = dettaglioReso(reso('R-8', { step: 3, refundT: ORA }), { ordini, clienti, prodotti });
   assert.equal(fatto.rimborsatoIl, ORA);
+  // Ordine del database: vale quanto è stato pagato il pezzo, con sconto e IVA, non il prezzo della riga.
+  const pagato = dettaglioReso({ id: 'R-9', order: 'o9', step: 3, pid: 'p1', qty: 2, refund: 33.98, t: 1 }, { ordini: [{ id: 'o9', lines: [{ pid: 'p1', qty: 3, price: 19.99, paid: 50.9745 }] }] });
+  assert.deepEqual([pagato.articoli[0].prezzo, pagato.articoli[0].totale, pagato.importo], [16.99, 33.98, 33.98]);
   // Senza ordine né prodotto: il prezzo viene dal rimborso, il nome è generico.
   const solo = dettaglioReso(reso('R-9', { order: 'sparito', pid: 'x', qty: 2, refund: 30 }));
   assert.equal(solo.ordine, 'sparito');

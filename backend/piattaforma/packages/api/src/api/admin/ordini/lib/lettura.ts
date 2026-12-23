@@ -15,7 +15,7 @@ export type DettaglioRiga = {
 }
 
 /** Sconto su una riga o sulla spedizione, con il codice che lo ha dato. */
-export type Ritocco = { code?: string | null; amount?: number | null }
+export type Ritocco = { code?: string | null; amount?: number | null; is_tax_inclusive?: boolean | null }
 
 export type Riga = {
   id: string
@@ -32,6 +32,8 @@ export type Riga = {
   total: number
   metadata: Metadati
   adjustments?: Ritocco[] | null
+  is_tax_inclusive?: boolean | null
+  tax_lines?: { rate?: number | null }[] | null
   detail?: DettaglioRiga | null
   offer?: { id: string; seller_id: string; sku?: string | null; metadata?: Metadati } | null
 }
@@ -93,7 +95,7 @@ export type OrdineGrezzo = {
   sales_channel?: { name: string } | null
   shipping_address?: Indirizzo | null
   billing_address?: Indirizzo | null
-  shipping_methods?: { id: string; name: string; amount: number; shipping_option_id: string | null; adjustments?: Ritocco[] | null }[] | null
+  shipping_methods?: { id: string; name: string; amount: number; shipping_option_id: string | null; is_tax_inclusive?: boolean | null; adjustments?: Ritocco[] | null; tax_lines?: { rate?: number | null }[] | null }[] | null
   items?: Riga[] | null
   fulfillments?: Collo[] | null
   payment_collections?: Incasso[] | null
@@ -127,8 +129,10 @@ const CAMPI = [
   "billing_address.*",
   "shipping_methods.*",
   "shipping_methods.adjustments.*",
+  "shipping_methods.tax_lines.*",
   "items.*",
   "items.adjustments.*",
+  "items.tax_lines.*",
   "items.total",
   "items.offer.id",
   "items.offer.seller_id",

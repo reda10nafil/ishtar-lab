@@ -1,4 +1,4 @@
-import type { Collo, Legami, Metadati, OrdineGrezzo, Riga } from "./lettura"
+import type { Collo, Legami, Metadati, OrdineGrezzo, Riga, Ritocco } from "./lettura"
 
 export type StatoRichiesta = "da_confermare" | "confermata" | "preparata" | "spedita" | "consegnata" | "annullata"
 
@@ -29,6 +29,9 @@ export type RigaRichiesta = {
   /** Rientrate, rimesse in vendita o scartate. */
   rese: number
   prezzo: number
+  /** Tutti i pezzi venduti, IVA compresa, prima e dopo lo sconto: non cambiano dopo un reso. */
+  pieno: number
+  pagato: number
   totale: number
   cessione: number | null
 }
@@ -73,6 +76,25 @@ const cessioneDi = (metadata: Metadati): number | null => {
   return Number.isFinite(valore) && valore >= 0 ? valore : null
 }
 
+type VoceConIva = { is_tax_inclusive?: boolean | null; adjustments?: Ritocco[] | null; tax_lines?: { rate?: number | null }[] | null }
+
+/** Porta un importo di una voce (riga o spedizione) a IVA compresa, in qualunque regime sia scritto. */
+export function conIva(voce: VoceConIva) {
+  const iva = 1 + (voce.tax_lines ?? []).reduce((s, t) => s + numero(t.rate), 0) / 100
+  return (importo: number, ivato?: boolean | null) => (ivato ? importo : importo * iva)
+}
+
+/**
+ * Quanto vale una voce per il cliente, IVA compresa, prima (`pieno`) e dopo (`pagato`) lo sconto. I totali di Medusa non
+ * vanno bene: dopo un reso perdono i pezzi rientrati, e il prezzo della riga online è senza IVA e senza sconto.
+ */
+export function valoriDi(voce: VoceConIva, importo: number) {
+  const lordo = conIva(voce)
+  const pieno = lordo(importo, voce.is_tax_inclusive)
+  const sconti = (voce.adjustments ?? []).reduce((s, x) => s + lordo(numero(x.amount), x.is_tax_inclusive), 0)
+  return { pieno, pagato: Math.max(0, pieno - sconti) }
+}
+
 export const rigaDiRichiesta = (r: Riga): RigaRichiesta => ({
   id: r.id,
   titolo: r.product_title ?? r.title,
@@ -86,6 +108,7 @@ export const rigaDiRichiesta = (r: Riga): RigaRichiesta => ({
   in_reso: numero(r.detail?.return_requested_quantity),
   rese: numero(r.detail?.return_received_quantity) + numero(r.detail?.return_dismissed_quantity),
   prezzo: numero(r.unit_price),
+  ...valoriDi(r, numero(r.unit_price) * numero(r.quantity)),
   totale: numero(r.total) > 0 ? numero(r.total) : numero(r.unit_price) * numero(r.quantity),
   cessione: cessioneDi(r.offer?.metadata),
 })

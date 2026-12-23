@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ordini, bozze, resi, annullati, ordineDaServer, bozzaDaServer, resoDaServer, risolutore, righeOrdine, eventiDa, passiEvasione,
-  offertaPer, corpoVendita, importoDa, restoDa, indirizzoConsegna, pagamentoDa, evasioneDa,
+  contoOrdine, offertaPer, corpoVendita, importoDa, restoDa, indirizzoConsegna, pagamentoDa, evasioneDa,
 } from '../frontend/ishtar-lab/moduli/ordini.mjs';
 import { NonSupportato } from '../frontend/ishtar-lab/moduli/motore.mjs';
 
@@ -91,7 +91,7 @@ test('invarianti che il pannello dà per scontati', () => {
     SCHEDA,
     { ...SCHEDA, canale: 'cassa', evasione: 'collected', pagato_con: 'contanti', consegna: [], cliente: { id: null, nome: 'Walk-in' }, nota: null },
     { ...SCHEDA, canale: 'ingrosso', pagamento: 'partially_refunded', evasione: 'partially_delivered', numero: undefined, cronologia: [] },
-    { ...SCHEDA, totale: 94.9, importi: { ...SCHEDA.importi, sconti: 10, totale: 94.9 } },
+    { ...SCHEDA, totale: 94.9, righe: [{ ...SCHEDA.righe[0], pieno: 89.9, pagato: 79.9 }, SCHEDA.righe[1]], importi: { ...SCHEDA.importi, sconti: 10, totale: 94.9 } },
   ];
   for (const s of casi) {
     const o = ordineDaServer(s, risolvi);
@@ -116,6 +116,32 @@ test('invarianti che il pannello dà per scontati', () => {
   assert.equal(ordineDaServer({ ...SCHEDA, totale: 15 }, risolvi).discount, 0);
 });
 
+test('conto dell’ordine: righe − sconto + spedizione = totale, sommando ciò che si legge', () => {
+  const cent = n => Math.round(n * 100 + 1e-7);
+  const riga = (n, quantita, prezzo, iva, perCento = 0) => ({ id: n, titolo: n, sku: n, quantita, prezzo, pieno: prezzo * quantita * iva, pagato: prezzo * quantita * iva * (1 - perCento / 100) });
+  const legge = o => o.lines.reduce((s, l) => s + cent(l.qty * l.price), 0) - cent(o.discount) + cent(o.shipping);
+  // Online: prezzi senza IVA, trasporto con IVA. 48,7756 + 26,901 + 8,418 = 84,09 e non 84,10.
+  const online = contoOrdine([riga('a', 2, 19.99, 1.22), riga('b', 3, 7.35, 1.22)], { spedizione: 8.418, spedizione_piena: 8.418, sconti: 3 });
+  assert.equal(legge(online), 8409);
+  assert.deepEqual([online.discount, online.shipping], [0, 8.42], 'nessuno sconto inventato per far tornare i centesimi');
+  // Cassa con il 15%: prezzi interi com’erano, l’arrotondamento sta nello sconto. Dopo un reso i totali di Medusa calano, qui no.
+  const cassa = contoOrdine([riga('a', 3, 19.99, 1, 15), riga('b', 1, 7.35, 1, 15)], { spedizione: 0, sconti: 6.5, totale: 40 });
+  assert.deepEqual(cassa.lines.map(l => l.price), [19.99, 7.35]);
+  assert.deepEqual([cassa.discount, legge(cassa)], [10.1, 5722]);
+  // Codice sulla spedizione: si vede il prezzo pieno e quanto toglie.
+  const posta = contoOrdine([riga('a', 1, 10, 1.22)], { spedizione: 0, spedizione_piena: 6.1 });
+  assert.deepEqual([posta.shipping, posta.discount, legge(posta)], [6.1, 6.1, 1220]);
+  let casi = 0;
+  for (const p of [0.99, 7.35, 19.99, 33.33]) for (const q of [1, 2, 3, 7]) for (const iva of [1, 1.04, 1.1, 1.22]) for (const sconto of [0, 7, 12.5, 15]) for (const sped of [0, 4.5 * iva, 6.9 * iva]) {
+    const righe = [riga('a', q, p, iva, sconto), riga('b', 1, 12.49, 1.22, sconto)];
+    const o = contoOrdine(righe, { spedizione: sped }); casi++;
+    assert.equal(legge(o), cent(righe.reduce((s, r) => s + r.pagato, 0) + sped), JSON.stringify([p, q, iva, sconto, sped]));
+    assert.ok(o.discount >= 0 && (sconto > 0 || o.discount === 0) && o.lines.every(l => l.price > 0));
+  }
+  assert.equal(casi, 768);
+  assert.deepEqual(contoOrdine([], {}), { lines: [], discount: 0, shipping: 0 });
+});
+
 test('stati di pagamento ed evasione', () => {
   assert.equal(pagamentoDa('captured'), 'paid');
   assert.equal(pagamentoDa('refunded'), 'refunded');
@@ -137,6 +163,7 @@ test('risolutore: SKU, poi nome solo se unico, altrimenti null', () => {
   assert.equal(risolvi({ sku: 'SKU-004', titolo: 'Tosca' }), 'prod_D');
   assert.equal(risolvi({ sku: 'NO', titolo: 'Nessuno' }), null);
   // Stesso prodotto e prezzo in due righe (due aziende): una riga sola.
+  assert.equal(righeOrdine([{ sku: 'SKU-001', quantita: 1, prezzo: 10, pagato: 12.2 }, { sku: 'SKU-001', quantita: 2, prezzo: 10, pagato: 24.4 }], risolvi)[0].paid.toFixed(2), '36.60', 'pagato delle righe unite');
   assert.deepEqual(righeOrdine([{ sku: 'SKU-001', quantita: 1, prezzo: 10 }, { sku: 'SKU-001', quantita: 2, prezzo: 10 }, { sku: 'X', quantita: 1, prezzo: 1 }, { sku: 'Y', quantita: 1, prezzo: 1 }], risolvi),
     [{ pid: 'prod_A', qty: 3, price: 10 }, { pid: null, qty: 1, price: 1 }, { pid: null, qty: 1, price: 1 }]);
   // Senza un prodotto del catalogo resta il titolo del database.

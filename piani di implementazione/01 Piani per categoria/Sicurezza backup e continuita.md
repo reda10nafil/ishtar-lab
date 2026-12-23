@@ -1,13 +1,13 @@
 ---
 title: "Sicurezza backup e continuita"
-updated: 2026-11-12
+updated: 2026-12-23
 type: documentazione-progetto
 tags: [ishtar-lab, piano, ops]
 ---
 
 # Sicurezza backup e continuita
 
-## Stato reale al 7 novembre 2026
+## Punto di partenza (7 novembre 2026, superato dalla tabella sotto)
 
 Servizi e porte sono isolati e locali. Il ponte opera come singolo proprietario e inoltra catalogo/foto con credenziali server-side. Esistono ruoli e registri backend; la modalità attuale non è un login remoto multiutente. I tre rilievi storici corretti non equivalgono a un audit totale.
 
@@ -15,7 +15,29 @@ Evidenze: catalog_bridge.py; backend/infra/runtime.mjs e compose.yaml; PROJECT.m
 
 ## Interventi proposti
 
-Tutti gli elementi seguenti sono **da fare**; la priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
+
+<!-- backlog: inizio, scritto da tools/backlog.py -->
+13 voci: 4 fatte, 5 parziali, 4 da fare. Delle 9 aperte dipendono da: questo PC 3, hosting HTTPS 2, legale 2, titolare 2.
+
+| ID | Priorità | Intervento | Stato | Prova e cosa manca |
+|---|---|---|---|---|
+| OPS-01 | P0 | Backup completo con ripristino provato | Fatto | `tools/backup_ishtar.py crea` e `verifica`: ripristino su database e archivio temporanei. Ultimo verificato il 23/12. |
+| OPS-02 | P0 | Piano di recupero dei dati browser demo | Fatto | Copia giornaliera dei dati del browser in `backup/browser`. |
+| OPS-03 | P1 | Operazioni atomiche e gestione dei conflitti | Fatto | `prova-resi.mjs concorrenza` (23/12): il prezzo fallisce a metà salvataggio e nome, scorta, storico, soglia e genere tornano come prima; due salvataggi insieme: in conflitto uno è rifiutato, su campi diversi restano entrambi. |
+| OPS-04 | P1 | Accesso remoto progettato separatamente | Da fare | **Manca (hosting HTTPS):** Si progetta quando si sceglie l’hosting. |
+| OPS-05 | P1 | Registro azioni e diagnosi leggibile | Parziale | Registro del server in Impostazioni › Dati e nell’attività della Dashboard: azione, autore, esito, senza credenziali (T16, T21). **Manca (questo PC):** Dagli errori del registro non si capisce come rimediare. |
+| OPS-06 | P1 | Privacy e conservazione dati | Da fare | **Manca (legale):** Tempi di conservazione e ruoli, prima degli account veri. |
+| OPS-07 | P1 | Aggiornamenti riproducibili e inventario componenti | Parziale | Dipendenze bloccate dal lockfile; immagine dell’archivio fissata per impronta. **Manca (questo PC):** Postgres, Redis e Mailpit seguono un’etichetta mobile; inventario dei componenti. |
+| OPS-08 | P1 | Avvio a freddo, arresto e diagnostica | Parziale | Avvio con un doppio clic; l’arresto ferma solo Ishtar Lab e conserva i dati, usato più volte il 23/12. **Manca (titolare):** Prova dopo un riavvio di Windows con Docker spento, da fare a mano. L’avviso sullo spazio su disco sta in OPS-10. |
+| OPS-09 | P2 | Backup automatici scelti e verificati | Da fare | Il backup completo si fa con un comando. **Manca (titolare):** Frequenza, copie da tenere e disco esterno. |
+| OPS-10 | P2 | Monitoraggio code, disponibilita e risorse | Parziale | Aiuto mostra lo stato vero di server e database (T21). **Manca (questo PC):** Archivio dei file, attività in corso e spazio su disco. |
+| INT-01 | P0 | Backup e restore provato dell'istanza attuale | Fatto | Vedi OPS-01. |
+| INT-03 | P0 | Decisione local-only oppure hosting HTTPS | Parziale | Deciso il 21/11: solo questo PC ora, online in HTTPS più avanti. **Manca (hosting HTTPS):** Dominio e hosting. |
+| INT-15 | P1 | Privacy e lifecycle dei dati cliente e chat | Da fare | **Manca (legale):** Regole di conservazione e cancellazione. |
+<!-- backlog: fine -->
+
+### Criteri di accettazione
 
 | ID | Priorità | Risultato e prova di accettazione |
 |---|---|---|
