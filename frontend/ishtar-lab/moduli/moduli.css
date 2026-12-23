@@ -531,6 +531,16 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 .il-ordine-testa__riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
 .il-ordine-testa__totale { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; }
 
+/* Orders › Drafts (ticket 05): nel piede della bozza totale, «Elimina» e «Trasforma in ordine» chiedono fino a 360 px in
+   italiano (332 in inglese) e la card ne dà 317-325 a 1920 e 1440 (tre colonne) e 334 a 390: il pulsante usciva dalla
+   card. Sotto i 400 px di contenuto il totale prende la sua riga e i pulsanti vanno sotto, a destra. Selettori con
+   `.drafts` davanti: il foglio degli ordini arriva dopo questo e a pari peso vincerebbe. */
+.drafts > .draft { container: il-bozza / inline-size; }
+@container il-bozza (width < 400px) {
+  .drafts .draft__foot { flex-wrap: wrap; justify-content: flex-end; row-gap: 10px; }
+  .drafts .draft__total { flex: 1 0 100%; margin-right: 0; }
+}
+
 /* ───── Layout a tutte le larghezze (ticket 08, fase 3, 22/12/2026) ─────
    Difetti trovati col giro di misura (tools/prove-schermo/giro-t08.js) e scelte prese seguendo il riferimento. */
 

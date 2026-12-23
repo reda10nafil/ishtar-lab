@@ -10,7 +10,8 @@ export const EN = {
 export const IT = {
   // ── Ordini (orders): elenco, bozze, resi ──
   'Orders': 'Ordini',
-  'Quotes and phone orders that haven’t been paid yet.': 'Preventivi e ordini telefonici non ancora pagati.',
+  // Bozze (ticket 05): che cosa sono e come diventano ordini
+  'Orders that were started but not confirmed yet. They wait here until you turn them into an order, then they move to the Packing board.': 'Ordini iniziati ma non ancora confermati. Restano qui finché non li trasformi in ordine: da quel momento passano in Preparazione.',
   'Every return, from the request to the refund.': 'Ogni reso, dalla richiesta al rimborso.',
   // Packing board: ripiego se il modulo della board non si carica (ticket 11, passaggio B)
   'The packing board didn’t load': 'La board di preparazione non si è caricata',
@@ -48,6 +49,7 @@ export const IT = {
   'Try another status, channel or period, or clear the search.': 'Prova un altro stato, canale o periodo, oppure svuota la ricerca.',
   'Clear filters': 'Azzera i filtri',
   'Saved ': 'Salvata ',
+  'Saved on ': 'Salvata il ',
   ' by ': ' da ',
   'Draft': 'Bozza',
   'No customer yet': 'Ancora nessun cliente',
@@ -57,7 +59,7 @@ export const IT = {
   'Delete': 'Elimina',
   'Make it an order': 'Trasforma in ordine',
   'No drafts': 'Nessuna bozza',
-  'Quotes and phone orders you save for later appear here.': 'Qui trovi i preventivi e gli ordini telefonici salvati per dopo.',
+  'An order left unfinished shows up here, ready to be turned into an order.': 'Un ordine rimasto a metà compare qui, pronto per essere trasformato in ordine.',
   'Open returns': 'Resi aperti',
   'Refunded this month': 'Rimborsati questo mese',
   'Return rate, online': 'Tasso di reso, online',

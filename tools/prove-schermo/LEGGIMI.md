@@ -85,3 +85,8 @@ Script per `browser_run_code_unsafe` dell'MCP Playwright (parametro `filename`).
   - Giro ridotto: le variabili `globalThis.__T08_…` **non arrivano** allo script (ogni chiamata ha il suo contesto). Copiare `giro-t08.js` in `.playwright-mcp/` (unica cartella permessa oltre al progetto) cambiando le righe `LINGUA`, `DIR` e `SEZIONI`, lanciarlo con `filename` e cancellare la copia.
 
 Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
+
+- Ticket 05 (23/12 notte), Orders › Drafts:
+  - `foto-bozze-riferimento.js`: il riferimento non ha Drafts; apre il suo «New order» a 1920/1440/1280/820/390 e lo chiude con Esc (sola lettura), in `outputs/riferimento-t05/riferimento/bozze-converti-<w>.png`. Per `bozze-<w>` e `bozze-vuoto-<w>` si copiano le catture Orders di T11 (`outputs/riferimento-t11/riferimento/ordini-<w>.png`).
+  - `foto-bozze.js`: stato vuoto nei dati reali veri (`bozze-vuoto-<w>`), poi in «Dati demo» le tre bozze (`bozze-<w>`) e il foglio «Converti D-31 in ordine» (`bozze-converti-<w>`, chiuso con Esc), IT e EN, in `outputs/riferimento-t05/nostro/<lingua>/`; misura scorrimento e pulsanti del piede fuori dalla card; torna su «Dati reali». Poi `python tools/prove-schermo/affianca.py --rif outputs/riferimento-t05/riferimento --nostro outputs/riferimento-t05/nostro/it --fuori outputs/riferimento-t05/confronto/it --pagine bozze,bozze-vuoto,bozze-converti --larghezze 1920,1440,1280,820,390` (idem `en`).
+  - `prova-bozze-reali.js`: «Dati reali» con due bozze finte servite da `page.route` su `/api/m/ordini/bozze` (ogni richiesta non GET fermata con 503 e registrata): sottotitolo, «da» appeso, nota vuota, nome del prodotto, piede a 1440 e 390, foglio di conversione, stato vuoto; alla fine conta le bozze rimaste (atteso 0).

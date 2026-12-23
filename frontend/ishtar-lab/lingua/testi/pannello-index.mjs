@@ -150,6 +150,7 @@ export const IT = {
 
   // Nuovo ordine
   'Phone, email or market orders — it joins the packing queue.': 'Ordini per telefono, email o al mercato — entrano nella coda di preparazione.',
+  'Check the items and the customer: creating the order removes the draft.': 'Controlla articoli e cliente: creando l’ordine la bozza sparisce.',
   'Choose a customer…': 'Scegli un cliente…',
   'Product to add': 'Prodotto da aggiungere',
   'Add a product…': 'Aggiungi un prodotto…',
