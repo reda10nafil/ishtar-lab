@@ -12,16 +12,24 @@ const { useEffect, useLayoutEffect, useRef, useState } = React;
 
 const controllo = nome => window.IshtarModuli?.pagine?.[nome] ?? null;
 
-export function usaSezione(nome, vista) {
-  const ref = useRef(null);
-  const attiva = useRef(null);
+// Vero quando il modulo si è registrato: serve anche ai pulsanti della testata (spenti fino ad allora).
+export function usaPronto(nome) {
   const [pronto, setPronto] = useState(() => Boolean(controllo(nome)));
-
   useEffect(() => {
     if (pronto) return undefined;
     const t = setInterval(() => { if (controllo(nome)) { clearInterval(t); setPronto(true); } }, 40);
     return () => clearInterval(t);
   }, [pronto, nome]);
+  return pronto;
+}
+
+/** Azione di un modulo registrato (per esempio il pulsante «Registra spesa» della testata). */
+export const azioneModulo = (nome, metodo, ...argomenti) => controllo(nome)?.[metodo]?.(...argomenti);
+
+export function usaSezione(nome, vista) {
+  const ref = useRef(null);
+  const attiva = useRef(null);
+  const pronto = usaPronto(nome);
 
   useLayoutEffect(() => {
     const c = controllo(nome);

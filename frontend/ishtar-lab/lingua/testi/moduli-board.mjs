@@ -253,8 +253,10 @@ export const IT = {
   // Testate delle pagine Finances e Invoices (pagina-finanze.js, pagina-fatture.js, scritte con createElement).
   'Finances': 'Finanze',
   'Money in, money out and what is left, period by period.': 'Entrate, uscite e quello che resta, periodo per periodo.',
+  'Add expense': 'Registra spesa',
   'Invoices': 'Fatture',
   'What your stockists owe you, what is late and the documents to print.': 'Quanto ti devono i rivenditori, cosa è in ritardo e i documenti da stampare.',
+  'New invoice': 'Nuova fattura',
   // Voce di cronologia scritta da board-ordini.mjs (preparato riportato tra i da preparare), mostrata dal pannello.
   'Back to packing': 'Di nuovo da preparare',
   // Scheda ordine (tools/bundle-t11.mjs): tappe e pagamento.

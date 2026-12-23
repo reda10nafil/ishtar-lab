@@ -325,58 +325,58 @@ Aggiornata il 21/12/2026 a fine fase 4 (T09): prove a schermo in «Dati demo» (
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Sezione Finances con tre schede | fatto e provato | fase 1 | (avanz.) |
-| Pulsante «aggiungi spesa» in testata | manca | T12 | C'è «Registra spesa» dentro Expenses; in testata nulla (avanz., Problemi visti). Spostato da T08 a T12 il 22/12: stessi file della pagina |
-| Selettore del periodo (intervallo di mesi o un mese) | fatto, forma diversa | T12 · fase 6 | Questo mese / Ultimi 3 mesi / Ultimi 12 mesi (codice) |
-| Indicatore vendite al netto dei rimborsi con variazione | fatto, forma diversa | T12 · fase 6 | «Incassato» e «Incassi trattenuti»; variazione solo sul saldo (codice) |
-| Indicatore spese con numero di documenti | fatto, forma diversa | T12 · fase 6 | Numero di spese e quante senza ricevuta (codice); nessuna differenza nota sulla voce, pagina da rifare: Finanza «logica fatta, forma da rifare» (avanz.) |
+| Pulsante «aggiungi spesa» in testata | fatto e provato | T12 | «Registra spesa» nella testata su tutte e tre le schede; il fuoco torna al pulsante (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Selettore del periodo (intervallo di mesi o un mese) | fatto e provato | T12 · fase 6 | Riga «Periodo» sopra gli indicatori, con i nomi veri («Ottobre», «Ago – Ott», «Nov – Ott»); una scelta in più, dodici mesi (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Indicatore vendite al netto dei rimborsi con variazione | fatto e provato | T12 · fase 6 | «Incassi trattenuti» con la pillola della variazione sul periodo prima (nessuna % se prima era zero); provata in «Dati reali» con ordini finti (`prova-finanze-conto-reali.js`) (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Indicatore spese con numero di documenti | fatto e provato | T12 · fase 6 | Numero di spese e quante senza ricevuta (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Indicatore commissioni delle carte | bloccato da sistema di pagamento | T12 · fase 6 | La pagina dice «non collegate»; entrano solo come spese (Decisioni, domanda 14) |
-| Indicatore utile netto con margine | fatto, forma diversa | T12 · fase 6 | «Saldo» di cassa con % sugli incassi, dichiarato «non un utile» (codice) |
-| Grafico mensile entrate, uscite e netto | fatto, forma diversa | T12 · T13 | Barre di 12 mesi sotto il conto, non accanto agli indicatori (avanz.) |
-| Ripartizione delle spese per categoria con barra e % | fatto, forma diversa | T12 · fase 6 | Righe per categoria nel conto economico con importo e numero, senza barre né % (codice) |
-| Estratto del periodo (vendite nette, commissioni, categorie, utile) | fatto, forma diversa | T12 · fase 6 | È il «Conto economico», in tabella e senza invio (codice); provato su uno scenario reale (avanz.) |
+| Indicatore utile netto con margine | fatto e provato | T12 · fase 6 | «Saldo» di cassa con margine % e confronto col periodo prima; non un utile (D6 del ticket 12) (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Grafico mensile entrate, uscite e netto | fatto e provato | T12 | «Entrate e uscite» accanto a «Dove sono andati»: incassi sopra lo zero, spese sotto, linea del saldo, tre o dodici mesi, suggerimento al passaggio (D3 del ticket 12) (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Ripartizione delle spese per categoria con barra e % | fatto e provato | T12 · fase 6 | «Dove sono andati»: barra impilata e righe con colore fisso per categoria, % e importo (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Estratto del periodo (vendite nette, commissioni, categorie, utile) | fatto e provato | T12 · fase 6 | Card «Estratto»: righe che spiegano gli incassi, spese per categoria, saldo; test che estratto e indicatori coincidano; commissioni non collegate (sono spese) (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Invio dell'estratto al commercialista | deciso di non farlo | T12 · fase 6 | Limiti del piano: niente invii reali |
-| Esportazione dell'estratto in un file | manca | T12 · fase 6 | Proposta della nota 09 |
+| Esportazione dell'estratto in un file | fatto e provato | T12 · fase 6 | «Esporta CSV» con le stesse righe dell'estratto; in italiano «;» e virgola, in inglese «,» e punto; provato leggendo il Blob (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Payouts: riquadro del prossimo versamento (importo, vendite, date, commissioni, conto) | bloccato da sistema di pagamento | T12 · fase 6 | La scheda lo dice: «nessun sistema di pagamento collegato», con rimando ad Apps (avanz.) |
 | Payouts: barra a quattro fasi del versamento | bloccato da sistema di pagamento | T12 · fase 6 | La scheda Payouts mostra solo lo stato vuoto (avanz.) |
 | Payouts: totali in transito e pagati negli ultimi 90 giorni | bloccato da sistema di pagamento | T12 · fase 6 | Come sopra |
-| Payouts: nota che l'ingrosso paga a parte con bonifico | manca | T12 · fase 6 |  |
+| Payouts: nota che l'ingrosso paga a parte con bonifico | fatto e provato | T12 · fase 6 | Riga sotto lo stato vuoto, con il collegamento a Fatture (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Payouts: tabella di tutti i versamenti (data, vendite, lordo, commissioni, netto, stato) | bloccato da sistema di pagamento | T12 · fase 6 | Come sopra |
-| Expenses: ricerca per fornitore | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina da rifare: Finanza «logica fatta, forma da rifare» (avanz.) |
-| Expenses: menu delle categorie | fatto, forma diversa | T12 · fase 6 | Categorie nostre (affitto, merce da rivendere, personale…) (codice); pagina da rifare (avanz.) |
-| Expenses: solo spese senza ricevuta | fatto, forma diversa | T12 · fase 6 | Filtro e contatore sulla scheda Expenses (codice); nessuna differenza nota sulla voce, pagina da rifare (avanz.) |
-| Expenses: numero e totale delle spese mostrate | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina da rifare (avanz.) |
+| Expenses: ricerca per fornitore | fatto e provato | T12 · fase 6 | Strumenti in una riga sopra la card (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Expenses: menu delle categorie | fatto e provato | T12 · fase 6 | Categorie nostre, nello stesso gruppo di strumenti (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Expenses: solo spese senza ricevuta | fatto e provato | T12 · fase 6 | Chip «Senza ricevuta» con il numero (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Expenses: numero e totale delle spese mostrate | fatto e provato | T12 · fase 6 | «N spese» e totale nella testata della card (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
 | Expenses: colonne fornitore con codice, categoria, data, ricevuta, importo | fatto, forma diversa | T12 · fase 6 | Data, fornitore con nota, categoria, ricevuta sì/manca, importo con IVA; nessun codice della spesa (codice) |
 | Expenses: allegare o togliere il file della ricevuta | manca | T23 | Oggi solo la spunta «ho la ricevuta». Deciso sì (foto o PDF) dopo le fasi 1-7 (domanda 15); nella mappa solo fra «Not yet specified» |
-| Expenses: riga senza ricevuta segnalata | fatto, forma diversa | T12 · fase 6 | Pillola «manca» nella colonna ricevuta (codice); pagina da rifare (avanz.) |
-| Expenses: finestra nuova spesa (data, fornitore, categoria, importo, IVA, ricevuta, ricorrente) | fatto, forma diversa | T12 · fase 6 | Tutto tranne «ricorrente», più la nota; modifica e cancellazione con conferma (avanz.) |
-| Expenses: spese ricorrenti | manca | T12 · fase 6 | (nota 09) |
-| (decisione) Costo del venduto tolto in automatico | manca | T12 · fase 6 | Decisione 12: arriva «quando il catalogo avrà un costo per prodotto», ma il catalogo ha già il campo costo (codice); va ripresa la decisione **22/12:** il catalogo ha il costo per prodotto («Costo di produzione» nel dettaglio, demo) e nessun codice delle Finanze toglie il costo del venduto: la condizione della Decisione 12 c'è, va ripresa col consulente in T12 |
+| Expenses: riga senza ricevuta segnalata | fatto e provato | T12 · fase 6 | Pillola «Manca»/«Presente» che cambia la spunta senza aprire la riga; provata in «Dati reali» con un 403 simulato (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Expenses: finestra nuova spesa (data, fornitore, categoria, importo, IVA, ricevuta, ricorrente) | fatto e provato | T12 · fase 6 | Il riferimento ha solo fornitore, categoria, importo e ricevuta; noi in più data, IVA e nota. Modifica dal clic sulla riga con Elimina e Duplica (T12 A, 22/12: catture IT/EN in `outputs/riferimento-t12/confronto/`) |
+| Expenses: spese ricorrenti | deciso di non farlo | T12 · fase 6 | D8 del ticket 12: la finestra del riferimento non le ha; «Duplica» (data di oggi, senza ricevuta) al loro posto |
+| (decisione) Costo del venduto tolto in automatico | deciso di non farlo | T12 · fase 6 | D6 del ticket 12 (22/12): il saldo è di cassa e ha già la merce fra le spese, quindi il costo non si toglie; riga informativa «costo dei prodotti venduti, stima dal catalogo» con la copertura, solo con i dati reali (nella demo prezzi e costi non sono coerenti) |
 
 ## 10. Invoices (nota 10)
 
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Voce Invoices propria nel menu | fatto e provato | fase 1 | (avanz.) |
-| Testata con sottotitolo sull'ingrosso e condizioni di pagamento, pulsante nuova fattura | fatto, forma diversa | T12 · fase 6 | Il pulsante sta dentro la pagina, non nella testata (codice) |
-| Indicatore da incassare con numero di fatture inviate | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
-| Indicatore scadute | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
-| Indicatore incassato in 30 giorni, una scheda per cliente | fatto, forma diversa | T12 · fase 6 | Un solo totale, non per cliente (codice) |
-| Indicatore giorni medi di incasso con i termini | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
-| Filtri a schede: tutte, bozze, inviate, scadute, pagate, con conteggio | fatto, forma diversa | T12 · fase 6 | Con conteggio; in più «annullate» e una ricerca per rivenditore o numero (codice) |
-| Colonne: numero, cliente e referente, emissione, scadenza o ritardo, importo, stato, azione rapida | fatto, forma diversa | T12 | A 820 tabella stretta su 3-4 righe, a 390 impilata e meno leggibile del riferimento; a 1280 in italiano la tabella scorre di 10 px (giro T08) (avanz.). Spostato da T08 a T12 il 22/12 |
-| Azione rapida «segna pagata» | fatto, forma diversa | T12 · fase 6 | Con il giorno del pagamento; provata (avanz.) |
+| Testata con sottotitolo sull'ingrosso e condizioni di pagamento, pulsante nuova fattura | fatto e provato | T12 · fase 6 | **23/12 (passaggio B, D9):** «Nuova fattura» nella testata del kit; sottotitolo con numero di rivenditori e termini («pagamento da 14 a 30 giorni»); provato IT/EN, demo e reali |
+| Indicatore da incassare con numero di fatture inviate | fatto e provato | T12 · fase 6 | **23/12 (passaggio B):** «N fatture inviate»; catture IT/EN e prova reale |
+| Indicatore scadute | fatto e provato | T12 · fase 6 | **23/12 (passaggio B, D12):** col nome del rivenditore se è uno solo, altrimenti «N fatture in ritardo · N rivenditori» |
+| Indicatore incassato in 30 giorni (un solo totale) | fatto e provato | T12 · fase 6 | **23/12:** voce corretta, il riferimento ha un solo totale («Paid, 30 days»), come noi |
+| Indicatore giorni medi di incasso con i termini | fatto e provato | T12 · fase 6 | **23/12 (passaggio B):** «in media; pagamento a N giorni» o «da N a M giorni» |
+| Filtri a schede: tutte, bozze, inviate, scadute, pagate, con conteggio | fatto e provato | T12 · fase 6 | **23/12 (passaggio B):** sopra la card come nel riferimento; in più «annullate» (solo se ce ne sono) e la ricerca; a 390 la fila scorre con la sfumatura delle schede |
+| Colonne: numero, cliente e referente, emissione, scadenza o ritardo, importo, stato, azione rapida | fatto, forma diversa | T12 · fase 6 | **23/12 (passaggio B, D10):** la tabella misura la card: sotto i 760 px di card (1366, 1280 e 820 col menu aperto) l'azione rapida sparisce e resta nella scheda; sotto i 630 px elenco a schede. Nessuno scorrimento a 1920/1440/1366/1280/1100/1024/820/761/700/600/390, IT ed EN, anche con «123 giorni di ritardo» |
+| Azione rapida «segna pagata» | fatto e provato | T12 · fase 6 | **23/12:** sulle inviate e scadute, con il giorno del pagamento; nei dati reali POST …/stato provato con `page.route` |
 | Azione rapida «sollecita» sulle scadute | deciso di non farlo | T12 · fase 6 | Riga Fatture dell'avanzamento: «niente invii … nessun sollecito» |
-| Pannello dei conti per cliente (fatture, fatturato, saldo o «saldato») | fatto, forma diversa | T12 · fase 6 | «Conti dei rivenditori»: nessuna differenza nota sulla voce (codice); pagina «in corso» (avanz.) |
-| Clic sulla riga: dettaglio in finestra con indirizzo proprio | fatto, forma diversa | T12 · fase 6 | **22/12:** il riferimento apre `#/invoices/INV-…`; da noi il dettaglio si apre ma l'indirizzo resta `#/invoices` |
+| Pannello dei conti per cliente (fatture, fatturato, saldo o «saldato») | fatto e provato | T12 · fase 6 | **23/12 (passaggio B, D12):** «N fatture · fatturato X», saldo (rosso con «X scaduti») o pillola «Saldato» |
+| Clic sulla riga: dettaglio in finestra con indirizzo proprio | fatto e provato | T12 · fase 6 | **23/12 (passaggio B, D11):** pannello laterale del kit con indirizzo `#/invoices/2026-0006` (l'id per le bozze); collegamento diretto, ricarica, chiave sconosciuta e cambio di modalità provati |
 | Dettaglio: venditore con indirizzo, numero, emissione, stato | fatto, forma diversa | T12 · fase 6 | Dati del negozio da completare in Impostazioni (codice) |
 | Dettaglio: cliente fatturato e referente con email | fatto, forma diversa | T12 · fase 6 | Con partita IVA (codice) |
-| Dettaglio: righe con quantità × prezzo e importo | fatto, forma diversa | T12 · fase 6 | Nessuna differenza nota sulla voce (codice); pagina Invoices «in corso» (avanz.) |
-| Dettaglio: totale da pagare | fatto, forma diversa | T12 · fase 6 | Con la scritta «non valido ai fini fiscali» (Decisioni) |
-| Dettaglio: condizioni di pagamento con i giorni di ritardo | fatto, forma diversa | T12 · fase 6 | Giorni di pagamento per fattura (codice) |
-| Dettaglio: stampa | fatto, forma diversa | T12 · fase 6 | Stampa del solo documento provata; nessuna differenza nota sulla voce, da riprovare dopo le ultime correzioni (T12, punto 1) |
+| Dettaglio: righe con quantità × prezzo e importo | fatto e provato | T12 · fase 6 | **23/12 (passaggio B):** righe a elenco come nel riferimento |
+| Dettaglio: totale da pagare | fatto e provato | T12 · fase 6 | Con la scritta «non valido ai fini fiscali» (Decisioni) |
+| Dettaglio: condizioni di pagamento con i giorni di ritardo | fatto e provato | T12 · fase 6 | **23/12:** «Pagamento a N giorni · N giorni di ritardo» in rosso |
+| Dettaglio: stampa | fatto e provato | T12 · fase 6 | **23/12:** «Stampa» nel piede della scheda; riprovata con `window.print` sostituita, `emulateMedia('print')` e `afterprint` |
 | Numero progressivo già sulla bozza | deciso di non farlo | T12 · fase 6 | Numero assegnato solo all'uscita dalla bozza, per anno, mai riusato (riga Fatture dell'avanzamento) |
 | Nuova fattura in finestra: cliente scelto da un elenco di aziende | fatto, forma diversa | T12 · fase 6 | Solo rivenditori letti dal database (codice) |
-| Nuova fattura: righe libere con quantità meno/più, prezzo, togli e aggiungi riga, totale | fatto, forma diversa | T12 · fase 6 | Provata (avanz.); nessuna differenza nota sulla voce, pagina «in corso» (avanz.) |
+| Nuova fattura: righe libere con quantità meno/più, prezzo, togli e aggiungi riga, totale | fatto, forma diversa | T12 · fase 6 | Quantità in un campo numerico (il riferimento ha − e +), importo della riga a destra, in più termini di pagamento e nota sul documento; righe aggiunte e tolte provate il 21/12 (avanz.). **23/12:** aperta dalla testata a 5 larghezze IT/EN, Esc riporta il fuoco al pulsante; la finestra non è cambiata nel passaggio B |
 | Nuova fattura: salva bozza | fatto, forma diversa | T12 · fase 6 | Provata (avanz.); senza numero finché non esce dalla bozza (Decisioni) |
 | Nuova fattura: invia | deciso di non farlo | T12 · fase 6 | «Segna inviata» senza email (riga Fatture dell'avanzamento; Limiti) |
 | Voce «fattura» nel menu Crea della barra in alto | manca | T18 | Il menu ha ordine, prodotto, cliente, codice sconto, campagna, cassa (codice index) |
@@ -489,7 +489,7 @@ Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing 
 Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fuori confrontando: si annotano qui per non perderli. Dal 22/12 ogni punto ha un ticket, e lo stesso punto è copiato nel file del ticket (sezione «Difetti nostri dall'elenco»).
 
 - **Dashboard:** asse Y con etichette ripetute sui valori piccoli (T13); riquadro di suggerimento con testo fisso che contraddice i dati (T16); voci dell'attività del team con il nome della persona come soggetto (T16); contatori delle visite diversi nella stessa schermata (T16).
-- **Ordini:** risolti in T11 (22/12): id del database al posto del numero in elenco, ricerca e scheda cliente; conferma del rimborso con l'id del database. Aperti: «Distinta» nella scheda ordine dà solo un avviso, non stampa (T24); nella scheda il «Totale» non toglie il rimborso elencato sopra (4138 in demo: 12 + 4,50 − 12 → «Totale 16,50») (T24); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12); un ordine pagato e poi annullato senza rimborso sparisce dal conto economico (T12).
+- **Ordini:** risolti in T11 (22/12): id del database al posto del numero in elenco, ricerca e scheda cliente; conferma del rimborso con l'id del database. Aperti: «Distinta» nella scheda ordine dà solo un avviso, non stampa (T24); nella scheda il «Totale» non toglie il rimborso elencato sopra (4138 in demo: 12 + 4,50 − 12 → «Totale 16,50») (T24); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12). Risolto in T12 il 23/12 (D14): annullando, Medusa 2.22.3 rimborsa i pagamenti incassati (`cancelOrderWorkflow` con `refundCapturedPaymentsWorkflow`), quindi l'ordine annullato ha un incasso e un rimborso veri; ora contano entrambi nel conto economico, ognuno nel suo mese (elenco a parte `cancelledMoney`, sola lettura, mai nella demo).
 - **Packing board:** risolti in T11 (22/12): messaggio con «Ricarica» e «Tutti gli ordini» se il modulo della board non si carica; a 820 riga con i nomi delle quattro colonne in alto. Aperto: board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
 - **Resi:** risolti in T11 (22/12): stato vuoto in tre casi (nessun reso, nessuno aperto, filtro vuoto); filtro Tutti / Aperti riprovato in demo e con dati reali finti. Aperto: nella demo i resi sono datati dopo l'orologio del pannello (15-21 dicembre contro 30 ottobre), dato dimostrativo da riallineare (T24).
 - **Prodotti:** «Draft» su tutte le righe delle scorte e «Attivi» + «Draft» insieme nel dettaglio (T17); 81 nei chip contro 82 articoli (T17); valore del magazzino e «N sul negozio» che cambiano fra due letture (T17).
@@ -524,11 +524,11 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 141 |
-| fatto, forma diversa | 113 |
+| fatto e provato | 170 |
+| fatto, forma diversa | 87 |
 | logica fatta, manca a schermo | 1 |
-| manca | 54 |
-| deciso di non farlo | 7 |
+| manca | 49 |
+| deciso di non farlo | 9 |
 | bloccato da | 27 |
 | da verificare | 10 |
 | **Totale** | **353** |
@@ -546,8 +546,8 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 6 Analytics › Sales, Visitors, Checkout funnel (nota 06) | 0 | 11 | 0 | 9 | 0 | 7 | 0 | 27 |
 | 7 Customers › People e Segments (nota 07) | 25 | 2 | 0 | 0 | 0 | 0 | 0 | 27 |
 | 8 Customers › Reviews (nota 08) | 11 | 2 | 0 | 2 | 2 | 1 | 1 | 19 |
-| 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 1 | 14 | 0 | 6 | 1 | 5 | 0 | 27 |
-| 10 Invoices (nota 10) | 1 | 19 | 0 | 1 | 3 | 0 | 0 | 24 |
+| 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 17 | 1 | 0 | 1 | 3 | 5 | 0 | 27 |
+| 10 Invoices (nota 10) | 14 | 6 | 0 | 1 | 3 | 0 | 0 | 24 |
 | 11 Discounts (nota 11) | 5 | 8 | 0 | 3 | 0 | 0 | 0 | 16 |
 | 12 Chats (nota 12) | 2 | 3 | 0 | 0 | 0 | 1 | 6 | 12 |
 | 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
@@ -559,9 +559,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 55** (manca 54, logica fatta ma non a schermo 1).
-- Da portare alla forma del riferimento: 113 (la funzione c'è già; per alcune la proposta è tenerle così).
+- **Da fare per intero: 50** (manca 49, logica fatta ma non a schermo 1).
+- Da portare alla forma del riferimento: 87 (la funzione c'è già; per alcune la proposta è tenerle così).
 - Da guardare a schermo, con il motivo nella riga: 10.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
-- Decise di non farle: 7.
-- Fatte e provate: 141.
+- Decise di non farle: 9.
+- Fatte e provate: 170.

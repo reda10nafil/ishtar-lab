@@ -38,6 +38,11 @@ export async function api(path, method = 'GET', body) {
 const leggi = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const scrivi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* spazio del browser non disponibile */ } };
 
+// Elenchi che esistono solo coi dati reali (adattatori con soloReale, es. gli ordini annullati del conto economico,
+// T12 D14): non entrano nella copia della demo e in demo si tolgono dallo stato, anche se il browser li ha conservati
+// da una sessione coi dati reali; altrimenti il denaro vero finirebbe nei conti della demo.
+const SOLO_REALI = ADATTATORI.filter(a => a.soloReale).map(a => a.chiave);
+
 class ModuliReali {
   constructor() {
     this.server = new Map();   // chiave → ultima copia letta dal server (forma del pannello)
@@ -57,8 +62,15 @@ class ModuliReali {
     let foto = {};
     try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { foto = {}; }
     let aggiunte = 0;
-    for (const k of chiavi) if (foto[k] === undefined && stato[k] !== undefined && !this.reali.has(k)) { foto[k] = copia(stato[k]); aggiunte++; }
+    for (const k of chiavi) if (!SOLO_REALI.includes(k) && foto[k] === undefined && stato[k] !== undefined && !this.reali.has(k)) { foto[k] = copia(stato[k]); aggiunte++; }
     if (aggiunte) scrivi(FOTO_DEMO, JSON.stringify(foto));
+  }
+
+  togliSoloReali() {
+    if (SOLO_REALI.some(k => stato[k] !== undefined)) cambia(s => { for (const k of SOLO_REALI) delete s[k]; });
+    let foto = {};
+    try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { return; }
+    if (SOLO_REALI.some(k => k in foto)) { for (const k of SOLO_REALI) delete foto[k]; scrivi(FOTO_DEMO, JSON.stringify(foto)); }
   }
 
   // Dati del server nello stato del pannello. Un record creato da una pagina conserva nel pannello l'id provvisorio che
@@ -118,7 +130,7 @@ class ModuliReali {
     this.chip();
     // Una copia al giorno, in silenzio: protegge i dati dimostrativi e le preferenze del browser.
     if (Date.now() - Number(leggi('ishtar:ultima-copia-browser') || 0) > 864e5) this.copiaBrowser().catch(() => {});
-    if (this.modalita !== 'reale') return;
+    if (this.modalita !== 'reale') { this.togliSoloReali(); return; }
     await this.carica(ADATTATORI);
   }
 
@@ -226,9 +238,10 @@ class ModuliReali {
       let foto = {};
       try { foto = JSON.parse(leggi(FOTO_DEMO) || '{}'); } catch { foto = {}; }
       const valori = {};
-      for (const k of this.reali) if (foto[k] !== undefined) valori[k] = foto[k];
+      for (const k of this.reali) if (foto[k] !== undefined && !SOLO_REALI.includes(k)) valori[k] = foto[k];
       this.reali.clear(); this.server.clear();
       if (Object.keys(valori).length) this.applica(valori);
+      this.togliSoloReali();
       this.chip();
       this.avviso(t('Il pannello mostra i dati dimostrativi del browser. Le modifiche non vengono salvate nel database.'));
     } else {

@@ -54,7 +54,8 @@ function allApertura(tentativi = 60) {
 
 // Schede in testa alla pagina (ticket 08, 22/12/2026). Sul telefono una fila con molte schede (Impostazioni) scorre di lato:
 // data-il-scorre dice da che parte c'è altro (sfumatura in moduli.css) e, a ogni pagina nuova, la scheda aperta viene
-// portata in vista. Lo scorrimento a mano resta libero: la scheda si riposiziona solo quando cambia.
+// portata in vista. Lo scorrimento a mano resta libero: la scheda si riposiziona solo quando cambia. Vale anche per i
+// filtri a chip delle fatture (T12), dove il chip scelto ha aria-pressed.
 const SPAZIO_BORDO = 28;
 const viste = new WeakMap();
 function lato(nav) {
@@ -65,8 +66,8 @@ function lato(nav) {
   return a && b ? 'entrambi' : a ? 'sinistra' : 'destra';
 }
 function schedeInVista() {
-  for (const nav of document.querySelectorAll('.view .tabs')) {
-    const aperta = nav.querySelector('.il-ospite-tab[aria-current="page"]') || nav.querySelector('[aria-current="page"], [aria-selected="true"]');
+  for (const nav of document.querySelectorAll('.view .tabs, .view .il-fat__filtri')) {
+    const aperta = nav.querySelector('.il-ospite-tab[aria-current="page"]') || nav.querySelector('[aria-current="page"], [aria-selected="true"], [aria-pressed="true"]');
     if (aperta && viste.get(nav) !== aperta && nav.scrollWidth > nav.clientWidth + 1) {
       const sinistra = aperta.offsetLeft - SPAZIO_BORDO;
       const destra = aperta.offsetLeft + aperta.offsetWidth + SPAZIO_BORDO - nav.clientWidth;

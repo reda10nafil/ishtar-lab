@@ -88,34 +88,65 @@ export const statoVisibile = (f, oggi) => (f.status === 'inviata' && f.due && f.
 export const giorniRitardo = (f, oggi) => (statoVisibile(f, oggi) === 'scaduta' ? giorniFra(f.due, oggi) : 0);
 
 const somma = elenco => ({ totale: elenco.reduce((s, f) => s + cent(f.total), 0) / 100, numero: elenco.length });
+// Emesse: inviate (anche scadute) o pagate. Bozze e annullate non sono crediti né fatturato.
+const emessa = f => f.status === 'inviata' || f.status === 'pagata';
+
+// Termini di pagamento delle fatture emesse, dal più corto al più lungo (uguali se sono tutti gli stessi): li dice la
+// scheda «Giorni medi di incasso», come «terms are 14» nel riferimento.
+function termini(elenco) {
+  const giorni = elenco.filter(emessa).map(f => Number(f.termsDays)).filter(n => Number.isInteger(n) && n >= 0);
+  if (!giorni.length) return null;
+  const da = Math.min(...giorni), a = Math.max(...giorni);
+  return { da, a };
+}
 
 export function indicatoriFatture(elenco = [], oggi) {
   const aperte = elenco.filter(f => f.status === 'inviata');
   const pagate = elenco.filter(f => f.status === 'pagata' && f.paidOn);
   const inizio30 = piuGiorni(oggi, -30);
   const tempi = pagate.filter(f => f.issued).map(f => Math.max(0, giorniFra(f.issued, f.paidOn)));
+  const inRitardo = aperte.filter(f => statoVisibile(f, oggi) === 'scaduta');
+  // Rivenditori con fatture scadute: se è uno solo, la scheda «Scadute» ne dice il nome (D12, come il riferimento).
+  const chi = new Map(inRitardo.map(f => [f.stockist, testo(f.to?.nome)]));
   return {
     daIncassare: somma(aperte),
-    scadute: somma(aperte.filter(f => statoVisibile(f, oggi) === 'scaduta')),
+    scadute: { ...somma(inRitardo), rivenditori: chi.size, nome: chi.size === 1 ? [...chi.values()][0] || null : null },
     incassato30: somma(pagate.filter(f => f.paidOn > inizio30 && f.paidOn <= oggi)),
     giorniMedi: tempi.length ? Math.round(tempi.reduce((s, n) => s + n, 0) / tempi.length) : null,
+    termini: termini(elenco),
     bozze: elenco.filter(f => f.status === 'bozza').length,
   };
 }
 
-// Quanto deve ogni rivenditore: fatture inviate e non pagate, dal più esposto.
+// Conto di ogni rivenditore con fatture emesse (D12): quante, quanto fatturato, quanto deve ancora e quanto è scaduto.
+// Saldo 0 = «Saldato». Prima chi deve di più, poi per fatturato e nome.
 export function contiRivenditori(elenco = [], oggi) {
   const conti = new Map();
   for (const f of elenco) {
-    if (f.status !== 'inviata') continue;
-    const c = conti.get(f.stockist) ?? { stockist: f.stockist, nome: testo(f.to?.nome) || t('Rivenditore'), aperto: 0, scaduto: 0, numero: 0 };
-    c.aperto += cent(f.total);
-    if (statoVisibile(f, oggi) === 'scaduta') c.scaduto += cent(f.total);
+    if (!emessa(f)) continue;
+    const c = conti.get(f.stockist) ?? { stockist: f.stockist, nome: testo(f.to?.nome) || t('Rivenditore'), numero: 0, fatturato: 0, aperto: 0, scaduto: 0 };
     c.numero += 1;
+    c.fatturato += cent(f.total);
+    if (f.status === 'inviata') c.aperto += cent(f.total);
+    if (statoVisibile(f, oggi) === 'scaduta') c.scaduto += cent(f.total);
     conti.set(f.stockist, c);
   }
-  return [...conti.values()].map(c => ({ ...c, aperto: c.aperto / 100, scaduto: c.scaduto / 100 })).sort((a, b) => b.aperto - a.aperto || a.nome.localeCompare(b.nome));
+  return [...conti.values()]
+    .map(c => ({ ...c, fatturato: c.fatturato / 100, aperto: c.aperto / 100, scaduto: c.scaduto / 100 }))
+    .sort((a, b) => b.aperto - a.aperto || b.fatturato - a.fatturato || a.nome.localeCompare(b.nome));
 }
+
+/* ───────────── Indirizzo della scheda (D11) ───────────── */
+
+// #/invoices/<chiave>: il numero con «-» al posto di «/» (2026/0006 → 2026-0006); una bozza, che non ha numero, col suo id.
+export const chiaveFattura = f => (f?.number ? testo(f.number).replace(/\//g, '-') : String(f?.id ?? ''));
+export const trovaPerChiave = (elenco = [], chiave) => {
+  const k = testo(chiave);
+  return k ? elenco.find(f => (f.number ? chiaveFattura(f) === k : String(f.id) === k)) ?? null : null;
+};
+// Data corta: senza anno se è quello del pannello (D10). Opzioni per lingua.mjs › giorno().
+export const opzioniDataCorta = (g, oggi) => (String(g ?? '').slice(0, 4) === String(oggi ?? '').slice(0, 4)
+  ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Filtro della tabella: stato visibile (scaduta compresa) e testo su destinatario e numero. Bozze in cima, poi dalla
 // più recente per data di emissione e numero.

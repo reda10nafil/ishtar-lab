@@ -28,6 +28,13 @@ export const CATEGORIE_SPESA = [
 const CATEGORIE = new Set(CATEGORIE_SPESA.map(c => c.id));
 export const nomeCategoria = id => CATEGORIE_SPESA.find(c => c.id === id)?.nome ?? t('Altro');
 
+// Colore di ogni categoria nei grafici e nel pallino del registro: fisso per categoria, mai per posizione, così un
+// filtro non ridipinge le altre. Tre tinte dei canali (le uniche del tema per serie, provate col validatore della
+// skill dataviz il 22/12) alle tre spese più grandi di un negozio; le altre neutre, riconoscibili dal nome scritto.
+// I colori di stato (--good, --warn, --bad) restano riservati agli stati.
+const COLORI = { merce: 'var(--ch-online)', affitto: 'var(--ch-shop)', personale: 'var(--ch-wholesale)' };
+export const coloreCategoria = id => COLORI[id] ?? 'var(--muted)';
+
 const due = v => Math.round(Number(v) * 100) / 100;
 const giornoVero = testoData => {
   const [an, m, g] = testoData.split('-').map(Number);

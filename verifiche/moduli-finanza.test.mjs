@@ -3,8 +3,11 @@
 // del calendario del negozio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spese, spesaDaServer, speseDemo, filtraSpese, erroreSpesa, CATEGORIE_SPESA } from '../frontend/ishtar-lab/moduli/spese.mjs';
-import { contoEconomico, serieMensile, periodo, precedente, totaleOrdine, giornoSpesa } from '../frontend/ishtar-lab/moduli/finanza.mjs';
+import { spese, spesaDaServer, speseDemo, filtraSpese, erroreSpesa, CATEGORIE_SPESA, coloreCategoria } from '../frontend/ishtar-lab/moduli/spese.mjs';
+import {
+  contoEconomico, serieMensile, periodo, precedente, totaleOrdine, giornoSpesa,
+  variazione, costoVenduto, righeEstratto, csvEstratto, tondo, scalaEntrateUscite,
+} from '../frontend/ishtar-lab/moduli/finanza.mjs';
 import elenco from '../frontend/ishtar-lab/moduli/elenco.mjs';
 import { NonSupportato } from '../frontend/ishtar-lab/moduli/motore.mjs';
 
@@ -190,6 +193,29 @@ test('conto economico con i soldi del database: incassi e rimborsi veri, il reso
   assert.equal(prova.saldo, -44.4);
 });
 
+// T12, D14: un ordine annullato dopo l'incasso (Medusa rimborsa annullando) porta solo il suo incasso e il suo rimborso,
+// ognuno nel suo mese; venduto, numero di ordini, da incassare e costo del venduto non cambiano.
+test('conto economico con gli ordini annullati del database: solo incassi e rimborsi, nel loro giorno', () => {
+  const ANNULLATI = [{ id: 'Z', money: { total: 0, paid: [{ amount: 40, t: quando(10, 20) }], refunds: [{ amount: 40, t: quando(11, 3) }] } }];
+  const con = { ...REALE, products: [{ id: 'p', cost: 3 }], cancelledMoney: ANNULLATI };
+  const senza = { ...REALE, products: [{ id: 'p', cost: 3 }] };
+  for (const m of [10, 11]) {
+    const a = contoEconomico(con, periodo('mese', quando(m, 15))), b = contoEconomico(senza, periodo('mese', quando(m, 15)));
+    for (const k of ['lordo', 'ordini', 'daIncassare', 'ordiniDaIncassare']) assert.equal(a.vendite[k], b.vendite[k], `${k} invariato (mese ${m + 1})`);
+    assert.deepEqual(costoVenduto(con, periodo('mese', quando(m, 15))), costoVenduto(senza, periodo('mese', quando(m, 15))));
+  }
+  const novembre = contoEconomico(con, periodo('mese', quando(10, 15)));
+  assert.equal(novembre.vendite.incassato, 40, 'incassato a novembre');
+  assert.equal(novembre.vendite.ordiniIncassati, 1);
+  assert.deepEqual(novembre.rimborsi, { totale: 0, numero: 0 });
+  const dicembre = contoEconomico(con, periodo('mese', quando(11, 21)));
+  assert.equal(dicembre.vendite.incassato, 101.5, 'a dicembre nessun incasso in più');
+  assert.deepEqual(dicembre.rimborsi, { totale: 50, numero: 2 }, 'rimborsato a dicembre');
+  assert.equal(dicembre.saldo, 16.6 - 40);
+  // Senza la chiave (demo) e con una chiave vuota, nulla cambia.
+  assert.deepEqual(contoEconomico({ ...REALE, cancelledMoney: [] }, periodo('mese', quando(11, 21))), contoEconomico(REALE, periodo('mese', quando(11, 21))));
+});
+
 test('serie mensile: entrate trattenute, uscite e saldo per ogni mese, dal più vecchio', () => {
   const serie = serieMensile(STATO, quando(11, 21), 2);
   assert.deepEqual(serie.map(m => [m.chiave, m.entrate, m.uscite, m.saldo]), [
@@ -214,4 +240,97 @@ test('spese dimostrative: sempre uguali, nel passato recente, con categorie e im
     assert.ok(s.amount > 0 && Math.abs(Math.round(s.amount * 100) - s.amount * 100) < 1e-6, String(s.amount));
   }
   assert.ok(uno.some(s => !s.receipt), 'qualche spesa senza ricevuta, per il filtro');
+});
+
+// ── T12 (22/12/2026): Finances come nel riferimento ──
+
+test('variazione sul periodo prima: percentuale solo se prima c\'era qualcosa', () => {
+  assert.ok(Math.abs(variazione(112, 100) - 0.12) < 1e-12);
+  assert.ok(Math.abs(variazione(80, 100) + 0.2) < 1e-12);
+  assert.equal(variazione(5, 0), null, 'da zero non c\'è una percentuale');
+  assert.equal(variazione(5, -3), null, 'da un periodo in perdita la percentuale non vuol dire nulla');
+});
+
+test('colore delle categorie: fisso per categoria, le altre neutre, mai i colori di stato', () => {
+  assert.equal(coloreCategoria('merce'), 'var(--ch-online)');
+  assert.equal(coloreCategoria('affitto'), 'var(--ch-shop)');
+  assert.equal(coloreCategoria('personale'), 'var(--ch-wholesale)');
+  for (const c of CATEGORIE_SPESA) assert.doesNotMatch(coloreCategoria(c.id), /--(good|warn|bad|info)\b/, c.id);
+  assert.equal(coloreCategoria('sconosciuta'), 'var(--muted)');
+});
+
+// Dicembre: A e B nel periodo, Z a novembre. Costo 0 = mancante; un prodotto sconosciuto pure.
+const COSTI = {
+  products: [{ id: 'p', cost: 8 }, { id: 'q', cost: 0 }, { id: 'r', cost: 3.35 }],
+  orders: [
+    { id: 'A', t: quando(11, 3), lines: [{ pid: 'p', qty: 2, price: 20 }, { pid: 'q', qty: 1, price: 5 }] },
+    { id: 'B', t: quando(11, 4), lines: [{ pid: 'p', qty: 1, price: 20 }, { pid: null, qty: 1, price: 9 }, { pid: 'r', qty: 3, price: 10 }] },
+    { id: 'Z', t: quando(10, 30), lines: [{ pid: 'p', qty: 5, price: 20 }] },
+  ],
+  returns: [
+    { id: 'R-1', order: 'A', pid: 'p', qty: 1, step: 3 },
+    { id: 'R-2', order: 'B', pid: 'p', qty: 1, step: 2 },
+    { id: 'R-3', order: 'Z', pid: 'p', qty: 5, step: 3 },
+  ],
+};
+
+test('costo del venduto: stima dal catalogo, resi rimborsati tolti, costo 0 e prodotti sconosciuti mancanti', () => {
+  const c = costoVenduto(COSTI, periodo('mese', quando(11, 21)));
+  // A: p 2 − 1 reso rimborsato, q 1 (costo 0). B: p 1 (reso non ancora rimborsato), sconosciuto 1, r 3.
+  assert.deepEqual(c, { totale: 26.05, articoli: 7, conCosto: 5 });
+  assert.deepEqual(costoVenduto({}, periodo('mese', quando(11, 21))), { totale: 0, articoli: 0, conCosto: 0 });
+  assert.deepEqual(costoVenduto(COSTI, periodo('mese', quando(10, 15))), { totale: 0, articoli: 0, conCosto: 0 }, 'a novembre Z è tutto reso');
+});
+
+test('estratto: le righe danno le stesse cifre degli indicatori e si tengono fra loro', () => {
+  const p = periodo('mese', quando(11, 21));
+  const c = contoEconomico(STATO, p);
+  const righe = righeEstratto(c, costoVenduto(COSTI, p));
+  const di = k => righe.find(r => r.chiave === k).importo;
+  const cent = v => Math.round(v * 100);
+  assert.equal(di('incassato'), c.vendite.incassato);
+  assert.equal(di('trattenuti'), c.trattenute);
+  assert.equal(di('spese'), -c.spese.totale);
+  assert.equal(di('saldo'), c.saldo);
+  assert.equal(di('costo'), 26.05);
+  const categorie = righe.filter(r => r.tipo === 'categoria');
+  assert.deepEqual(categorie.map(r => r.categoria), ['affitto', 'merce']);
+  assert.equal(categorie.reduce((s, r) => s + cent(r.importo), 0), cent(di('spese')));
+  assert.equal(cent(di('trattenuti')) + cent(di('spese')), cent(di('saldo')));
+  assert.equal(righe.at(-1).tipo, 'info', 'il costo del venduto è l\'ultima riga e non entra nel saldo');
+  assert.ok(!righeEstratto(c).some(r => r.tipo === 'info'), 'senza costo nessuna riga informativa');
+  assert.ok(righe.every(r => typeof r.voce === 'string' && r.voce && Number.isFinite(r.importo)));
+});
+
+test('CSV dell\'estratto: BOM, separatore e decimali della lingua, celle con virgolette', () => {
+  const righe = [{ voce: 'Vendite', nota: '3 ordini', importo: 1234.5 }, { voce: 'Spese; "varie"', nota: '', importo: -0.1 }];
+  const csv = csvEstratto(righe, { titolo: 'Estratto di dicembre 2026', intestazione: ['Voce', 'Nota', 'Importo (EUR)'] });
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.deepEqual(csv.slice(1).split('\r\n'), [
+    'Estratto di dicembre 2026', 'Voce;Nota;Importo (EUR)', 'Vendite;3 ordini;1234,50', '"Spese; ""varie""";;-0,10', '',
+  ]);
+  // In inglese la virgola separa le colonne e il punto i decimali: una cella con la virgola va tra virgolette, il «;» no.
+  const inglese = csvEstratto([...righe, { voce: 'Rent, shop', nota: 'a;b', importo: 2 }], { separatore: ',', decimale: '.' });
+  assert.deepEqual(inglese.slice(1).split('\r\n'), [
+    ',,', 'Vendite,3 ordini,1234.50', '"Spese; ""varie""",,-0.10', '"Rent, shop",a;b,2.00', '',
+  ]);
+});
+
+test('scala del grafico entrate e uscite: valori tondi, zero in mezzo, tutto vuoto senza divisioni per zero', () => {
+  assert.deepEqual([0, 1, 7, 0.3, 1200, 2500, 2501].map(tondo), [0, 1, 10, 0.5, 2000, 2500, 5000]);
+  const s = scalaEntrateUscite([{ entrate: 1200, uscite: 800, saldo: 400 }, { entrate: 0, uscite: 300, saldo: -300 }]);
+  assert.equal(s.alto, 2000);
+  assert.equal(s.basso, 1000);
+  assert.ok(Math.abs(s.zero - 2 / 3) < 1e-12);
+  assert.deepEqual(s.tacche.map(x => x.valore), [2000, 1000, 0, -500, -1000]);
+  assert.deepEqual(s.tacche.map(x => x.pos), [0, 1 / 3, 2 / 3, 5 / 6, 1]);
+  const soloEntrate = scalaEntrateUscite([{ entrate: 90, uscite: 0, saldo: 90 }]);
+  assert.equal(soloEntrate.zero, 1);
+  assert.deepEqual(soloEntrate.tacche.map(x => x.valore), [100, 50, 0]);
+  const sbilanciata = scalaEntrateUscite([{ entrate: 32950, uscite: 5005.74, saldo: 27944.26 }, { entrate: 0, uscite: 4788.33, saldo: -4788.33 }]);
+  assert.deepEqual(sbilanciata.tacche.map(x => x.valore), [50000, 25000, 0, -10000], 'sotto lo zero c\'è poco spazio: niente tacca di metà');
+  const vuota = scalaEntrateUscite([{ entrate: 0, uscite: 0, saldo: 0 }]);
+  assert.equal(vuota.vuota, true);
+  assert.ok(senzaNaN(vuota));
+  assert.equal(scalaEntrateUscite([]).vuota, true);
 });

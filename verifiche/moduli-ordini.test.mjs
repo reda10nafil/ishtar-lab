@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ordini, bozze, resi, ordineDaServer, bozzaDaServer, resoDaServer, risolutore, righeOrdine, eventiDa, passiEvasione,
+  ordini, bozze, resi, annullati, ordineDaServer, bozzaDaServer, resoDaServer, risolutore, righeOrdine, eventiDa, passiEvasione,
   offertaPer, corpoVendita, importoDa, restoDa, indirizzoConsegna, pagamentoDa, evasioneDa,
 } from '../frontend/ishtar-lab/moduli/ordini.mjs';
 import { NonSupportato } from '../frontend/ishtar-lab/moduli/motore.mjs';
@@ -149,6 +149,34 @@ test('carica ordini: tutto l’elenco, una scheda per ordine vivo, annullati esc
   // Ordini e resi letti insieme usano la stessa lettura: una scheda per ordine, un solo catalogo.
   assert.equal(chiamate.filter(c => c.path === '/api/m/ordini/order_1').length, 1);
   assert.equal(chiamate.filter(c => c.path === '/api/catalogo').length, 1);
+});
+
+// T12, D14: gli annullati con denaro mosso si leggono a parte, per il conto economico; nessuna scheda per gli altri.
+test('carica annullati: solo incassi e rimborsi degli annullati con denaro mosso, in una chiave di sola lettura', async () => {
+  const { api, chiamate } = finta(path => {
+    if (path === '/api/catalogo') return { products: CATALOGO };
+    if (path === '/api/m/ordini?tutte=1') return { ordini: [
+      { id: 'order_1', annullato: false, pagamento: 'captured' },
+      { id: 'order_r', annullato: true, pagamento: 'refunded' },
+      { id: 'order_p', annullato: true, pagamento: 'partially_refunded' },
+      { id: 'order_n', annullato: true, pagamento: 'canceled' },
+      { id: 'order_a', annullato: true, pagamento: 'not_paid' },
+    ] };
+    if (path === '/api/m/ordini/order_1') return { ordine: SCHEDA };
+    if (path === '/api/m/ordini/order_r') return { ordine: { ...SCHEDA, id: 'order_r', annullato: true, importi: { totale: 0 },
+      pagamenti: [{ importo: 30.5, incassato_il: '2026-11-20T10:00:00.000Z', rimborsi: [{ importo: 30.5, quando: '2026-12-02T09:00:00.000Z' }] }] } };
+    if (path === '/api/m/ordini/order_p') return { ordine: { ...SCHEDA, id: 'order_p', annullato: true } }; // senza pagamenti: escluso
+    throw new Error(`inatteso ${path}`);
+  });
+  const [vivi, morti] = await Promise.all([ordini.carica(api), annullati.carica(api)]);
+  assert.deepEqual(vivi.map(o => o.id), ['order_1']);
+  assert.deepEqual(morti, [{ id: 'order_r', money: { total: 0, paid: [{ amount: 30.5, t: Date.parse('2026-11-20T10:00:00.000Z') }], refunds: [{ amount: 30.5, t: Date.parse('2026-12-02T09:00:00.000Z') }] } }]);
+  assert.ok(!chiamate.some(c => /order_[na]$/.test(c.path)), 'nessuna scheda per gli annullati senza denaro');
+  assert.equal(chiamate.filter(c => c.path === '/api/m/ordini?tutte=1').length, 1, 'un solo elenco per vivi e annullati');
+  assert.equal(annullati.chiave, 'cancelledMoney');
+  assert.equal(annullati.soloReale, true);
+  assert.ok(!annullati.crea && !annullati.aggiorna && !annullati.elimina, 'sola lettura');
+  assert.ok(ordini.rileggi.includes('cancelledMoney'), 'annullando un ordine dal pannello si rilegge anche il conto');
 });
 
 // Il server dà gli ordini dal più recente; il pannello originale li tiene dal più vecchio (aggiunge in fondo e prende
