@@ -7,7 +7,7 @@ tags: [ishtar-lab, roadmap, riferimento-esterno, controllo]
 
 # Riferimento esterno: cosa manca, voce per voce
 
-Stato al **23/12/2026**: menu, barra in alto e telefono (righe T18 delle sezioni 0, 10 e 12) aggiornati a fine T18; Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
+Stato al **23/12/2026**: App, Impostazioni e Aiuto (sezioni 14, 15 e 16) aggiornate a fine T21; menu, barra in alto e telefono (righe T18 delle sezioni 0, 10 e 12) aggiornati a fine T18; Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
 
 **Completato il 22/12/2026.** Le sei pagine che mancavano (Discounts, Chats, Email, Apps, Settings, Help center) hanno le sezioni 11-16, con note di analisi `11-sconti.md` … `16-aiuto.md` e confronto a schermo nuovo (riferimento in sola lettura, nostro pannello in «Dati demo»). Le righe «da verificare» delle sezioni 0-10 sono state guardate a schermo dove si poteva; quelle che restano dicono perché. Ogni riga non fatta e ogni difetto annotato ha un ticket (T16-T24 nuovi; T11, T12 e T13 nominano ora le loro voci una per una). Conteggi ed elenchi in fondo: `python tools/elenco_cosa_manca.py`.
 
@@ -441,15 +441,15 @@ Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing 
 
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
-| Testata con sottotitolo: installare con un clic, togliere non cancella i dati | fatto, forma diversa | T21 | «App e connettori», accesso al proprio account o procedura guidata; la frase sui dati non c'è (nota 14) |
+| Testata con sottotitolo: installare con un clic, togliere non cancella i dati | fatto e provato | T21 | «Scollegarli non cancella i dati già importati» nella testata (T21, 23/12) |
 | Schede Esplora e Installate con contatore | fatto e provato | T21 | «Collegate 0», «Esplora» (nota 14) |
 | Ricerca delle app | fatto e provato | T21 | (nota 14) |
 | Filtri per categoria | fatto e provato | T21 | Nove categorie (nota 14) |
-| App consigliata in evidenza | manca | T21 | (nota 14) |
+| App consigliata in evidenza | fatto e provato | T21 | «Consigliata per iniziare»: la prima, fra quelle che fanno già qualcosa da questo PC, non ancora collegata; collegata quella, passa alla successiva (T21, 23/12) |
 | Scheda dell'app: nome, descrizione, categoria, stato | fatto e provato | T21 | Più fornitore, limite dichiarato e modo di accesso (nota 14) |
-| Scheda dell'app: voto, numero di negozi, prezzo | manca | T21 | Nessun dato vero per i nostri connettori: proposta di non farlo, da decidere (nota 14) |
-| Installa con un clic | fatto, forma diversa | T21 | «Collega» con accesso all'account o guida; collegare davvero è bloccato dagli account (nota 14) |
-| Installate: ultima sincronizzazione, Sincronizza, Rimuovi | da verificare | T21 | Nel codice Importa e Disconnetti; nessuna app collegata da mostrare (nota 14) |
+| Scheda dell'app: voto, numero di negozi, prezzo | deciso di non farlo | T21 | Decisione del ticket 21 (consulente, 23/12): i nostri connettori non hanno voti, negozi o prezzi veri da mostrare |
+| Installa con un clic | fatto, forma diversa | T21 | Tenuto così (T21): «Collega» con accesso all'account o guida; collegare davvero è bloccato dagli account del titolare (T22) |
+| Installate: ultima sincronizzazione, Sincronizza, Rimuovi | fatto, forma diversa | T21 | «Accesso controllato il…», «Verifica», «Scollega» con conferma, provati con connettori finti; la sincronizzazione continua non esiste ancora, quindi non si scrive (T21, 23/12) |
 
 ## 15. Settings (nota 15)
 
@@ -457,30 +457,30 @@ Il riferimento ha la casella di posta del negozio; da noi non c'è, e Marketing 
 |---|---|---|---|
 | Schede Negozio, Team, Aspetto, Notifiche, Dati | fatto e provato | nessuno | Più Spedizioni (nota 15) |
 | Negozio: nome, email, telefono, indirizzo, salva | fatto e provato | nessuno | Più partita IVA (nota 15) |
-| Negozio: ragione sociale | manca | T21 | (nota 15) |
-| Negozio: fuso orario | manca | T21 | (nota 15) |
+| Negozio: ragione sociale | fatto e provato | T21 | Facoltativa, nel database e in cima ai dati del venditore sulle fatture (T21, 23/12) |
+| Negozio: fuso orario | fatto e provato | T21 | Elenco con la distanza da UTC, salvato nel database: decide quando comincia il giorno nei conti del server (T21, 23/12) |
 | Negozio: obiettivo di vendita mensile | fatto e provato | T16 | Facoltativo, con la cifra al giorno calcolata sotto; salvato nel database (`obiettivo_mensile`) nei «Dati reali» (T16, 23/12: `outputs/riferimento-t16/nostro/<lingua>/impostazioni-*.png`) |
 | Negozio: spedizione gratuita oltre una cifra | fatto e provato | nessuno | In Spedizioni (nota 15) |
-| Negozio: valuta e regola delle tasse scritte | fatto, forma diversa | T21 | «Prezzi IVA inclusa» al 20%; valuta non scritta (nota 15) |
-| Team: persone con ruolo, email, accesso modificabile, rimuovi | fatto, forma diversa | T21 | Quattro livelli e tabella dei permessi (in più); «Rimuovi» non visto (nota 15) |
+| Negozio: valuta e regola delle tasse scritte | fatto e provato | T21 | «Euro (EUR) · i prezzi comprendono l'IVA», segue l'interruttore; tolto il «20%» fisso, che non era un dato nostro (T21, 23/12) |
+| Team: persone con ruolo, email, accesso modificabile, rimuovi | fatto e provato | T21 | Quattro livelli e tabella dei permessi (in più); «Togli» e «Ritira l'invito» con conferma, il titolare non si toglie (T21, 23/12: con i dati reali provato su risposte finte) |
 | Team: invito con nome, email e accesso | fatto e provato | T21 | Finestra «Invita» aperta e chiusa senza inviare; nessuna email reale (nota 15) |
 | Aspetto: tema chiaro, scuro, come il sistema | fatto e provato | nessuno | (nota 15) |
 | Aspetto: barra laterale compatta con scorciatoia | fatto e provato | nessuno | «Completa / Icone», scorciatoia [ (nota 15) |
-| Aspetto: riduci movimento | manca | T21 | (nota 15) |
+| Aspetto: riduci movimento | fatto, forma diversa | T21 | Riga che dice se è attivo: segue l'impostazione del dispositivo, senza interruttore proprio. Il pannello la rispetta ovunque (T21, 23/12) |
 | Notifiche: nuovi ordini, scorte basse, recensioni, riepilogo del mattino | fatto e provato | nessuno | In «Avvisi», più Resi (nota 15) |
-| Notifiche: chat | manca | T21 | (nota 15) |
+| Notifiche: chat | fatto e provato | T21 | Avviso «Chat» nella campanella, dal server, con interruttore salvato per account; apre la conversazione (T21, 23/12, con una chat finta) |
 | Notifiche: versamenti | bloccato da sistema di pagamento | T22 | (nota 15) |
 | Dati: esporta e ripristina la demo | fatto e provato | nessuno | (nota 15) |
-| Dati: attività recente del team | fatto, forma diversa | T21 | Nel feed della Panoramica e nel registro, non in Impostazioni › Dati (nota 15) |
+| Dati: attività recente del team | fatto e provato | T21 | Ultime otto voci del registro in Impostazioni › Dati (T21, 23/12) |
 
 ## 16. Help center (nota 16)
 
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Testata, «come possiamo aiutarti», ricerca con esempi | fatto e provato | nessuno | (nota 16) |
-| Riga di stato dei servizi | manca | T21 | Proposta: stato vero dell'API e del database locali (nota 16) |
-| Argomenti a riquadri: ordini, prodotti, soldi, sconti, clienti, app | fatto, forma diversa | T21 | Chip Ordini, Cassa, Scorte, Ingrosso; mancano soldi, sconti, conversazioni, app (nota 16) |
-| Domande frequenti a fisarmonica | fatto e provato | nessuno | 7 risposte (nota 16) |
+| Riga di stato dei servizi | fatto e provato | T21 | Sotto la ricerca: server e database del negozio, letti davvero; provata anche a server fermo (T21, 23/12) |
+| Argomenti a riquadri: ordini, prodotti, soldi, sconti, clienti, app | fatto e provato | T21 | Otto riquadri (anche Cassa e Ingrosso) che filtrano le domande; 17 risposte, con quelle delle pagine nuove (T21, 23/12) |
+| Domande frequenti a fisarmonica | fatto e provato | nessuno | 17 risposte (T21, 23/12) |
 | Scrivi all'assistenza: oggetto, messaggio, invia | fatto e provato | nessuno | «Chiedi a una persona», con argomento in più; richiesta non inviata nella prova (nota 16) |
 | Le tue richieste con stato | fatto e provato | nessuno | In demo una richiesta «Con risposta» (nota 16) |
 
@@ -525,13 +525,13 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 258 |
-| fatto, forma diversa | 45 |
+| fatto e provato | 268 |
+| fatto, forma diversa | 42 |
 | logica fatta, manca a schermo | 0 |
-| manca | 12 |
-| deciso di non farlo | 9 |
+| manca | 5 |
+| deciso di non farlo | 10 |
 | bloccato da | 27 |
-| da verificare | 2 |
+| da verificare | 1 |
 | **Totale** | **353** |
 
 Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta, manca a schermo, m = manca, dn = deciso di non farlo, b = bloccato da, dv = da verificare):
@@ -552,17 +552,17 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 11 Discounts (nota 11) | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 16 |
 | 12 Chats (nota 12) | 11 | 0 | 0 | 0 | 0 | 1 | 0 | 12 |
 | 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
-| 14 Apps (nota 14) | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 9 |
-| 15 Settings (nota 15) | 9 | 3 | 0 | 4 | 0 | 1 | 0 | 17 |
-| 16 Help center (nota 16) | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 6 |
+| 14 Apps (nota 14) | 6 | 2 | 0 | 0 | 1 | 0 | 0 | 9 |
+| 15 Settings (nota 15) | 15 | 1 | 0 | 0 | 0 | 1 | 0 | 17 |
+| 16 Help center (nota 16) | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
 
 Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in blocco, 320 nominate da un ticket o da una fase.
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 12** (manca 12, logica fatta ma non a schermo 0).
-- Da portare alla forma del riferimento: 45 (la funzione c'è già; per alcune la proposta è tenerle così).
-- Da guardare a schermo, con il motivo nella riga: 2.
+- **Da fare per intero: 5** (manca 5, logica fatta ma non a schermo 0).
+- Da portare alla forma del riferimento: 42 (la funzione c'è già; per alcune la proposta è tenerle così).
+- Da guardare a schermo, con il motivo nella riga: 1.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
-- Decise di non farle: 9.
-- Fatte e provate: 258.
+- Decise di non farle: 10.
+- Fatte e provate: 268.

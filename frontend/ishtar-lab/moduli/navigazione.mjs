@@ -3,7 +3,9 @@
 // lampeggiare Analytics › Sales quando si apre direttamente un vecchio indirizzo.
 
 // Vecchi indirizzi delle schede ospite di Analytics → pagine vere del gruppo Money. null se l'indirizzo va bene.
+// «#/apps» da solo apre Esplora: per il menu era «Installate», per la pagina «Esplora» (ticket 21).
 export function indirizzoNuovo(hash) {
+  if (/^#\/?apps\/?(?:\?|$)/.test(String(hash || ''))) return '#/apps/browse';
   const m = /^#\/?analytics\/(finance|invoices)(?:[/?]|$)/.exec(String(hash || ''));
   if (!m) return null;
   return m[1] === 'finance' ? '#/finances/overview' : '#/invoices';

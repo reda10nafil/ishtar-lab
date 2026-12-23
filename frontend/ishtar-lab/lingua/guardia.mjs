@@ -22,7 +22,7 @@ export const CAMPI_DATI = {
   expenses: ['supplier', 'note'],
   invoices: ['number', 'note', 'notes'],
 };
-export const IMPOSTAZIONI_DATI = ['store', 'address', 'announcement', 'vatNo'];
+export const IMPOSTAZIONI_DATI = ['store', 'legalName', 'address', 'announcement', 'vatNo'];
 // Valori che il pannello scrive da solo in alcuni campi (prodotto nuovo → famiglia «New» e nota «Notes to come»,
 // cliente nuovo → tag «New», clienti all'ingrosso → tag «Wholesale», codice nuovo → nota «Created just now»,
 // collezione nuova → nome e descrizione predefiniti): sono testi dell'interfaccia, quindi si traducono. L'eccezione vale
@@ -44,6 +44,8 @@ export function costruisciGuardia(stato) {
   for (const [chiave, campi] of Object.entries(CAMPI_DATI)) {
     for (const r of stato?.[chiave] || []) for (const c of campi) aggiungi(r?.[c], VALORI_DI_SISTEMA[`${chiave}.${c}`]);
   }
+  // Avviso di un messaggio da leggere: sotto il titolo c'è quello che ha scritto il cliente.
+  for (const n of stato?.notices || []) if (String(n?.id).startsWith('chat:')) aggiungi(n.body);
   for (const c of IMPOSTAZIONI_DATI) aggiungi(stato?.settings?.[c]);
   return g;
 }

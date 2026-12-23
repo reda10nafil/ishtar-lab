@@ -165,3 +165,14 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     in `errori` solo il 503 voluto. Resta su «Dati demo».
   - `foto-chat.js` (un minuto): IT/EN alle cinque larghezze, più testi tagliati. Attesi: `guai: {}`, `errori: []`.
   - `foto-chat-riferimento.js`: le stesse viste del riferimento, in sola lettura.
+
+- Ticket 21 (23/12), Impostazioni, Aiuto e App. **Da qui le prove si lanciano anche da riga di comando**, dalla radice:
+  `node tools/prove-schermo/esegui.mjs demo|reale tools/prove-schermo/<file>.js`. Usa un Chromium nascosto suo (il `playwright-core` del
+  server MCP), con profilo vuoto già sulla modalità scelta, stampa solo l'esito e si chiude: niente da ripristinare. Più prove possono
+  girare insieme, salvo quelle che scrivono nel database.
+  - `prova-impostazioni.js` (`reale`, un minuto, **mai due insieme**): demo e «Dati reali» in un contesto nuovo. Le scritture sono finte
+    tranne l'avviso «Chat», spento e riacceso davvero. Attesi: `si: 37`, `no: []`, in `console` solo il 503 voluto e il 404 della chat finta.
+  - `foto-impostazioni.js` (`demo`, un minuto): IT/EN alle cinque larghezze, con due app collegate finte, più il tema chiaro. Attesi:
+    `errori: []`; in `daGuardare` solo le schede di Impostazioni a 390, che scorrono. Negozio, Team e Avvisi mostrano l'email: non mandarle.
+  - `foto-impostazioni-riferimento.js`: le stesse pagine del riferimento, in sola lettura.
+  - `giro-console.js` va lanciato due volte, `demo` e `reale`, anche insieme.

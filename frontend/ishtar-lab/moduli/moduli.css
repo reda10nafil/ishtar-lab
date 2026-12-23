@@ -812,3 +812,30 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
   .il-off__tabella .code__use { min-width: 64px; }
 }
 @media (max-width: 760px) { .il-off__stato { justify-items: end; text-align: right; } }
+
+/* ───── Impostazioni, Aiuto e App (ticket 21, 23/12/2026) ───── */
+.set-card + .set-card { margin-top: var(--gap); }
+.il-imp__attivita { margin: 0; padding: 0; list-style: none; }
+.il-imp__attivita li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-md); color: var(--ink-2); }
+.il-imp__attivita li:last-child { border-bottom: 0; }
+.il-imp__attivita li > .ico { flex: none; box-sizing: content-box; padding: 6px; border-radius: 10px; background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line); }
+.il-imp__attivita b { color: var(--ink); font-weight: 600; }
+.il-imp__attivita a { color: var(--accent-text); font-weight: 600; }
+.il-imp__attivita small { display: block; color: var(--muted); font-size: var(--fs-sm); }
+.il-aiuto__stato { min-height: 24px; }
+.il-aiuto__stato .pill { height: auto; min-height: 24px; padding-block: 4px; white-space: normal; text-align: left; }
+.il-aiuto__riquadri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: var(--gap); }
+.il-aiuto__riquadro { display: grid; justify-items: start; align-content: start; gap: 3px; padding: 16px; border-radius: var(--r-lg); text-align: left; transition: background-color .2s var(--ease), transform .2s var(--ease); }
+.il-aiuto__riquadro:hover { transform: translateY(-2px); }
+.il-aiuto__riquadro b { font-weight: 600; color: var(--ink); }
+.il-aiuto__riquadro small { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; text-wrap: pretty; }
+.il-aiuto__icona { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); }
+.il-aiuto__riquadro[aria-pressed=true] { background-color: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+@media (max-width: 760px) {
+  .il-aiuto__riquadri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .il-aiuto__riquadro { padding: 13px; }
+}
+/* «Riduci movimento» del dispositivo: il kit spegne già le animazioni disegnate da lui, qui si spengono quelle dei fogli di stile. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}

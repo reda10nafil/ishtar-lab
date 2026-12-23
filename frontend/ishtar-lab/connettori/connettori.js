@@ -1,4 +1,4 @@
-import { daImportare, escapeHtml, htmlCampi, htmlEsempi, htmlPassi, htmlRiepilogo, modoAccesso, nomeTipo, partiEsito, testoEsito, valoriConPrefisso } from "./viste.mjs";
+import { consigliata, daImportare, domandaScollega, escapeHtml, faQualcosa, htmlCampi, htmlEsempi, htmlPassi, htmlRiepilogo, modoAccesso, nomeTipo, partiEsito, testoControllo, testoEsito, valoriConPrefisso } from "./viste.mjs";
 import { t, lingua, locale, dizionari } from "../lingua/lingua.mjs";
 
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/connettori.mjs.
@@ -108,7 +108,7 @@ class IshtarConnectors extends HTMLElement {
     this.onRoute = () => this.syncRoute(); window.addEventListener("hashchange", this.onRoute);
     this.renderLoading(); this.load(); this.syncRoute();
   }
-  disconnectedCallback() { window.removeEventListener("hashchange", this.onRoute); this.observer?.disconnect(); this.dialog?.close(); }
+  disconnectedCallback() { window.removeEventListener("hashchange", this.onRoute); this.dialog?.close(); }
   renderLoading() { this.innerHTML = `<div class="il-con-loading" role="status">${t("Caricamento connettori…")}</div>`; }
   async request(path, method = "GET", body) {
     const response = await fetch(path, { method, headers: { "X-Ishtar-Local": "1", ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -125,27 +125,26 @@ class IshtarConnectors extends HTMLElement {
   }
   syncRoute() {
     const apps = /^#\/apps(?:\/|\?|$)/.test(location.hash);
-    if (apps) {
-      if (/^#\/apps\/installed(?:\?|$)/.test(location.hash)) this.view = "installate";
-      else if (/^#\/apps(?:\/browse)?(?:\?|$)/.test(location.hash)) this.view = "disponibili";
-      const query = location.hash.split("?")[1] || ""; const params = new URLSearchParams(query);
-      if (params.has("collegato") || params.has("errore")) {
-        this.toast(params.has("collegato") ? t("Collegamento completato") : t("Accesso non completato"), params.has("errore"));
-        history.replaceState(null, "", location.pathname + location.search + "#/apps"); this.load();
-      }
-      this.show();
-    } else this.hide();
+    // La pagina App del pannello originale resta sotto la nostra: la nasconde il foglio di stile finché c'è questo segno
+    // (ticket 21). Nascosta prima del suo primo disegno, non fa più scorrere la finestra fino in fondo.
+    document.documentElement.toggleAttribute("data-il-app", apps);
+    if (!apps) { this.hide(); return; }
+    // Ritorno dal login di un servizio: l'esito lo ha già letto lo script d'avvio in index.html, che ha messo l'indirizzo giusto.
+    const ritorno = window.__ilRitornoApp;
+    if (ritorno) {
+      delete window.__ilRitornoApp;
+      this.toast(ritorno === "collegato" ? t("Collegamento completato") : t("Accesso non completato"), ritorno !== "collegato");
+    }
+    const vista = /^#\/apps\/installed(?:\?|$)/.test(location.hash) ? "installate" : "disponibili";
+    if (vista !== this.view) { this.view = vista; if (!this.loading) this.render(); }
+    this.show();
   }
   show() {
     const view = document.querySelector(".view"); if (!view) { setTimeout(() => this.show(), 100); return; }
     if (this.parentElement !== view) view.append(this);
     this.style.display = "block";
-    const hideOthers = () => { for (const child of view.children) if (child !== this) { if (!child.hasAttribute("data-ishtar-app-hidden")) { child.dataset.ishtarAppHidden = "1"; child.dataset.oldDisplay = child.style.display; } child.style.display = "none"; } };
-    hideOthers(); this.observer?.disconnect(); this.observer = new MutationObserver(hideOthers); this.observer.observe(view, { childList: true });
   }
   hide() {
-    this.observer?.disconnect();
-    for (const child of document.querySelectorAll(".view > [data-ishtar-app-hidden]")) { child.style.display = child.dataset.oldDisplay || ""; delete child.dataset.oldDisplay; delete child.dataset.ishtarAppHidden; }
     this.style.display = "none"; this.dialog?.close();
     // Ticket 08 (22/12/2026): fuori da App l'elemento torna nel body, invece di restare nascosto dentro .view con il suo
     // titolo «App e connettori» (confondeva chi cercava il titolo della pagina aperta).
@@ -159,16 +158,45 @@ class IshtarConnectors extends HTMLElement {
     const query = this.search.trim().toLocaleLowerCase("it");
     return this.items.filter((item) => (this.view !== "installate" || item.stato !== "non_collegato" || item.app?.configurata) && (this.category === "tutti" || item.categoria === this.category) && (!query || `${item.nome} ${item.fornitore} ${item.descrizione}`.toLocaleLowerCase("it").includes(query)));
   }
+  logo(item) {
+    const initials = item.nome.split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+    const hasLogo = /^[a-z-]+$/.test(item.id) && item.id !== "demo";
+    const logo = hasLogo ? `/ishtar-lab/connettori/loghi/${item.id}.${["sendcloud", "fatture-in-cloud"].includes(item.id) ? "png" : "svg"}` : "";
+    return `<span class="il-con-logo" aria-hidden="true">${escapeHtml(initials)}${logo ? `<img src="${logo}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
+  }
+  /** Una sola scheda in cima a Esplora, senza ricerca né categoria scelta. */
+  htmlConsigliata() {
+    if (this.view !== "disponibili" || this.search.trim() || this.category !== "tutti" || this.loading || this.error) return "";
+    const scelta = consigliata(this.items); if (!scelta) return "";
+    const { item, perche } = scelta;
+    return `<section class="il-con-consigliata glass" aria-label="${escapeHtml(t("App consigliata"))}">${this.logo(item)}<div class="il-con-title"><p class="il-con-kicker">${t("CONSIGLIATA PER INIZIARE")}</p><h2>${escapeHtml(item.nome)}</h2><p>${escapeHtml(perche)}</p></div><button type="button" class="btn btn--primary" data-open="${escapeHtml(item.id)}">${t("Collega {nome}", { nome: escapeHtml(item.nome) })}</button></section>`;
+  }
+  /** Verifica e scollega dalla scheda, senza aprire il dialogo. */
+  async verificaDaScheda(item, button) {
+    button.disabled = true;
+    try {
+      const { esito } = await this.request(`/api/connectors/${encodeURIComponent(item.id)}/test`, "POST", {});
+      this.toast(esito?.ok ? t("Accesso a {nome} funzionante", { nome: item.nome }) : `${item.nome}: ${esito?.errore || t("Verifica non riuscita.")}`, !esito?.ok);
+    } catch (error) { this.toast(error.message, true); }
+    await this.load();
+  }
+  async scollegaDaScheda(item, button) {
+    if (!confirm(domandaScollega(item))) return;
+    button.disabled = true;
+    try { await this.request(`/api/connectors/${encodeURIComponent(item.id)}`, "DELETE"); this.toast(t("{nome} scollegato", { nome: item.nome })); }
+    catch (error) { this.toast(error.message, true); }
+    await this.load();
+  }
   card(item) {
     const label = item.stato === "non_collegato" && item.app?.configurata ? t("App pronta") : statusLabels[item.stato] || t("Non collegato");
     const connected = item.stato === "collegato", broken = item.stato === "errore";
-    const initials = item.nome.split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
     const action = connected ? t("Gestisci") : broken ? t("Da sistemare") : item.stato === "da_collegare" || item.app?.configurata ? t("Completa") : t("Collega");
-    const hasLogo = /^[a-z-]+$/.test(item.id) && item.id !== "demo";
-    const logo = hasLogo ? `/ishtar-lab/connettori/loghi/${item.id}.${["sendcloud", "fatture-in-cloud"].includes(item.id) ? "png" : "svg"}` : "";
     const modo = modoAccesso(item);
-    const attivo = /^(Funziona|Importa)/.test(item.uso || "");
-    return `<article class="il-con-card glass"><header><span class="il-con-logo" aria-hidden="true">${escapeHtml(initials)}${logo ? `<img src="${logo}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><div class="il-con-title"><h3>${escapeHtml(item.nome)}</h3><small>${escapeHtml(categories[item.categoria] || t("Altro"))} · ${escapeHtml(item.fornitore)}</small></div><span class="il-con-pill ${escapeHtml(item.stato === "non_collegato" && item.app?.configurata ? "da_collegare" : item.stato)}">${escapeHtml(label)}</span></header><p>${escapeHtml(item.descrizione)}</p><p class="il-con-uso ${attivo ? "is-attivo" : ""}">${escapeHtml(dalServer(item.uso || ""))}</p><footer><span>${item.id === "demo" ? t("Solo prova") : escapeHtml(modo.etichetta)}${item.fase === "vendite" ? ` · ${t("per le vendite")}` : ""}</span><span class="il-con-azioni">${connected && item.importa ? `<button type="button" class="btn btn--sm" data-import="${escapeHtml(item.id)}">${t("Importa")}</button>` : ""}<button type="button" class="btn btn--sm ${connected || broken ? "btn--ghost" : "btn--primary"}" data-open="${escapeHtml(item.id)}">${action}</button></span></footer></article>`;
+    const attivo = faQualcosa(item);
+    // In «Collegate» la scheda dice quando è stato controllato l'accesso e permette di rifarlo o di scollegare.
+    const gestione = this.view === "installate" && item.stato !== "non_collegato";
+    const id = escapeHtml(item.id), nome = escapeHtml(item.nome);
+    return `<article class="il-con-card glass"><header>${this.logo(item)}<div class="il-con-title"><h3>${escapeHtml(item.nome)}</h3><small>${escapeHtml(categories[item.categoria] || t("Altro"))} · ${escapeHtml(item.fornitore)}</small></div><span class="il-con-pill ${escapeHtml(item.stato === "non_collegato" && item.app?.configurata ? "da_collegare" : item.stato)}">${escapeHtml(label)}</span></header><p>${escapeHtml(item.descrizione)}</p><p class="il-con-uso ${attivo ? "is-attivo" : ""}">${escapeHtml(dalServer(item.uso || ""))}</p>${gestione ? `<p class="il-con-controllo">${escapeHtml(testoControllo(item.ultimo_controllo))}${broken && item.errore ? ` · ${escapeHtml(item.errore)}` : ""}</p>` : ""}<footer><span>${item.id === "demo" ? t("Solo prova") : escapeHtml(modo.etichetta)}${item.fase === "vendite" ? ` · ${t("per le vendite")}` : ""}</span><span class="il-con-azioni">${connected && item.importa ? `<button type="button" class="btn btn--sm" data-import="${id}">${t("Importa")}</button>` : ""}${gestione ? `<button type="button" class="btn btn--sm" data-verifica="${id}" aria-label="${escapeHtml(t("Verifica l'accesso a {nome}", { nome: item.nome }))}">${t("Verifica")}</button><button type="button" class="btn btn--sm btn--ghost il-con-danger" data-scollega="${id}" aria-label="${escapeHtml(t("Scollega {nome}", { nome: item.nome }))}">${t("Scollega")}</button>` : ""}<button type="button" class="btn btn--sm ${connected || broken ? "btn--ghost" : "btn--primary"}" data-open="${escapeHtml(item.id)}">${action}</button></span></footer></article>`;
   }
   render() {
     if (!this.isConnected) return;
@@ -176,7 +204,8 @@ class IshtarConnectors extends HTMLElement {
     const categoriesUsed = Object.keys(categories).filter((k) => this.items.some((x) => x.categoria === k));
     const notice = this.error ? `<p class="il-con-alert is-error" role="alert">${escapeHtml(this.error)} <button class="btn btn--sm" data-retry>${t("Riprova")}</button></p>` : "";
     const emptyText = this.view === "installate" && !connectedCount ? t("Non hai ancora collegato app. Scegline una in Esplora.") : t("Prova a cambiare ricerca o categoria.");
-    this.innerHTML = `<section class="il-connectors"><header class="il-con-heading"><div><p class="il-con-kicker">${t("ISHTAR LAB · COLLEGAMENTI")}</p><h1>${t("App e connettori")}</h1><p>${t("Collega i tuoi servizi con l'accesso al tuo account o con una procedura guidata.")}</p></div><span class="il-con-count">${connectedCount === 1 ? t("{n} collegato", { n: connectedCount }) : t("{n} collegati", { n: connectedCount })}</span></header>
+    this.innerHTML = `<section class="il-connectors"><header class="il-con-heading"><div><p class="il-con-kicker">${t("ISHTAR LAB · COLLEGAMENTI")}</p><h1>${t("App e connettori")}</h1><p>${t("Collega i tuoi servizi con l'accesso al tuo account o con una procedura guidata.")} ${t("Scollegarli non cancella i dati già importati.")}</p></div><span class="il-con-count">${connectedCount === 1 ? t("{n} collegato", { n: connectedCount }) : t("{n} collegati", { n: connectedCount })}</span></header>
+      ${this.htmlConsigliata()}
       <div class="il-con-toolbar"><div class="il-con-tabs" role="group" aria-label="${escapeHtml(t("Vista"))}"><button type="button" data-view="installate" aria-pressed="${this.view === "installate"}">${t("Collegate")} <em>${connectedCount}</em></button><button type="button" data-view="disponibili" aria-pressed="${this.view === "disponibili"}">${t("Esplora")}</button></div><label class="il-con-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="${escapeHtml(t("Cerca app"))}" placeholder="${escapeHtml(t("Cerca app o servizi…"))}" value="${escapeHtml(this.search)}"></label></div>
       <div class="il-con-categories" role="group" aria-label="${escapeHtml(t("Categoria"))}"><button type="button" data-category="tutti" aria-pressed="${this.category === "tutti"}">${t("Tutte")}</button>${categoriesUsed.map((key) => `<button type="button" data-category="${key}" aria-pressed="${this.category === key}">${categories[key]}</button>`).join("")}</div>
       ${notice}${this.loading ? `<p class="il-con-muted" role="status">${t("Aggiorno lo stato dei servizi…")}</p>` : ""}
@@ -186,11 +215,13 @@ class IshtarConnectors extends HTMLElement {
     this.bind();
   }
   bind() {
-    this.querySelectorAll("[data-view]").forEach((button) => button.onclick = () => { this.view = button.dataset.view; this.render(); });
+    this.querySelectorAll("[data-view]").forEach((button) => button.onclick = () => { location.hash = button.dataset.view === "installate" ? "#/apps/installed" : "#/apps/browse"; });
     this.querySelectorAll("[data-category]").forEach((button) => button.onclick = () => { this.category = button.dataset.category; this.render(); });
     const search = this.querySelector(".il-con-search input"); if (search) search.oninput = () => { const at = search.selectionStart; this.search = search.value; this.render(); const next = this.querySelector(".il-con-search input"); next?.focus(); next?.setSelectionRange(at, at); };
     this.querySelectorAll("[data-open]").forEach((button) => button.onclick = () => this.open(button.dataset.open));
     this.querySelectorAll("[data-import]").forEach((button) => button.onclick = () => { const item = this.items.find((x) => x.id === button.dataset.import); if (item) this.importa(item); });
+    const daScheda = (attributo, azione) => this.querySelectorAll(`[data-${attributo}]`).forEach((button) => button.onclick = () => { const item = this.items.find((x) => x.id === button.dataset[attributo]); if (item) azione.call(this, item, button); });
+    daScheda("verifica", this.verificaDaScheda); daScheda("scollega", this.scollegaDaScheda);
     this.querySelector("[data-retry]")?.addEventListener("click", () => this.load());
   }
   open(id) { const item = this.items.find((x) => x.id === id); if (item) this.modal(item); }
@@ -256,7 +287,7 @@ class IshtarConnectors extends HTMLElement {
     dialog.querySelector("[data-forget]")?.addEventListener("click", async () => { if (!confirm(t("Vuoi rimuovere l'app sviluppatore di {nome}? Anche l'account collegato verrà scollegato.", { nome: item.nome }))) return; try { await this.request(`/api/connectors/${encodeURIComponent(item.id)}/app`, "DELETE"); this.toast(t("App rimossa")); await this.load(); this.reopen(item.id); } catch (error) { this.result(error.message, true); } });
     dialog.querySelector("[data-import]")?.addEventListener("click", () => this.importa(item));
     dialog.querySelector("[data-test]")?.addEventListener("click", async (event) => { const button = event.currentTarget; button.disabled = true; this.result(t("Verifica in corso…")); try { const result = await this.request(`/api/connectors/${encodeURIComponent(item.id)}/test`, "POST", {}); this.result(result.esito?.ok ? (result.esito.account ? t("Collegamento riuscito: {account}.", { account: result.esito.account }) : t("Collegamento riuscito.")) : result.esito?.errore || t("Verifica non riuscita."), !result.esito?.ok); await this.load(); } catch (error) { this.result(error.message, true); } finally { button.disabled = false; } });
-    dialog.querySelector("[data-disconnect]")?.addEventListener("click", async (event) => { if (!confirm(item.app ? t("Vuoi scollegare {nome}? L'accesso salvato sarà rimosso; l'app sviluppatore resta.", { nome: item.nome }) : t("Vuoi scollegare {nome}? L'accesso salvato sarà rimosso.", { nome: item.nome }))) return; const button = event.currentTarget; button.disabled = true; try { await this.request(`/api/connectors/${encodeURIComponent(item.id)}`, "DELETE"); dialog.close(); this.toast(t("{nome} scollegato", { nome: item.nome })); await this.load(); } catch (error) { this.result(error.message, true); button.disabled = false; } });
+    dialog.querySelector("[data-disconnect]")?.addEventListener("click", async (event) => { if (!confirm(domandaScollega(item))) return; const button = event.currentTarget; button.disabled = true; try { await this.request(`/api/connectors/${encodeURIComponent(item.id)}`, "DELETE"); dialog.close(); this.toast(t("{nome} scollegato", { nome: item.nome })); await this.load(); } catch (error) { this.result(error.message, true); button.disabled = false; } });
   }
   reopen(id) { const item = this.items.find((x) => x.id === id); if (item) { const testo = this.dialog?.querySelector(".il-con-result")?.textContent; this.modal(item); if (testo) this.result(testo); } }
   result(text, error = false) { const el = this.dialog?.querySelector(".il-con-result"); if (el) { el.textContent = text; el.classList.toggle("is-error", error); } }

@@ -77,3 +77,13 @@ html[data-theme=dark] .il-con-field select,html[data-theme=dark] .il-con-field t
 .il-con-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 .il-con-dialog>.il-con-modal-head{flex:none}
 .il-con-dialog>.il-con-modal-body{flex:1;min-height:0;overflow:auto}
+/* App consigliata e gestione dalla scheda in «Collegate» (ticket 21, 23/12/2026). */
+.il-con-consigliata{display:flex;align-items:center;gap:16px;margin:0 0 20px;padding:18px 20px;border-radius:var(--r-lg)}
+.il-con-consigliata .il-con-title h2{margin:0 0 4px;font-size:var(--fs-xl);overflow-wrap:anywhere}
+.il-con-consigliata .il-con-title>p:last-child{margin:0;color:var(--ink-2);font-size:var(--fs-sm);line-height:1.5;text-wrap:pretty}
+.il-con-consigliata .btn{flex:none}
+.il-con-card>.il-con-controllo{min-height:0;margin:8px 0 14px;color:var(--muted);font-size:var(--fs-xs)}
+.il-con-card>footer{flex-wrap:wrap}.il-con-azioni{flex-wrap:wrap}
+@media(max-width:640px){.il-con-consigliata{flex-wrap:wrap;gap:12px;padding:16px}.il-con-consigliata .il-con-title{flex:1 1 180px}.il-con-consigliata .btn{width:100%}}
+/* La pagina App originale resta nel documento sotto la nostra, mai visibile (il segno lo mette connettori.js). */
+html[data-il-app] .view>:not(ishtar-connectors){display:none!important}
