@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MODIFICHE_T13 } from '../tools/bundle-t13.mjs';
 import { MODIFICHE_T16 } from '../tools/bundle-t16.mjs';
+import { MODIFICHE_T17 } from '../tools/bundle-t17.mjs';
 import { superata } from './aiuto-bundle.mjs';
 import {
   vendite, finestra, canaliAccesi, obiettivoMese, conversioneSette, perCollezione, INTERVALLI, INTERVALLI_CRUSCOTTO, CANALI,
@@ -147,8 +148,8 @@ const alias = (s, da) => {
 };
 
 test('bundle serviti: modifiche presenti una volta, conti vecchi della home tolti', () => {
-  // Il ticket 16 riscrive apposta alcuni testi del 13 (spunto, «Adesso», componenti passati a creaCruscotto): quelli si saltano.
-  for (const [k, f] of Object.entries(BUNDLE)) for (const [, a] of MODIFICHE_T13[f]) if (a && !superata(f, a, MODIFICHE_T16)) assert.equal(testo[k].split(a).length - 1, 1, `${k}: «${a.slice(0, 70)}»`);
+  // Il ticket 16 riscrive apposta alcuni testi del 13 (spunto, «Adesso», componenti passati a creaCruscotto) e il 17 quelli di Prodotti: si saltano.
+  for (const [k, f] of Object.entries(BUNDLE)) for (const [, a] of MODIFICHE_T13[f]) if (a && !superata(f, a, MODIFICHE_T16, MODIFICHE_T17)) assert.equal(testo[k].split(a).length - 1, 1, `${k}: «${a.slice(0, 70)}»`);
   assert.ok(!testo.home.includes('function ye(') && !testo.home.includes('function be('), 'serie e confronti dalla tabella demo');
 });
 

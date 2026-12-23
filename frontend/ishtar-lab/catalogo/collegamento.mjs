@@ -1,5 +1,5 @@
 // Regole del collegamento tra pannello e catalogo, senza DOM né rete (verificate in verifiche/collegamento.test.mjs).
-// La coda contiene, per ogni prodotto, solo ciò che è cambiato: i campi rapidi (prezzo, costo, stato) con il valore da cui
+// La coda contiene, per ogni prodotto, solo ciò che è cambiato: i campi rapidi (prezzo, costo, stato, punto di riordino) con il valore da cui
 // si è partiti e le variazioni di scorte e merce in arrivo, ciascuna con un id. Il server scrive un campo solo se il valore
 // attuale è quello di partenza (altrimenti risponde 412) e non conta due volte una variazione già ricevuta: una finestra
 // rimasta indietro non riscrive ciò che è cambiato altrove, e un invio ripetuto dopo un timeout è innocuo. Una modifica
@@ -18,7 +18,7 @@ export const esitoErrore=(stato,erroriServer=0)=>DA_RIPETERE.includes(stato)||(s
 // Vuoto e assente sono la stessa cosa, come nel server (salvataggio.ts).
 const normale=v=>v===undefined||v===null?'':v;
 const uguale=(a,b)=>JSON.stringify(normale(a))===JSON.stringify(normale(b));
-const RAPIDI=['price','cost','status'];
+const RAPIDI=['price','cost','status','reorder'];
 const vuota=voce=>!Object.keys(voce.campi).length&&!voce.movimenti.length;
 
 // Registra in coda un'azione della pagina Prodotti: prima e dopo sono i valori rapidi del prodotto (sincronizza.mjs).

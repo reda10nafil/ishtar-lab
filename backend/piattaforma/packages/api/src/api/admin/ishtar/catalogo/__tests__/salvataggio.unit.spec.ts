@@ -216,3 +216,26 @@ describe("schema della modifica", () => {
   })
 })
 
+describe("punto di riordino dal pannello", () => {
+  const attuale = { name: "Borsa", description: "", material: "", status: "draft", category: "Borse", gender: "", size: "", color: "", demo: false, photos: [], custom: {}, price: 10, cost: 4, stock: 3, reorder: 5, sku: "S" }
+  const config = { categories: [{ id: "pcat_1", name: "Borse" }], fields: [] }
+  const offerta = { prezzo: 10, prezzo_cessione: 4, metadata: {} }
+  it("cambia solo la soglia: né prodotto né offerta da scrivere", () => {
+    expect(preparaModifica(attuale, { reorder: { prima: [5], dopo: 8 } }, config, offerta, "prod_1")).toMatchObject({ conflitti: [], prodotto: null, offerta: null, soglia: 8 })
+  })
+  it("zero è un punto di riordino valido (avvisa solo a scorte finite)", () => {
+    expect(preparaModifica(attuale, { reorder: { prima: [5], dopo: 0 } }, config, offerta, "prod_1").soglia).toBe(0)
+  })
+  it("già al valore richiesto o non toccato: niente da scrivere", () => {
+    expect(preparaModifica(attuale, { reorder: { prima: [4], dopo: 5 } }, config, offerta, "prod_1").soglia).toBeNull()
+    expect(preparaModifica(attuale, { price: { prima: [10], dopo: 12 } }, config, offerta, "prod_1").soglia).toBeNull()
+  })
+  it("cambiato altrove: conflitto con il valore attuale", () => {
+    const { conflitti } = preparaModifica(attuale, { reorder: { prima: [9], dopo: 12 } }, config, offerta, "prod_1")
+    expect(conflitti).toEqual([{ campo: "reorder", attuale: 5, tuo: 12 }])
+    expect(messaggioConflitto(conflitti, [])).toBe("Modifica non salvata: il punto di riordino è stato cambiato altrove (ora 5).")
+  })
+  it("negativo, con la virgola o testo: rifiutato", () => {
+    for (const dopo of [-1, 2.5, "7", null]) expect(() => preparaModifica(attuale, { reorder: { prima: [5], dopo } }, config, offerta, "prod_1")).toThrow(/reorder/)
+  })
+})

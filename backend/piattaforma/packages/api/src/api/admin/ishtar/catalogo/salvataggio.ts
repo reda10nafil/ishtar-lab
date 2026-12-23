@@ -161,6 +161,7 @@ const ETICHETTE: Record<string, [string, string]> = {
   demo: ["il segno «dati dimostrativi»", "è stato cambiato"],
   stock: ["le scorte", "sono state cambiate"],
   incoming: ["le unità in arrivo", "sono state cambiate"],
+  reorder: ["il punto di riordino", "è stato cambiato"],
 }
 const STATI: Record<string, string> = { active: "attivo", draft: "bozza", archived: "archiviato" }
 
@@ -194,8 +195,8 @@ type Configurazione = { categories: { id: string; name: string }[]; fields?: Cam
 
 /**
  * Prepara una modifica del pannello sulla scheda attuale (letta sotto il lucchetto del prodotto): controlla campi e
- * valori, confronta ogni campo con il valore da cui il pannello è partito e decide cosa scrivere nel prodotto e
- * nell'offerta. Con un conflitto non si scrive niente, nemmeno i campi che non ne hanno: la modifica è una sola.
+ * valori, confronta ogni campo con il valore da cui il pannello è partito e decide cosa scrivere nel prodotto,
+ * nell'offerta e, per il punto di riordino, nella voce di magazzino. Con un conflitto non si scrive niente, nemmeno i campi che non ne hanno: la modifica è una sola.
  */
 export function preparaModifica(
   attuale: Record<string, any>,
@@ -246,6 +247,8 @@ export function preparaModifica(
     nuova,
     prodotto: aggiornamentoProdotto(cambiati, nuova, categoriaId, id, contesto),
     offerta: modificaOfferta(offerta, nuova.price, nuova.cost),
+    /** Punto di riordino nuovo, o null se non cambia: si scrive nella voce di magazzino. */
+    soglia: cambiati.has("reorder") ? (nuova.reorder as number) : null,
   }
 }
 

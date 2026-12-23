@@ -293,6 +293,41 @@ export const aggiornaVarianteWorkflow = createWorkflow("ishtar-aggiorna-variante
   return new WorkflowResponse(transform({ input }, ({ input }) => input.variante?.id ?? null))
 })
 
+type SogliaVoce = { voce: string; valore: number }
+type Articoli = {
+  retrieveInventoryItem: (id: string) => Promise<{ id: string; metadata?: Record<string, unknown> | null }>
+  updateInventoryItems: (dati: { id: string; metadata: Record<string, unknown> }) => Promise<unknown>
+}
+
+/**
+ * Punto di riordino dal pannello: la soglia di sicurezza della voce di magazzino, la stessa che si cambia dal Magazzino
+ * (magazzino/lib/soglie.ts). Gli altri metadati della voce restano. L'annullamento rimette la soglia di prima, o null se la
+ * voce seguiva quella dell'azienda, ma solo se nel frattempo nessuno l'ha cambiata di nuovo.
+ */
+const sogliaVoceStep = createStep(
+  "ishtar-soglia-voce",
+  async ({ voce, valore }: SogliaVoce, { container }) => {
+    const lucchetti = container.resolve(Modules.LOCKING) as unknown as Lucchetti
+    const magazzino = container.resolve(Modules.INVENTORY) as unknown as Articoli
+    const prima = await lucchetti.execute([voce], async () => {
+      const { metadata } = await magazzino.retrieveInventoryItem(voce)
+      await magazzino.updateInventoryItems({ id: voce, metadata: { ...(metadata ?? {}), soglia_sicurezza: valore } })
+      return metadata?.soglia_sicurezza ?? null
+    }, { timeout: ATTESA_VOCE })
+    return new StepResponse(voce, { voce, valore, prima })
+  },
+  async (fatta: (SogliaVoce & { prima: unknown }) | undefined, { container }) => {
+    if (!fatta) return
+    const lucchetti = container.resolve(Modules.LOCKING) as unknown as Lucchetti
+    const magazzino = container.resolve(Modules.INVENTORY) as unknown as Articoli
+    await lucchetti.execute([fatta.voce], async () => {
+      const { metadata } = await magazzino.retrieveInventoryItem(fatta.voce)
+      if (metadata?.soglia_sicurezza !== fatta.valore) return
+      await magazzino.updateInventoryItems({ id: fatta.voce, metadata: { ...metadata, soglia_sicurezza: fatta.prima } })
+    }, { timeout: ATTESA_VOCE })
+  }
+)
+
 export type InputModifica = {
   id: string
   /** Solo i campi cambiati del prodotto (titolo, descrizione, materiale, stato, categorie, foto, metadati), o null. */
@@ -301,11 +336,13 @@ export type InputModifica = {
   scorte: InputScorte | null
   /** null se prezzo e costo non cambiano; prices assente se cambia solo il costo, metadata (solo il costo) se cambia. */
   offerta: null | { id: string; prices?: unknown[]; metadata?: Record<string, unknown> }
+  /** Punto di riordino nuovo e voce di magazzino in cui scriverlo, o null se non cambia. */
+  soglia: SogliaVoce | null
   updated_by: string
 }
 
 /**
- * Ordine dei passi: scorte, prodotto, prezzo per ultimo. Le scorte vengono prima perché un conflitto (giacenza cambiata
+ * Ordine dei passi: scorte, punto di riordino, prodotto, prezzo per ultimo. Le scorte vengono prima perché un conflitto (giacenza cambiata
  * da un ordine o da un'altra finestra) ferma il salvataggio prima che si scriva altro. La compensazione dell'offerta
  * toglie i prezzi creati ma non ripristina l'importo di un prezzo aggiornato sul posto: per ultimo, non c'è un passo
  * successivo che possa fallire dopo.
@@ -321,6 +358,10 @@ export const aggiornaProdottoCatalogoWorkflow = createWorkflow("ishtar-aggiorna-
       ...input.scorte!,
       deposito: input.scorte!.deposito ?? (nuovoDeposito as unknown as { id: string }[] | undefined)?.[0]?.id ?? "",
     }]))
+  })
+
+  when({ input }, ({ input }) => Boolean(input.soglia)).then(() => {
+    sogliaVoceStep(transform({ input }, ({ input }) => input.soglia!))
   })
 
   when({ input }, ({ input }) => Boolean(input.prodotto)).then(() => {

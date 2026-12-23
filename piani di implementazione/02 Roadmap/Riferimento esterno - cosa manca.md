@@ -7,7 +7,7 @@ tags: [ishtar-lab, roadmap, riferimento-esterno, controllo]
 
 # Riferimento esterno: cosa manca, voce per voce
 
-Stato al **23/12/2026**: grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
+Stato al **23/12/2026**: Prodotti (sezione 5) aggiornata a fine T17; grafici di Dashboard, Collections e Analytics aggiornati a fine T13 (sezioni 1, 5 e 6), Finanze e Fatture a fine T12, bozze a fine T05. Al 22/12: layout a tutte le larghezze aggiornato a fine T08 (righe di sezione 0, 9, 10 e «Generale»); sezioni 3 e 4 aggiornate a fine T11 passaggi B e C; prima al 21/12 sera; sezione 7 (Clienti) aggiornata a fine fase 4 (T09), sezione 8 (Recensioni) a fine T10, con un confronto a schermo nuovo. Prima: dopo la fase 1 (Finances e Invoices pagine vere nel gruppo Money, Packing board come scheda di Orders), la fase 2 (italiano e inglese), le board a 1024, il menu Money visibile, i suoni dei clic e il pulsante IT/EN in alto.
 
 **Completato il 22/12/2026.** Le sei pagine che mancavano (Discounts, Chats, Email, Apps, Settings, Help center) hanno le sezioni 11-16, con note di analisi `11-sconti.md` … `16-aiuto.md` e confronto a schermo nuovo (riferimento in sola lettura, nostro pannello in «Dati demo»). Le righe «da verificare» delle sezioni 0-10 sono state guardate a schermo dove si poteva; quelle che restano dicono perché. Ogni riga non fatta e ogni difetto annotato ha un ticket (T16-T24 nuovi; T11, T12 e T13 nominano ora le loro voci una per una). Conteggi ed elenchi in fondo: `python tools/elenco_cosa_manca.py`.
 
@@ -195,33 +195,33 @@ Nella colonna Note la fonte dello stato è tra parentesi: (nota 01…10), (avanz
 | Schede Catalog, Stock con contatore, Collections | fatto e provato | nessuno | Catalogue, Inventory (badge), Collections (nota 05) |
 | Ricerca per nome | fatto e provato | nessuno | Anche nota e SKU (nota 05) |
 | Segmento attivi / bozze / archiviati | fatto e provato | nessuno | (nota 05) |
-| Ordinamento (più venduti, prezzo, nome) | manca | T17 | Nessun ordinamento nel bundle dei prodotti (codice) |
+| Ordinamento (più venduti, prezzo, nome) | fatto e provato | T17 | «Ordina» nella barra: più venduti (di partenza), prezzo dal più alto, nome; resta per la sessione (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
 | Vista a griglia o a lista | fatto e provato | nessuno | (nota 05) |
-| Chip di categoria con icona | fatto, forma diversa | T17 | Categorie moda con conteggi; totale 81 su 82 articoli da chiarire (nota 05) |
-| Scheda prodotto: badge di giacenza (disponibili, scorte basse, esaurito, bozza) | fatto, forma diversa | T17 | Solo il numero e «Sold out»; manca «scorte basse» |
+| Chip di categoria con icona | fatto, forma diversa | T17 | Categorie moda con conteggi veri (82 = 82, bozze comprese). Senza icona: il kit non ha icone di abiti e borse, e una candela non le rappresenta (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Scheda prodotto: badge di giacenza (disponibili, scorte basse, esaurito, bozza) | fatto e provato | T17 | «24 disponibili», «Scorte basse · 3», «Esaurito» e «Bozza»: il livello si legge, non solo dal colore (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
 | Scheda prodotto: tipo e peso o taglia | fatto e provato | nessuno | Categoria e taglia (nota 05) |
 | Scheda prodotto: prezzo | fatto e provato | nessuno | (nota 05) |
-| Scheda prodotto: unità vendute negli ultimi 30 giorni | manca | T17 |  |
-| Dettaglio in pannello laterale: immagine, prezzo, varianti, testo | fatto, forma diversa | T17 | Prezzo, descrizione, materiale, taglia, collezioni (nota 05) |
+| Scheda prodotto: unità vendute negli ultimi 30 giorni | fatto e provato | T17 | «N venduti · 30 g» su ogni scheda; stesso conto della Dashboard (`moduli/vendite.mjs`) (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Dettaglio in pannello laterale: immagine, prezzo, varianti, testo | fatto, forma diversa | T17 | Foto grande, prezzo, margine, materiale, taglia, colore, collezioni e campi modificabili: più del riferimento, in ordine diverso (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
 | Dettaglio: tre riquadri (disponibili, venduti in 30 giorni, margine) | fatto e provato | nessuno | (nota 05) |
-| Dettaglio: giorni di copertura al ritmo attuale e punto di riordino | fatto, forma diversa | T17 | Punto di riordino sì (5 per tutti); copertura solo nella tabella Scorte |
-| Dettaglio: totali di sempre (unità, ricavo, costo unitario) | fatto, forma diversa | T17 | Costo per prodotto sì (campo nel catalogo, codice); unità e ricavo di sempre no |
-| Dettaglio: recensioni con stelle | manca | T17 | Le recensioni esistono in Customers › Reviews (T10), non nel dettaglio prodotto |
+| Dettaglio: giorni di copertura al ritmo attuale e punto di riordino | fatto e provato | T17 | «circa N giorni al ritmo attuale» accanto alle scorte; punto di riordino modificabile lì (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Dettaglio: totali di sempre (unità, ricavo, costo unitario) | fatto e provato | T17 | Sezione «Da sempre», dagli ordini veri; zero senza vendite (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Dettaglio: recensioni con stelle | fatto e provato | T17 | Media e ultime tre recensioni pubblicate, con collegamento a Customers › Reviews; quelle da approvare non si vedono (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
 | Dettaglio: pulsanti chiudi e modifica | fatto e provato | nessuno | (nota 05) |
 | Dettaglio: mini-grafico degli ultimi 14 giorni | fatto e provato | T13 · fase 7 | **23/12 (T13 B):** visto con un prodotto venduto (82 pezzi in 14 giorni, demo): `nostro/it/prodotto-14-giorni-1440.png` |
-| Stock: riquadro pezzi sugli scaffali e numero di prodotti | fatto, forma diversa | T17 | «Pezzi disponibili», senza numero di prodotti (nota 05) |
-| Stock: riquadro valore al costo e al prezzo di vendita | fatto, forma diversa | T17 | Solo al costo; il valore cambiava fra due letture (nota 05) |
-| Stock: riquadro prodotti in esaurimento | manca | T17 | C'è il filtro «Needs attention», non il numero in un riquadro |
-| Stock: riquadro esauriti con i nomi | manca | T17 |  |
-| Stock: tabella ordinata per urgenza (copertura al ritmo di 30 giorni) | fatto, forma diversa | T17 | Ordinata dal livello più basso rispetto al punto di riordino (nota 05) |
-| Stock: filtri tutti / bassi / esauriti con conteggio | fatto, forma diversa | T17 | Everything / Needs attention, senza conteggi |
-| Stock: colonne prodotto, barra di livello, quantità, punto di riordino, giorni di copertura | fatto, forma diversa | T17 | Copertura «—» con vendite a zero; tutte le righe dicono «Draft · riordino a 5» (nota 05) |
-| Stock: punto di riordino diverso per ogni prodotto | logica fatta, manca a schermo | T17 | Il campo esiste nei dati del catalogo (predefinito 5, sincronizzato col server) ma non c'è un campo per cambiarlo (codice) |
+| Stock: riquadro pezzi sugli scaffali e numero di prodotti | fatto e provato | T17 | «125 pezzi · 82 prodotti», con i pezzi in arrivo se ce ne sono (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: riquadro valore al costo e al prezzo di vendita | fatto e provato | T17 | Costo e prezzo di vendita. I valori «che cambiavano» erano il contatore animato: si ferma dopo circa un secondo e poi resta uguale (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: riquadro prodotti in esaurimento | fatto e provato | T17 | «Quasi finiti»: al punto di riordino o sotto, esauriti esclusi (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: riquadro esauriti con i nomi | fatto e provato | T17 | I primi due nomi e «altri N» (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: tabella ordinata per urgenza (copertura al ritmo di 30 giorni) | fatto e provato | T17 | Giacenza rispetto al punto di riordino, poi i più venduti; copertura al ritmo dei 30 giorni (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: filtri tutti / bassi / esauriti con conteggio | fatto e provato | T17 | Conteggi uguali alle righe mostrate (82, 7, 69); «In arrivo» compare solo se serve (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: colonne prodotto, barra di livello, quantità, punto di riordino, giorni di copertura | fatto e provato | T17 | Più «Venduti · 30 g». Senza vendite la copertura è «—» con la spiegazione; tolto «Bozza» da ogni riga (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Stock: punto di riordino diverso per ogni prodotto | fatto e provato | T17 | Si scrive nella tabella o nella scheda, si salva con Invio o uscendo dal campo, con «Annulla»; scrittura vera provata dal ponte sul magazzino e rimessa com’era (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
 | Stock: correzione meno/più per riga | fatto e provato | nessuno | (nota 05) |
-| Stock: pulsante di riordino per riga | fatto, forma diversa | T17 | «Ordina» registra la quantità in arrivo (nota 05) |
-| Collections: collezioni come gruppi di prodotti | fatto, forma diversa | T17 | Si creano a mano spuntando i prodotti; oggi nessuna collezione nei dati reali (nota 05, codice) |
-| Collections: numero di prodotti e unità per collezione | fatto, forma diversa | T17 | Numero di prodotti sulla scheda; i pezzi in magazzino no (T17) |
-| Collections: ricavo per collezione | fatto, forma diversa | T17 | Ricavo dei 30 giorni sulla scheda, tolti i rimborsi (T13 C, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`); il periodo del riferimento è da controllare in T17 |
+| Stock: pulsante di riordino per riga | fatto e provato | T17 | «Riordina» segna la quantità in arrivo, poi «Ricevi N» la mette sugli scaffali; tutti e due con «Annulla» (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Collections: collezioni come gruppi di prodotti | fatto e provato | T17 | Si creano a mano spuntando i prodotti; oggi nessuna nei dati reali, dove la pagina è vuota (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Collections: numero di prodotti e unità per collezione | fatto e provato | T17 | «4 prodotti · 0 pezzi in magazzino», singolare giusto (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
+| Collections: ricavo per collezione | fatto, forma diversa | T17 | Ricavo dei 30 giorni, con il periodo scritto accanto; quello del riferimento è un totale più lungo, non dichiarato (T17, 23/12: catture IT/EN in `outputs/riferimento-t17/confronto/`) |
 | Collections: quota delle vendite con barra | fatto e provato | T13 · fase 7 | «N% delle vendite» con la barra; un prodotto in più collezioni conta in ognuna, quindi le quote possono superare insieme il 100% (T13 C, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Collections: unità vendute nel mese | fatto e provato | T13 · fase 7 | «N pezzi in 30 giorni», tolti i resi rimborsati (T13 C, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
 | Collections: grafico a barre delle unità vendute per collezione, 30 giorni | fatto, forma diversa | T13 · fase 7 | Barre orizzontali dalla più alta, col numero in fondo: i nomi lunghi si leggono anche a 390 (T13 C, 23/12: catture IT/EN in `outputs/riferimento-t13/confronto/`) |
@@ -493,7 +493,7 @@ Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fu
 - **Bozze (da T05, 23/12):** «Elimina» nei dati reali dà errore (l'API non ha l'azione) e il pannello non sa creare una bozza («Nuovo ordine» ha solo Crea ordine): vanno fatti insieme, rotta di eliminazione nel backend e «Salva come bozza», altrimenti si accumulano bozze che non si cancellano (T24); riga di una bozza che non corrisponde a un prodotto del catalogo: nome vuoto e miniatura «?» (T24); bozze della demo datate 18-21 dicembre, dopo l'orologio simulato (la scheda ora mostra la data piena; date da riallineare con resi e ingrosso, T24).
 - **Packing board:** risolti in T11 (22/12): messaggio con «Ricarica» e «Tutti gli ordini» se il modulo della board non si carica; a 820 riga con i nomi delle quattro colonne in alto. Aperto: board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
 - **Resi:** risolti in T11 (22/12): stato vuoto in tre casi (nessun reso, nessuno aperto, filtro vuoto); filtro Tutti / Aperti riprovato in demo e con dati reali finti. Aperto: nella demo i resi sono datati dopo l'orologio del pannello (15-21 dicembre contro 30 ottobre), dato dimostrativo da riallineare (T24).
-- **Prodotti:** «Draft» su tutte le righe delle scorte e «Attivi» + «Draft» insieme nel dettaglio (T17); 81 nei chip contro 82 articoli (T17); valore del magazzino e «N sul negozio» che cambiano fra due letture (T17).
+- **Prodotti:** chiusi in T17 (23/12): «Bozza» non è più su ogni riga delle scorte e nel dettaglio c’è un solo stato; i chip contano 82 come gli articoli; il valore del magazzino era il contatore animato, non un dato che cambia («N sul negozio» simula i visitatori, solo nella demo).
 - **Analisi:** ~~conversione a 0,00% con migliaia di visite; «↓ 100%» sul mese in corso; «Top earners» e «Top pages» vuote che sembrano rotte; Sales dimostrativa anche in «Dati reali»~~ risolti il 23/12 (T13 A): stati vuoti del kit con la loro spiegazione, confronti solo su periodi coperti dai dati.
 - **Recensioni:** in inglese «Verified purchase» va a capo sotto la data nelle schede strette (a 1920 con 4 colonne e a 1440), mentre in italiano sta sulla stessa riga (T10, si tiene).
 - **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni» in Ultimo ordine e in cima a Tutti gli ordini (9 ordini, «tra 51 giorni») (T24); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
@@ -525,10 +525,10 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 220 |
-| fatto, forma diversa | 67 |
-| logica fatta, manca a schermo | 1 |
-| manca | 21 |
+| fatto e provato | 237 |
+| fatto, forma diversa | 56 |
+| logica fatta, manca a schermo | 0 |
+| manca | 16 |
 | deciso di non farlo | 9 |
 | bloccato da | 27 |
 | da verificare | 8 |
@@ -543,7 +543,7 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 2 Ordini › All orders e scheda ordine (nota 02) | 21 | 7 | 0 | 0 | 0 | 0 | 0 | 28 |
 | 3 Orders › Packing board (nota 03) | 20 | 3 | 0 | 0 | 0 | 0 | 0 | 23 |
 | 4 Orders › Returns (nota 04) | 12 | 0 | 0 | 2 | 0 | 0 | 0 | 14 |
-| 5 Products › Catalog, Stock, Collections (nota 05) | 13 | 15 | 1 | 5 | 0 | 0 | 0 | 34 |
+| 5 Products › Catalog, Stock, Collections (nota 05) | 30 | 4 | 0 | 0 | 0 | 0 | 0 | 34 |
 | 6 Analytics › Sales, Visitors, Checkout funnel (nota 06) | 15 | 5 | 0 | 0 | 0 | 7 | 0 | 27 |
 | 7 Customers › People e Segments (nota 07) | 25 | 2 | 0 | 0 | 0 | 0 | 0 | 27 |
 | 8 Customers › Reviews (nota 08) | 11 | 2 | 0 | 2 | 2 | 1 | 1 | 19 |
@@ -560,9 +560,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 22** (manca 21, logica fatta ma non a schermo 1).
-- Da portare alla forma del riferimento: 67 (la funzione c'è già; per alcune la proposta è tenerle così).
+- **Da fare per intero: 16** (manca 16, logica fatta ma non a schermo 0).
+- Da portare alla forma del riferimento: 56 (la funzione c'è già; per alcune la proposta è tenerle così).
 - Da guardare a schermo, con il motivo nella riga: 8.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 9.
-- Fatte e provate: 220.
+- Fatte e provate: 237.

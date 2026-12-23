@@ -1,6 +1,6 @@
 // Vendite del pannello (Analytics › Sales e mappa degli acquisti di Analytics › Traffic, ticket 13 passaggio A; Dashboard e
 // Products › Collections, passaggi B e C, 23/12/2026): funzioni pure sullo stato, senza rete. Le usano moduli/analisi.js,
-// moduli/cruscotto.js e moduli/quota-collezioni.js; test in verifiche/moduli-vendite.test.mjs.
+// moduli/cruscotto.js, moduli/quota-collezioni.js e moduli/prodotti.js; test in verifiche/moduli-vendite.test.mjs.
 //
 // Regole:
 // - Ricavo di un ordine = quanto resta al negozio, tolti i rimborsi: lo stesso conto di «trattenuti» nella pagina Orders
@@ -412,21 +412,43 @@ function righeTrattenute(o, resi) {
   });
 }
 
-/** Prodotti che hanno reso di più negli ultimi `giorni` fino a `ora` (righe degli ordini, tolti i rimborsi): [{pid, ricavi, pezzi}]. */
-export function piuRedditizi(stato = {}, ora, giorni = 30, quanti = 6) {
+/**
+ * Pezzi e ricavi di ogni prodotto venduto negli ultimi `giorni` fino a `ora` (righe degli ordini, tolti resi e rimborsi):
+ * Map pid → {pezzi, ricavi}. È il solo conto dei «venduti» per prodotto: lo usano la pagina Prodotti, la Dashboard e le
+ * collezioni, così una borsa ha lo stesso numero dappertutto. Un prodotto regalato (ricavo zero) conta nei pezzi.
+ */
+export function vendutiPerProdotto(stato = {}, ora, giorni = 30) {
   const da = piuGiorni(inizioGiorno(ora), -(giorni - 1));
   const per = new Map();
   for (const o of stato.orders || []) {
     if (!(o?.t >= da && o.t <= ora)) continue;
     for (const r of righeTrattenute(o, stato.returns || [])) {
-      const x = per.get(r.pid) || { pid: r.pid, c: 0, pezzi: 0 };
+      const x = per.get(r.pid) || { c: 0, pezzi: 0 };
       x.c += r.c;
       x.pezzi += r.pezzi;
       per.set(r.pid, x);
     }
   }
-  return [...per.values()].filter(x => x.c > 0).sort((a, b) => b.c - a.c || String(a.pid).localeCompare(String(b.pid)))
-    .slice(0, quanti).map(x => ({ pid: x.pid, ricavi: euro(x.c), pezzi: x.pezzi }));
+  return new Map([...per].map(([pid, x]) => [pid, { pezzi: x.pezzi, ricavi: euro(x.c) }]));
+}
+
+/** Pezzi venduti di un prodotto, giorno per giorno, negli ultimi `giorni` fino a oggi compreso (tolti i resi): [n, …]. */
+export function pezziAlGiorno(stato = {}, ora, pid, giorni = 14) {
+  const secchi = Array.from({ length: giorni }, (_, i) => piuGiorni(inizioGiorno(ora), i - giorni + 1));
+  const serie = secchi.map(() => 0);
+  for (const o of stato.orders || []) {
+    if (!(o?.t >= secchi[0] && o.t <= ora)) continue;
+    let i = giorni - 1;
+    while (o.t < secchi[i]) i--;
+    for (const r of righeTrattenute(o, stato.returns || [])) if (String(r.pid) === String(pid)) serie[i] += r.pezzi;
+  }
+  return serie;
+}
+
+/** Prodotti che hanno reso di più negli ultimi `giorni` fino a `ora` (righe degli ordini, tolti i rimborsi): [{pid, ricavi, pezzi}]. */
+export function piuRedditizi(stato = {}, ora, giorni = 30, quanti = 6) {
+  return [...vendutiPerProdotto(stato, ora, giorni)].map(([pid, x]) => ({ pid, ricavi: x.ricavi, pezzi: x.pezzi })).filter(x => x.ricavi > 0)
+    .sort((a, b) => b.ricavi - a.ricavi || String(a.pid).localeCompare(String(b.pid))).slice(0, quanti);
 }
 
 /**
