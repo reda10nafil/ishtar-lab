@@ -1,5 +1,34 @@
 # Prove a schermo (Playwright)
 
+## Da qui si comincia: lancio unico (piani, ticket 02, 23/12/2026)
+
+Col pannello acceso, dalla radice:
+
+- `node tools/prove-schermo/tutte.mjs --veloci` — dopo ogni modifica: console in demo e in «Dati reali», confronto delle catture, tocco.
+- `node tools/prove-schermo/tutte.mjs` — tutte. Prima di chiudere un ticket; lasciarla in sottofondo, senza altri Chromium.
+- `… tutte.mjs resi ordini` lancia solo le prove il cui nome comincia così; `--insieme=1` una alla volta; `--elenco` dice cosa c'è e cosa resta fuori, con il motivo.
+
+Al massimo tre insieme, e mai due di quelle che ricaricano molto (`pesante` in `elenco.mjs`): il server del pannello apre una
+connessione per ogni file, 134 a ricarica, e quattro prove insieme hanno finito quelle di Windows (pagine ferme 30 secondi,
+23/12/2026). Per lo stesso motivo il lancio aspetta che le connessioni si liberino: se sembra fermo, è quello.
+
+Esce con 0 solo se ogni prova è passata. Una prova fallita in compagnia viene rilanciata da sola: conta il secondo esito, ma il
+resoconto tiene anche il primo («Passate solo da sole»). Esiti e foto in `outputs/prove-schermo/ultimo-giro/`.
+
+- `elenco.mjs`: le prove e ciò che deve risultare da ciascuna. Una prova nuova va qui, con almeno un conteggio, oppure in `FUORI` con il
+  motivo: lo pretende `verifiche/prove-schermo.test.mjs`. `verdetto.mjs` legge gli esiti, `corsie.mjs` decide cosa va insieme. Se una prova si ferma, `esegui.mjs` dice quali richieste erano senza risposta.
+- `catture.mjs`: cinque viste (Dashboard, catalogo, ordini, scheda ordine, finestra) × scuro e chiaro × 1440 e 390, in «Dati demo», con
+  ora ferma, catalogo inventato (`catalogo-finto.mjs`) e rete esterna chiusa. Se una vista cambia esce con 1 e mette in
+  `outputs/catture-differenze/` prima | dopo | punti cambiati. Dopo un cambiamento **voluto e guardato**: `catture.mjs --accetta [vista]`.
+  `--prova` cambia una vista e pretende di trovare solo quella. Il riferimento sta solo su questo PC (`outputs/catture-riferimento/`):
+  il repository è pubblico, e su un altro computer va creato con `--accetta`.
+- `prova-tocco.js`: telefono e tavoletta col dito, su 21 pagine. È il tocco **emulato da Chromium**, non un dito su un telefono vero.
+- `prova-catalogo-gesti.js`: nuovo prodotto, foto, campi personalizzati, importazione CSV, con un server finto nel browser.
+- `browser.mjs`: il Chromium nascosto. `giro-t08.js` accetta `LARGHEZZE=1920,1440` nell'ambiente per guardarne solo alcune.
+- Fuori dal lancio unico restano le prove che scrivono nel database o vogliono dati preparati a parte: sono in `FUORI`.
+
+## Storia, ticket per ticket
+
 Script per `browser_run_code_unsafe` dell'MCP Playwright (parametro `filename`). L'MCP legge file solo dentro `redx/`, quindi restano qui.
 
 - `giro-layout.js`: 15 pagine (dal 21/12 sera Finances, Expenses, Invoices e Packing board con i nuovi indirizzi) del pannello × 1280, 1440, 1920, 820, 390; screenshot a pagina intera e controllo automatico (scorrimento orizzontale, elementi fuori schermo, testi tagliati). Fase 0 in `outputs/riferimento-accertamenti/nostro/`; dal 21/12 sera scrive in `outputs/riferimento-fase1/giro/`, passa da solo in demo e torna su «Dati reali».
@@ -179,7 +208,7 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
 
 - Ticket 23 (23/12), resi, recensioni e ricevute. Tutte con `esegui.mjs`; ogni scrittura si ferma prima del ponte.
   - `prova-resi.js` (`demo` e `reale`, anche insieme, mezzo minuto): scelta all'arrivo, reso di una vendita della cassa, rimborso.
-    Attesi: `falliti: 0`, `inattese: []`, `errori: []`. In demo le scorte non cambiano: il catalogo è quello vero.
+    Attesi: `falliti: 0`, `inattese: []`, `errori: []`. In demo la scorta sale solo nel browser e niente parte.
   - `prova-recensioni-ricevute.js` (`demo` e `reale`): eliminazione, avviso, file della ricevuta. Attesi: `falliti: []`, `errori: []`.
   - `foto-t23.js` (`demo`, circa quattro minuti: lanciarla in background): sette stati IT/EN alle cinque larghezze, più il tema chiaro.
     Attesi: `errori: []`; in `misure` solo le schede di Ordini a 390, che scorrono. Con più di due finestre insieme Chromium è caduto.

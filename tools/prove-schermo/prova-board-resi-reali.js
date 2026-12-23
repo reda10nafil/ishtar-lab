@@ -41,7 +41,7 @@ async (page) => {
 
   const ora = Date.now(), ORA = 36e5, GIORNO = 864e5;
   const iso = ms => new Date(ms).toISOString();
-  const riga = (id, p, q, extra = {}) => ({ id, sku: p.sku, titolo: p.nome, quantita: q, prezzo: p.prezzo, spedite: 0, in_reso: 0, rese: 0, ...extra });
+  const riga = (id, p, q, extra = {}) => ({ id, sku: p.sku, titolo: p.nome, quantita: q, prezzo: p.prezzo, spedite: 0, in_reso: 0, rese: 0, ...extra, rendibili: Math.max(0, (extra.spedite ?? 0) - (extra.in_reso ?? 0) - (extra.rese ?? 0)) });
   const ordine = ({ id, numero, quando, canale = 'online', cliente, righe, evasione, extra = {} }) => {
     const sub = righe.reduce((s, r) => s + r.quantita * r.prezzo, 0), sped = canale === 'online' ? 4.5 : 0;
     return {
@@ -103,7 +103,7 @@ async (page) => {
         const r0 = o?.righe.find(x => x.id === corpo?.righe?.[0]?.id);
         const nuovo = reso({ id: 'ret_t11_5', numero: 11, ordine_id: corpo?.ordine_id, giorni: 0, fase: 'richiesto', voce: { id: r0?.id, titolo: r0?.titolo, nota: corpo?.nota, quantita: corpo?.righe?.[0]?.quantita }, importo: (r0?.prezzo || 0) * (corpo?.righe?.[0]?.quantita || 1) });
         resi.push(nuovo);
-        if (o) { o.resi.push({ fase: 'richiesto' }); r0.in_reso += corpo.righe[0].quantita; }
+        if (o) { o.resi.push({ fase: 'richiesto' }); r0.in_reso += corpo.righe[0].quantita; r0.rendibili -= corpo.righe[0].quantita; }
         return json(route, { id: nuovo.id });
       }
       inattese.push({ metodo: req.method(), percorso: p, corpo });

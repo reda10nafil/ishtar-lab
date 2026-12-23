@@ -41,7 +41,7 @@ async (page) => {
 
   const ora = Date.now(), ORA = 36e5, GIORNO = 864e5;
   const iso = ms => new Date(ms).toISOString();
-  const riga = (id, p, q, extra = {}) => ({ id, sku: p.sku, titolo: p.nome, quantita: q, prezzo: p.prezzo, spedite: 0, in_reso: 0, rese: 0, ...extra });
+  const riga = (id, p, q, extra = {}) => ({ id, sku: p.sku, titolo: p.nome, quantita: q, prezzo: p.prezzo, spedite: 0, in_reso: 0, rese: 0, ...extra, rendibili: Math.max(0, (extra.spedite ?? 0) - (extra.in_reso ?? 0) - (extra.rese ?? 0)) });
   const ordine = ({ id, numero, quando, canale = 'online', cliente, righe, pagamento = 'captured', evasione, extra = {} }) => {
     const sub = righe.reduce((s, r) => s + r.quantita * r.prezzo, 0), sped = canale === 'online' ? 4.5 : 0;
     return {
@@ -127,28 +127,24 @@ async (page) => {
     };
     await page.screenshot({ path: `${USCITA}/ordini-scheda-1440.png` });
     const rimborsa = page.locator('.drawer .il-azioni-ordine button').filter({ hasText: /Rimborsa|Refund/ });
-    if (await rimborsa.count()) {
-      await rimborsa.first().click(); await attesa(500);
-      esito.finestraRimborso = await testo('.il-dialog, dialog[open]');
-      await page.screenshot({ path: `${USCITA}/ordini-rimborsa-1440.png` });
-      await page.locator('[data-indietro]').click(); await attesa(300);
-    }
+    await rimborsa.first().click({ timeout: 5000 }); await attesa(500);
+    esito.finestraRimborso = await testo('dialog.il-azioni-dialog[open]');
+    await page.screenshot({ path: `${USCITA}/ordini-rimborsa-1440.png` });
+    await page.locator('[data-indietro]').click(); await attesa(300);
     await page.keyboard.press('Escape'); await attesa(300);
     await page.evaluate(() => { location.hash = '#/orders/all/order_t11_a'; });
     await attesa(2500);
     esito.schedaA = { titolo: await testo('.drawer .drawer__head h2'), piede: await testo('.drawer .drawer__foot') };
     await page.keyboard.press('Escape'); await attesa(300);
 
-    // 5. Resi: numero nel collegamento; conferma del rimborso (annullata).
+    // 5. Resi: numero dell'ordine nella riga; conferma del rimborso dalla scheda del reso (annullata).
     await page.evaluate(() => { location.hash = '#/orders/returns'; });
     await attesa(2000);
-    esito.resi = await page.evaluate(() => [...document.querySelectorAll('a[href^="#/orders/all/"]')].map(a => a.textContent.trim()));
-    const rimborso = page.locator('button').filter({ hasText: /^(Rimborsa|Refund)$/ });
-    if (await rimborso.count()) {
-      await rimborso.first().click(); await attesa(600);
-      esito.confermaRimborso = await page.evaluate(() => [...document.querySelectorAll('[role=dialog], [role=alertdialog], dialog')].map(d => d.innerText.replace(/\s+/g, ' ')).join(' | '));
-      await page.keyboard.press('Escape'); await attesa(300);
-    }
+    esito.resi = await page.evaluate(() => [...document.querySelectorAll('.il-resi-table tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')));
+    await page.locator('.il-resi-table tbody tr').first().click({ timeout: 5000 }); await page.waitForSelector('.drawer [data-il-reso]'); await attesa(600);
+    await page.locator('.drawer__foot .btn--primary').click(); await attesa(600);
+    esito.confermaRimborso = await page.evaluate(() => [...document.querySelectorAll('[role=dialog], [role=alertdialog], dialog[open]')].filter(d => !d.classList.contains('drawer')).map(d => d.innerText.replace(/\s+/g, ' ')).join(' | '));
+    await page.keyboard.press('Escape'); await attesa(300); await page.keyboard.press('Escape'); await attesa(300);
 
     // 6. Scheda cliente, home, ⌘K.
     if (c1) {

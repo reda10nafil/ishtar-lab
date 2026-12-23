@@ -731,3 +731,17 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - Backend: nessuna migrazione; `GET /admin/cassa` aggiunge `aliquota` a ogni prodotto. Backup `20261223-182318` creato e verificato prima. API riavviata.
 - Prove: pannello 422/422, ponte 11 OK, bundle ok, typecheck 0, backend 579/579, `prova-resi.mjs` e `bozze-chat` ancora verdi. A schermo `prova-quadratura.js` 40/40 con le risposte della copia (IT/EN, cinque larghezze), `giro-console.js` pulito in demo e nei «Dati reali».
 - Limiti: ordini da carrello creati con i flussi di Mercur, non con le rotte pubbliche; il loro incasso resta con tutti i decimali (VEN-03); prenotazioni scadute nel ticket 03.
+- GitHub: ramo `feat/riferimento-esterno-t25`, PR [#27](https://github.com/reda10nafil/ishtar-lab/pull/27) sopra la #26, aperta e non unita.
+
+## 2026-12-23 (notte) — Piani, ticket 02: prove a schermo uniche
+
+- **Lancio unico:** `node tools/prove-schermo/tutte.mjs` esegue 37 prove, legge gli esiti e dice cosa fallisce; `--veloci`, `--elenco`, `--insieme=1`, nomi. Una prova fermata, scaduta, senza esito o senza conteggi non passa mai. Undici prove restano fuori, ognuna con il motivo. File: `tutte`, `elenco`, `verdetto`, `corsie`, `browser` (`.mjs`).
+- **Catture:** `catture.mjs` confronta venti viste con quelle accettate (ora ferma, catalogo inventato, rete esterna chiusa) e mostra prima | dopo | punti cambiati. Il riferimento sta in `outputs/`, mai nel repository.
+- **Tocco:** `prova-tocco.js`, telefono e tavoletta, 21 pagine. **Catalogo:** `prova-catalogo-gesti.js`, prodotto nuovo, foto, campi e CSV.
+- **Corretto nel pannello:** finestre chiuse con Esc che restavano disegnate (`dialog.modal:not([open])`); sedici azioni del registro senza traduzione, ora con un test sull'elenco del server; board dell'ingrosso che non scorreva col dito (`moduli/scorri-board.mjs`, `tools/bundle-p02.mjs`); pulsante delle spese alto 20 px, ora 24; avviso di GSAP in Clienti › Valore senza clienti; «da un import» nelle recensioni.
+- **Corrette undici prove vecchie:** `prova-ordini-reali` saltava in silenzio rimborso e resi; le altre erano ferme a testi, misure o regole superate.
+- **Trovato e non corretto:** nei «Dati reali», lasciando Collezioni quando non ce n'è nessuna, la console scrive «GSAP target not found». Viene dalla transizione del kit, a schermo non cambia nulla; ticket 07.
+- **Connessioni:** il server del pannello ne apre una per ogni file, 134 a ricarica. Quattro prove insieme finivano le 16.384 di Windows e le pagine restavano ferme: le prove pesanti vanno in fila e ogni lancio aspetta che si liberino. Rimedio sul server nel ticket 07.
+- Prove: 37/37 a schermo in 29 minuti, pannello 437/437, ponte 11 OK, bundle ok. Backend e dati non toccati.
+- Backlog: UX-01 e UX-07 fatte; UX-04 parziale, manca la variante (ticket 08).
+- GitHub: ramo `feat/riferimento-esterno-t26`, PR [#28](https://github.com/reda10nafil/ishtar-lab/pull/28) sopra la #27, aperta e non unita.

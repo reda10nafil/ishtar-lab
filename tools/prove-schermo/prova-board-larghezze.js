@@ -33,7 +33,8 @@ async (page) => {
     };
   });
   const out = { demo: {}, bordi: {}, reali: null };
-  const falliti = []; page.on('requestfailed', r => falliti.push(r.url().split('/').pop() + ' ' + r.failure()?.errorText));
+  // Solo i file del pannello: le foto dei prodotti stanno su altri siti, e ERR_ABORTED è una richiesta lasciata a metà cambiando pagina.
+  const falliti = []; page.on('requestfailed', r => r.url().startsWith('http://127.0.0.1:4273/') && r.failure()?.errorText !== 'net::ERR_ABORTED' && falliti.push(r.url().split('/').pop() + ' ' + r.failure()?.errorText));
   await page.goto('about:blank'); await page.goto('http://127.0.0.1:4273/ishtar-lab/#/home'); await pronto();
   // Prima che i dati reali siano letti, imposta('demo') non trova cosa sostituire e la demo resta vuota.
   if (await page.evaluate(() => window.IshtarModuli.modalita !== 'reale')) { await page.evaluate(() => localStorage.setItem('ishtar:modalita-dati', 'reale')); await page.reload(); await pronto(); }

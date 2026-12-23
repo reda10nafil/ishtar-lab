@@ -39,7 +39,7 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Avvio su Linux (script .sh) | Operativo verificato su Ubuntu 26.04 il 12/11 | Preparazione a macchina pulita, avvio, arresto e riavvio con dati conservati, import demo e test; macOS e avvio dopo riavvio del sistema non provati |
 | Isolamento servizi | Verificato storicamente | Porte e volumi dedicati, progetto originale preservato |
 | Branding Ishtar Lab e logo | Applicato | Nessun sottotitolo Ishtar Hub sotto il nome dell'app |
-| Design e navigazione | Operativo verificato (23/12) | Tutte le pagine a sei larghezze, da 1920 a 390, in due lingue; console pulita nelle due modalità. È una prova di aspetto, non di ogni flusso; manca la prova al tocco. |
+| Design e navigazione | Operativo verificato (23/12) | Tutte le pagine a sei larghezze, da 1920 a 390, in due lingue; console pulita nelle due modalità. 37 prove a schermo in un lancio solo, con confronto automatico delle catture e prova al tocco emulata in Chromium (piani, ticket 02). Un dito su un telefono vero non è stato provato. |
 | Prodotti e categorie | Operativo verificato | 82 record DEMO in DB, otto categorie |
 | Creazione/modifica articolo | Operativo verificato | Prodotto temporaneo creato, verificato e rimosso. Dal 12/11 (proposta satria64) salvataggio «tutto o niente» in un solo workflow, provato con guasti provocati; lucchetto per prodotto e SKU. Dal 13/11 solo i campi cambiati, con conflitto se cambiati altrove |
 | Campi configurabili | Operativo verificato / parziale | 14 definizioni; campo numerico altezza provato. Dal 12/11 (proposta satria64) un obbligatorio aggiunto dopo non blocca i prodotti esistenti |

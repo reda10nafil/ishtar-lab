@@ -145,3 +145,11 @@ test('copertura statica di t() e tr() nei moduli aggiunti', () => {
   assert.deepEqual(senzaEn, [], 'frasi italiane senza inglese');
   assert.deepEqual(senzaIt, [], 'frasi inglesi senza italiano');
 });
+
+// Piani, ticket 02 (23/12/2026): sedici azioni del registro comparivano in inglese nelle attività. L'elenco è quello del server.
+test('ogni azione che il server registra ha la sua frase italiana', () => {
+  const rotte = join(RADICE, '..', '..', 'backend', 'piattaforma', 'packages', 'api', 'src', 'api', 'rotte');
+  const azioni = new Set(readdirSync(rotte).filter(f => f.endsWith('.ts')).flatMap(f => [...readFileSync(join(rotte, f), 'utf8').matchAll(/\[\s*"(?:POST|PUT|PATCH|DELETE)",[^\n]*?,\s*"([A-Z][^"]+)"/g)].map(m => m[1])));
+  assert.ok(azioni.size >= 120, `lette solo ${azioni.size} azioni: è cambiata la forma dei file?`);
+  assert.deepEqual([...azioni].filter(a => !dizionari.IT.has(a[0].toLowerCase() + a.slice(1))), []);
+});

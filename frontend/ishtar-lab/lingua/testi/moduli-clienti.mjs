@@ -119,7 +119,7 @@ export const EN = {
   'Acquisto verificato': 'Verified purchase',
   'Prodotto non più nel catalogo': 'Product no longer in the catalogue',
   'Nessuna recensione ancora': 'No reviews yet',
-  'Arriveranno dal negozio online quando sarà attivo, oppure da un import. Qui le pubblichi, le nascondi e rispondi.':
+  'Arriveranno dal negozio online quando sarà attivo, oppure da un’importazione. Qui le pubblichi, le nascondi e rispondi.':
     'They’ll come from the online shop once it’s live, or from an import. Here you publish them, hide them and reply.',
   'Nessuna recensione con questo filtro': 'No reviews match this filter',
   'Prova un altro stato o togli il filtro delle stelle.': 'Try another status or remove the star filter.',

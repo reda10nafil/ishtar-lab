@@ -71,7 +71,7 @@ async (page) => {
     kpi: [...document.querySelectorAll('.il-fin__kpis .kpi')].map(k => k.innerText.replace(/\s+/g, ' ').trim()),
     delta: [...document.querySelectorAll('.il-fin__kpis .delta')].map(d => `${d.className} ${d.textContent.trim()}`),
     costo: document.querySelector('.il-fin__info')?.innerText.replace(/\s+/g, ' ').trim() ?? null,
-    saldoEstratto: document.querySelector('.il-fin__saldo td:last-child')?.textContent.trim(),
+    saldoEstratto: document.querySelector('.il-fin__saldo td:last-child')?.textContent.replace(/\s+/g, ' ').trim(), // come i kpi: fra cifra ed € c'è uno spazio unificatore
     nota: document.querySelector('.il-fin__estratto .il-fin__nota, .il-fin__nota')?.textContent.trim().slice(0, 80),
   }));
   try {
