@@ -638,3 +638,52 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
   .top .top__new { border-radius: 13px; width: 42px; padding: 0; }
   .top .top__new > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* ───── Analisi (moduli/analisi.js): Analytics › Sales e Traffic, rifatte sul riferimento il 23/12 (T13, passaggio A) ───── */
+/* Riga del periodo sopra tutto ciò che cambia con lei: testo a sinistra, selettore .seg del kit a destra. */
+.il-an__periodo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.il-an__periodo-testo { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--fs-sm); }
+.il-an__periodo .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+/* Piede degli indicatori: pillola e testo scorrono sulla stessa riga e vanno a capo insieme; sul telefono restano visibili. */
+.il-an .kpi__foot { display: block; line-height: 1.6; }
+.il-an .kpi__foot .delta { margin-right: 6px; vertical-align: 1px; }
+@media (max-width: 760px) { .il-an .kpi__foot > span { display: inline; } .il-an .kpi__foot > .delta { display: inline-flex; } }
+/* Descrizione a parole del grafico, solo per i lettori di schermo. */
+.il-an__nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.il-an__nota { margin: 0; font-size: var(--fs-sm); }
+/* Traffic con dati reali: le visite non sono misurate (riga sopra gli indicatori, stessi vetri delle note del pannello). */
+.il-an__avviso { margin: 0; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px;
+  background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+.il-an__avviso .ico { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
+.il-an__mesi td b { font-weight: 600; }
+
+/* ───── Dashboard (moduli/cruscotto.js, T13 passaggio B, 23/12) ───── */
+/* Campione tratteggiato della linea del periodo prima: nel pulsante e nella riga del suggerimento (come .area__cmp). */
+.charttip__row i.il-cmp, .chip--ch i.il-cmp { width: 14px; height: 0; border-radius: 0; background: none !important; box-shadow: none !important; border-top: 2px dashed var(--ink-2); }
+.stack-chart .il-cmp-linea { stroke: var(--ink); stroke-width: 2px; opacity: .85; pointer-events: none; }
+.il-cr__quota { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.il-cr__confronto { margin-left: auto; }
+.il-cr__confronto:disabled { cursor: not-allowed; opacity: .5; }
+.il-cr__divisa { margin: 2px 0 16px; }
+/* Obiettivo del mese al posto dell'anello del giorno (quello di oggi sta già nella barra laterale). */
+.il-cr__obiettivo { flex-wrap: wrap; row-gap: 10px; }
+.il-cr__mese { flex: 1; min-width: 0; }
+.il-cr__mese b { display: block; font-weight: 600; }
+.il-cr__mese small { display: block; color: var(--muted); font-weight: 500; }
+.il-cr__righe { flex: 1 0 100%; margin: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.il-cr__righe > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.il-cr__righe dt { color: var(--muted); font-weight: 500; }
+.il-cr__righe dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+/* Telefono: i chip vanno a capo invece di scorrere, così la legenda della linea tratteggiata resta in vista. */
+@media (max-width: 760px) { .il-cr__confronto { margin-left: 0; } .il-cr .hero__chips { flex-wrap: wrap; overflow: visible; margin-right: 0; padding-right: 0; } }
+
+/* ───── Products › Collections (moduli/quota-collezioni.js, T13 passaggio C, 23/12) ───── */
+/* Barra di grandezza, un colore solo: .level del kit è di stato (verde, arancio, rosso) e qui direbbe altro. */
+.il-coll__barra { display: block; height: 6px; border-radius: 6px; background: var(--card-3); overflow: hidden; }
+.il-coll__barra i { display: block; height: 100%; border-radius: inherit; background: var(--data); }
+.il-coll__quota { margin-top: auto; padding-top: 10px; display: grid; gap: 6px; }
+.il-coll__quota small { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.il-coll__quota + .coll__foot { margin-top: 0; }
+.il-coll__grafico { margin-top: var(--gap); }
+.il-coll__grafico .il-coll__barra { height: 10px; }
+.il-coll__grafico .il-motivi__riga span { min-width: 0; overflow-wrap: anywhere; }

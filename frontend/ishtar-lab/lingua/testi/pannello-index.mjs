@@ -43,6 +43,7 @@ export const IT = {
   ' today': ' oggi',
   'of a ': 'su ',
   ' goal': ' di obiettivo',
+  'No daily goal set': 'Nessun obiettivo del giorno',
 
   // Testata
   'Open menu': 'Apri il menu',

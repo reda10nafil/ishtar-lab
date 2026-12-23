@@ -90,3 +90,30 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   - `foto-bozze-riferimento.js`: il riferimento non ha Drafts; apre il suo «New order» a 1920/1440/1280/820/390 e lo chiude con Esc (sola lettura), in `outputs/riferimento-t05/riferimento/bozze-converti-<w>.png`. Per `bozze-<w>` e `bozze-vuoto-<w>` si copiano le catture Orders di T11 (`outputs/riferimento-t11/riferimento/ordini-<w>.png`).
   - `foto-bozze.js`: stato vuoto nei dati reali veri (`bozze-vuoto-<w>`), poi in «Dati demo» le tre bozze (`bozze-<w>`) e il foglio «Converti D-31 in ordine» (`bozze-converti-<w>`, chiuso con Esc), IT e EN, in `outputs/riferimento-t05/nostro/<lingua>/`; misura scorrimento e pulsanti del piede fuori dalla card; torna su «Dati reali». Poi `python tools/prove-schermo/affianca.py --rif outputs/riferimento-t05/riferimento --nostro outputs/riferimento-t05/nostro/it --fuori outputs/riferimento-t05/confronto/it --pagine bozze,bozze-vuoto,bozze-converti --larghezze 1920,1440,1280,820,390` (idem `en`).
   - `prova-bozze-reali.js`: «Dati reali» con due bozze finte servite da `page.route` su `/api/m/ordini/bozze` (ogni richiesta non GET fermata con 503 e registrata): sottotitolo, «da» appeso, nota vuota, nome del prodotto, piede a 1440 e 390, foglio di conversione, stato vuoto; alla fine conta le bozze rimaste (atteso 0).
+
+- Ticket 13, passaggio A (23/12 mattina), Analytics › Sales e Traffic:
+  - `foto-analisi-riferimento.js`: Sales e Traffic del riferimento, sola lettura, a 1920/1440/1280/820/390 (più `*-intera.png` a
+    1440), in `outputs/riferimento-t13/riferimento/`.
+  - `foto-analisi.js`: le nostre due schede in IT e EN alle stesse larghezze; sceglie la cartella dalla modalità del pannello
+    (`nostro/<lingua>/` in «Dati demo», `nostro/reale-<lingua>/` in «Dati reali»); misura scorrimento ed elementi oltre il bordo.
+    Poi `python tools/prove-schermo/affianca.py --rif outputs/riferimento-t13/riferimento --nostro outputs/riferimento-t13/nostro/it
+    --fuori outputs/riferimento-t13/confronto/it --pagine sales,traffic --larghezze 1920,1440,1280,820,390` (idem `en`).
+  - «Dati reali» con ordini finti: `page.context().route('**/api/**')` che serve `/api/m/ordini?tutte=1` e `/api/m/ordini/<id>`
+    (forma di `ordineDaServer` in `moduli/ordini.mjs`) e risponde 403 a ogni richiesta non GET; poi `imposta('reale')` e
+    **`page.reload()`**: l'orologio del pannello (oggi o 30 ottobre della demo) si fissa all'avvio, un `goto` allo stesso
+    indirizzo con un altro frammento non ricarica. Per tornare alla demo: `imposta('demo')` con `reali.has('orders')`, poi
+    `unrouteAll`.
+  - Il tema chiaro non si accende scrivendo `lumelle:theme` a mano: usare il pulsante del tema.
+- Ticket 13, passaggi B e C (23/12 mattina), Dashboard e Products › Collections:
+  - `foto-dashboard-riferimento.js`: Dashboard e Collections del riferimento, sola lettura, alle cinque larghezze, in
+    `outputs/riferimento-t13/riferimento/` (`home-<w>`, `collections-<w>`).
+  - `foto-dashboard.js`: le nostre in «Dati demo» (da accendere prima), IT e EN, più a 1440 i cinque intervalli, il suggerimento,
+    il tema chiaro dal suo pulsante, «Quasi finiti» con una scorta instradata e i 14 giorni di un prodotto venduto. Poi
+    `affianca.py` come sopra con `--pagine home,collections,sales,traffic`.
+  - `prova-cruscotto-reali.js`: passa da sola a «Dati reali» e serve ordini, impostazioni e collezioni finti con le rotte del
+    contesto (ogni richiesta non GET fermata e registrata): 3 e 26 mesi, nessun ordine, obiettivo assente e 300 €, un rimborsato e
+    un annullato di oggi. Attesi: `uguali: true` (totali letti a numero fermo = somma degli ordini), `scritture: []`, `errori: []`,
+    `ordiniFintiDopo: 0`. Con `window.__t13SoloConti = true` nella pagina salta le foto.
+  - Le foto aprono una scheda per larghezza, tutte insieme, ma scattano una alla volta e solo a pagina ferma (`scatta`): insieme il
+    browser può ripetere gli stessi riquadri su tutta l'immagine. `mosse: []` = nessuna presa in movimento.
+  - Dopo ogni giro: `python tools/prove-schermo/controlla-catture.py outputs/riferimento-t13` (elenca le immagini rotte da rifare).

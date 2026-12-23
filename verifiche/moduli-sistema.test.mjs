@@ -42,6 +42,8 @@ test('impostazioni dal server: campi reali dalle API, campi senza corrispettivo 
     freeShip: 50, flat: 4.5, express: 7.95, localPickup: true, themeAccent: 'rose',
   });
   assert.equal(negozioDaServer({ ...NEGOZIO, obiettivo_giornaliero: 1200 }, FONTI, localiDa()).goal, 1200);
+  // L'obiettivo rimasto nel browser è quello della demo: con «Dati reali» conta solo il database.
+  assert.equal(negozioDaServer(NEGOZIO, FONTI, localiDa({ ...LOCALI_PANNELLO, goal: 1600 })).goal, 0);
   // Senza fonti leggibili «stock» resta quello del pannello; senza stato del pannello valori neutri.
   assert.equal(negozioDaServer(NEGOZIO, null, localiDa(LOCALI_PANNELLO)).alerts.stock, false);
   const neutro = negozioDaServer(NEGOZIO, [], localiDa());
