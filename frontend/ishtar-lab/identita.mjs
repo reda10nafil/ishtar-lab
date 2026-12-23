@@ -35,6 +35,28 @@ export function normalizeIshtarIdentity(state) {
     if (settings.vatNo === "GB 318 4420 61") set(settings, "vatNo", "");
     if (String(settings.announcement || "").startsWith("Free UK postage")) set(settings, "announcement", "Catalogo Ishtar Hub");
   }
+  // Collezioni dimostrative: i nomi erano già del negozio, le descrizioni parlavano ancora di candele (ticket 24). Cambiano solo
+  // se sono quelle di partenza; in italiano come i nomi: sono dati, il traduttore del pannello non li tocca.
+  const DESCRIZIONI = {
+    "Salt, fennel and driftwood — the scents that started it": "I capi da cui partire",
+    "Warm, smoky and slow, for the dark months": "Capi e accessori per lei",
+    "Fig, rhubarb and bergamot from the walled garden": "Capi e accessori per lui",
+    "Small, wrapped and ready to post": "Borse, cinture e piccoli dettagli da regalare",
+    "Trimmers, snuffers and matches": "Per tenere in ordine pelle e tessuti",
+  };
+  for (const c of Array.isArray(state.collections) ? state.collections : []) {
+    if (!c || !Object.hasOwn(DESCRIZIONI, c.desc)) continue;
+    // Due collezioni della demo si chiamavano «Selezione Ishtar»: la seconda erano gli attrezzi.
+    if (c.desc === "Trimmers, snuffers and matches" && c.name === "Selezione Ishtar") set(c, "name", "Cura dei capi");
+    set(c, "desc", DESCRIZIONI[c.desc]);
+  }
+  // Corrieri degli ordini dimostrativi: erano quelli inglesi del pannello originale, nel metodo e nella cronologia (ticket 24).
+  const CORRIERI = [[/Royal Mail Tracked 48/g, "Standard delivery"], [/DPD next day/g, "Express delivery"], [/Parcelforce 48 · pallet/g, "Pallet delivery"]];
+  const senzaCorriere = testo => CORRIERI.reduce((s, [re, nuovo]) => s.replace(re, nuovo), testo);
+  for (const o of Array.isArray(state.orders) ? state.orders : []) {
+    if (typeof o?.method === "string") set(o, "method", senzaCorriere(o.method));
+    for (const e of Array.isArray(o?.events) ? o.events : []) if (typeof e?.what === "string") set(e, "what", senzaCorriere(e.what));
+  }
   function visit(value) {
     if (!value || typeof value !== "object") return;
     if (Array.isArray(value)) { value.forEach(visit); return; }

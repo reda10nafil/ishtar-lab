@@ -76,8 +76,9 @@ export function leggiRiordino(testo) {
   return n <= 1_000_000 ? n : null;
 }
 
-/** Pezzi da riordinare: fino al doppio del punto di riordino e almeno 24, come nella Dashboard. */
-export const daRiordinare = p => Math.max(24, num(p.reorder) * 2 - num(p.stock));
+/** Pezzi da riordinare: fino al doppio del punto di riordino, almeno uno. Lo usa anche la Dashboard. (Il minimo di 24 pezzi del
+ *  pannello originale erano i lotti di una cereria: ticket 24.) */
+export const daRiordinare = p => Math.max(1, num(p.reorder) * 2 - num(p.stock));
 
 /** Recensioni pubblicate di un prodotto, dalla più recente, e la loro media (null se non ce ne sono). */
 export function recensioniDelProdotto(recensioni, id) {

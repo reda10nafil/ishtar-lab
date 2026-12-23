@@ -82,7 +82,7 @@ test('nomi in breve, riordino scritto a mano, quantità da riordinare', () => {
   assert.equal(nomiInBreve(['A', 'B', 'C']), 'A, B e un altro');
   assert.equal(nomiInBreve(['A', 'B', 'C', 'D']), 'A, B e altri 2');
   assert.deepEqual(['7', ' 0 ', '1000000', '1000001', '-1', '2,5', '2.5', '', 'x', null].map(leggiRiordino), [7, 0, 1000000, null, null, null, null, null, null, null]);
-  assert.deepEqual([daRiordinare(p('a')), daRiordinare(p('a', { reorder: 60, stock: 10 }))], [24, 110]);
+  assert.deepEqual([daRiordinare(p('a')), daRiordinare(p('a', { reorder: 60, stock: 10 })), daRiordinare(p('a', { reorder: 0, stock: 0 }))], [10, 110, 1]);
   assert.equal(pezziInMagazzino([p('a', { stock: 3 }), p('b', { stock: -1 })]), 3);
 });
 

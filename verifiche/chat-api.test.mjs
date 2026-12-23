@@ -52,7 +52,8 @@ test('rifiuto del server: messaggio, codice e dati (412 della chiusura)', async 
   const errore = await richiesta('/api/conversazioni/conv_1/stato', {metodo: 'POST', corpo: {stato: 'chiusa'}, fetch: finto(412, corpo)}).catch(e => e);
   assert.ok(errore instanceof ErroreRichiesta);
   assert.equal(errore.stato, 412);
-  assert.equal(errore.message, corpo.message);
+  // Il server risponde in inglese; il pannello, in italiano, mostra il messaggio tradotto (lingua/server.mjs).
+  assert.equal(errore.message, 'Il cliente ha scritto di nuovo: leggi i messaggi nuovi prima di concludere');
   assert.equal(errore.codice, 'conflitto');
   assert.equal(errore.dati.nuovi, 2);
 });

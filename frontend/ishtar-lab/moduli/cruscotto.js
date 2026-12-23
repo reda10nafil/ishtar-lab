@@ -16,13 +16,14 @@
 // misurate: conversione «—», nessuna linea inventata per i clienti di ritorno. (La linea del kit parte da 1: la conversione,
 // pochi centesimi, gli va data in punti base o resta piatta.)
 // coda(), venduti(), spunto(), attivita(): dati e testi per le parti rimaste nel bundle.
-import { data } from '../lingua/lingua.mjs';
+import { data, locale } from '../lingua/lingua.mjs';
 import {
   vendite, canaliAccesi, obiettivoMese, conversioneSette, conversioneGiorni, numeriInCima, ultimiOrdini, codaPreparazione,
   piuVenduti, spunto, valoreOrdine, variazione, INTERVALLI_CRUSCOTTO, CANALI, TESTI, TESTI_CRUSCOTTO as T,
 } from './vendite.mjs';
 import { usaPresenze } from './presenze.js';
 import { rigaAttivita } from './attivita.js';
+import { daRiordinare } from './prodotti.mjs';
 
 const reale = () => globalThis.IshtarModuli?.modalita === 'reale';
 const nomeMese = ms => data(ms, { month: 'long' });
@@ -38,6 +39,12 @@ const nonNumero = v => (v === null ? NaN : v); // la pillola del kit non si dise
  */
 export function creaCruscotto(k) {
   const { R, L, fmt } = k;
+  // La pillola del kit è verde con la freccia in su anche quando non cambia niente: una variazione che si scriverebbe «0,0%»
+  // resta neutra, senza freccia (ticket 24).
+  const pillola = (v, chiave) => (Number.isFinite(v) && Math.abs(v) < 5e-4
+    ? R.jsx('span', { className: 'delta il-delta-pari', children: (0).toLocaleString(locale(), { style: 'percent', minimumFractionDigits: 1 }) }, chiave)
+    : R.jsx(k.Delta, { v }, chiave));
+  const Variazione = ({ v }) => pillola(v);
   const j = R.jsx, js = R.jsxs;
   const opzioni = () => ({ reale: reale(), tabella: k.tabella });
 
@@ -46,7 +53,7 @@ export function creaCruscotto(k) {
     return js('div', { className: 'il-cr__numero', children: [
       j('span', { className: 'hero__label', children: nome }),
       js('div', { className: 'il-cr__valore', children: [j(k.Numero, { value: valore, format: formato, className: 'il-cr__cifra' }), lato ?? null] }),
-      js('small', { className: 'muted', children: v === null ? TESTI.nienteDaConfrontare : [j(k.Delta, { v }, 'd'), ' ', su] }),
+      js('small', { className: 'muted', children: v === null ? TESTI.nienteDaConfrontare : [pillola(v, 'd'), ' ', su] }),
     ] });
   }
 
@@ -83,7 +90,7 @@ export function creaCruscotto(k) {
           j('span', { className: 'hero__label', children: T.titolo[id] }),
           js('div', { className: 'hero__num', children: [
             j(k.Numero, { value: a.totale, format: fmt.decimali, className: 'hero__value', duration: 0.9 }),
-            a.variazione === null ? null : j(k.Delta, { v: a.variazione }),
+            a.variazione === null ? null : pillola(a.variazione),
           ] }),
           j('small', { className: 'muted', children: a.variazione !== null ? T.rispetto[id] : a.linea ? T.primaVuoto : TESTI.nienteDaConfrontare }),
         ] }),
@@ -238,7 +245,7 @@ export function creaCruscotto(k) {
   }
 
   return {
-    Eroe, Obiettivo, Adesso, Ultimi, riquadri, coda, venduti, spunto: spuntoTesti, attivita, valore: valoreOrdine, reale, variazione,
+    Eroe, Obiettivo, Adesso, Ultimi, riquadri, coda, venduti, spunto: spuntoTesti, attivita, valore: valoreOrdine, reale, variazione, Variazione, daRiordinare,
     testi: {
       ...T, nonMisurate: TESTI.nonMisurateBreve, vendutiVuoti: TESTI.redditiziVuoti, vendutiVuotiTesto: TESTI.redditiziVuotiTesto,
       pezzi: o => T.articoli((o.lines || []).reduce((s, r) => s + (Number(r.qty) || 0), 0)),

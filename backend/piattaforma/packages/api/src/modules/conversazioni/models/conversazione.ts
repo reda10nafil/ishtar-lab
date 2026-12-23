@@ -13,6 +13,8 @@ export const Conversazione = model
     oggetto: model.text().nullable(),
     ultimo_messaggio_il: model.dateTime(),
     ultimo_estratto: model.text(),
+    /** Di chi è `ultimo_estratto`: «uscita» del team, «entrata» del cliente. Null solo se non si sa. */
+    ultima_direzione: model.enum(["entrata", "uscita"]).nullable(),
     non_letti: model.number().default(0),
     messaggi: model.hasMany(() => Messaggio, { mappedBy: "conversazione" }),
   })

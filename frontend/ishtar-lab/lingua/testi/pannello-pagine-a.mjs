@@ -28,6 +28,10 @@ export const IT = {
   'Fulfilment': 'Evasione',
   'Total': 'Totale',
   'Walk-in': 'Cliente al banco',
+  'This return is no longer in the list.': 'Questo reso non è più nell’elenco.',
+  'This customer is no longer in the list.': 'Questo cliente non è più nell’elenco.',
+  'This product is no longer in the catalogue.': 'Questo prodotto non è più nel catalogo.',
+  'No customer given': 'Cliente non indicato',
   'All': 'Tutti',
   'To pack': 'Da preparare',
   'Unpaid': 'Non pagati',
@@ -67,7 +71,6 @@ export const IT = {
   'All returns': 'Tutti i resi',
   ' · order ': ' · ordine ',
   'Waiting on you to approve': 'In attesa della tua approvazione',
-  'Return label emailed — waiting for the parcel': 'Etichetta di reso inviata — in attesa del pacco',
   'Back in the workshop and checked': 'Rientrato in laboratorio e controllato',
   'Refunded to the original card': 'Rimborsato sulla carta originale',
   'Approve': 'Approva',
@@ -77,6 +80,7 @@ export const IT = {
   'Every return has been refunded. Nice.': 'Tutti i resi sono stati rimborsati. Ottimo.',
 
   // ── Panoramica (home) ──
+  ' order': ' ordine',
   ' orders': ' ordini',
   ', and ': ' e ',
   ' is running low.': ' sta finendo.',
@@ -242,7 +246,7 @@ export const IT = {
   'No orders yet': 'Nessun ordine ancora',
   'No customers yet': 'Nessun cliente ancora',
   'Customers appear here when you add them or import them.': 'I clienti compaiono qui quando li aggiungi o li importi.',
-  'Shoppers by town · Brighton is home turf': 'Clienti per città · Brighton è casa nostra',
+  'Shoppers by town': 'Clienti per città',
   'customers': 'clienti',
 
   // ── Analisi (analytics): vendite, visite, report ──
@@ -284,8 +288,7 @@ export const IT = {
   // ── Canali di vendita (channels): negozio online, cassa, ingrosso ──
   'Online shop': 'Negozio online',
   'Wholesale': 'Ingrosso',
-  'Ishtar Hub — what visitors see, and who is looking right now.': 'Ishtar Hub — cosa vedono i visitatori e chi sta guardando adesso.',
-  'Opening Ishtar Hub in a new tab': 'Apro Ishtar Hub in una nuova scheda',
+  'The online shop has no public address yet.': 'Il negozio online non ha ancora un indirizzo pubblico.',
   'Visit shop': 'Visita il negozio',
   'New deal': 'Nuova trattativa',
   'Storefront preview': 'Anteprima del negozio',
@@ -294,7 +297,7 @@ export const IT = {
   'Your announcement goes here': 'Qui va il tuo annuncio',
   'Shop · Collections · Story · Stockists': 'Negozio · Collezioni · Storia · Rivenditori',
   'Look & message': 'Aspetto e messaggio',
-  'Saved to the live shop as you go': 'Si salva sul negozio online mentre scrivi',
+  'Saved as you go': 'Si salva mentre scrivi',
   'Announcement bar': 'Barra degli annunci',
   'changed the announcement bar': 'ha cambiato la barra degli annunci',
   'Announcement bar updated': 'Barra degli annunci aggiornata',
@@ -304,7 +307,8 @@ export const IT = {
   'Sea': 'Mare',
   'Sand': 'Sabbia',
   'Visiting now': 'In visita ora',
-  'By town · updates every few seconds': 'Per città · si aggiorna ogni pochi secondi',
+  'By town · sample numbers': 'Per città · numeri di esempio',
+  'Visits to the online shop aren’t measured yet.': 'Le visite al negozio online non sono ancora misurate.',
   'Elsewhere': 'Altrove',
   'Pages': 'Pagine',
   'Hide one to take it off the menu without deleting it': 'Nascondine una per toglierla dal menu senza eliminarla',
@@ -354,7 +358,7 @@ export const IT = {
   'Stockist': 'Rivenditore',
   'What it’s for': 'Oggetto',
   'Spring restock': 'Riassortimento di primavera',
-  'Value at trade': 'Valore all’ingrosso',
+  'Value at trade (€)': 'Valore all’ingrosso (€)',
   'Add deal': 'Aggiungi trattativa',
   'Stage': 'Fase',
   'Contact': 'Contatto',
@@ -364,8 +368,6 @@ export const IT = {
   'Move to': 'Sposta in',
   'Drop a deal here': 'Rilascia qui una trattativa',
   ' units': ' pezzi',
-  'Independent shops carrying Ishtar Hub': 'Negozi indipendenti che vendono Ishtar Hub',
-  ' orders · 30d': ' ordini · 30 g',
 };
 
 // Mappe per le regole che scelgono la parola giusta.
@@ -433,8 +435,11 @@ export const REGOLE = [
   [/^([\d.,]+) days of (sales|orders|average order|units|visits) exported$/, m => `${m[1]} giorni di ${MISURA[m[2]]} esportati`],
 
   // Canali: negozio online
-  [/^(.+) is on the till today\.$/, '$1 è in cassa oggi.'],
+  [/^(.+) — what visitors see\.$/, '$1 — quello che vedono i visitatori.'],
+  [/^(.+) · sales made in person\.$/, '$1 · vendite di persona.'],
+  [/^1 independent shop stocks (.+)\. Drag a deal to move it on\.$/, '1 negozio indipendente vende $1. Trascina una trattativa per farla avanzare.'],
   [/^([\d.,]+) independent shops stock (.+)\. Drag a deal to move it on\.$/, '$1 negozi indipendenti vendono $2. Trascina una trattativa per farla avanzare.'],
+  [/^Independent shops carrying (.+)$/, 'Negozi indipendenti che vendono $1'],
   [/^(.+) showing$/, '$1 visibile'],
   [/^(.+) is on the menu$/, '$1 è nel menu'],
   [/^(.+) hidden$/, '$1 tolta dal menu'],

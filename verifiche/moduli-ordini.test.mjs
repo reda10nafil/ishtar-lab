@@ -50,7 +50,7 @@ test('ordine dal server nella forma del pannello', () => {
   const o = ordineDaServer(SCHEDA, risolvi);
   assert.deepEqual(o, {
     id: 'order_1', n: 1004, t: Date.parse(SCHEDA.creato_il), customer: 'cus_1', channel: 'online',
-    lines: [{ pid: 'prod_A', qty: 1, price: 89.9 }, { pid: null, qty: 2, price: 5 }],
+    lines: [{ pid: 'prod_A', qty: 1, price: 89.9 }, { pid: null, qty: 2, price: 5, titolo: 'Prodotto di un’altra azienda' }],
     discount: 0, shipping: 5, pay: 'paid', fulfil: 'packed', method: 'Corriere espresso',
     events: [
       { t: Date.parse('2026-11-20T10:00:00.000Z'), what: 'Order placed on the online shop' },
@@ -139,6 +139,8 @@ test('risolutore: SKU, poi nome solo se unico, altrimenti null', () => {
   // Stesso prodotto e prezzo in due righe (due aziende): una riga sola.
   assert.deepEqual(righeOrdine([{ sku: 'SKU-001', quantita: 1, prezzo: 10 }, { sku: 'SKU-001', quantita: 2, prezzo: 10 }, { sku: 'X', quantita: 1, prezzo: 1 }, { sku: 'Y', quantita: 1, prezzo: 1 }], risolvi),
     [{ pid: 'prod_A', qty: 3, price: 10 }, { pid: null, qty: 1, price: 1 }, { pid: null, qty: 1, price: 1 }]);
+  // Senza un prodotto del catalogo resta il titolo del database.
+  assert.deepEqual(righeOrdine([{ sku: 'X', titolo: ' Fuori catalogo ', quantita: 1, prezzo: 1 }], risolvi), [{ pid: null, qty: 1, price: 1, titolo: 'Fuori catalogo' }]);
   assert.deepEqual(eventiDa({ creato_il: '2026-11-01T00:00:00.000Z' }), [{ t: Date.parse('2026-11-01T00:00:00.000Z'), what: 'Order created' }]);
 });
 
@@ -247,7 +249,7 @@ test('bozza dal server', () => {
     righe: [{ id: 'ordli_d1', titolo: 'Borsa Tela', prezzo: 25, quantita: 2 }, { id: 'ordli_d2', titolo: 'Tosca', prezzo: 9, quantita: 1 }] }, risolvi);
   assert.deepEqual(b, {
     id: 'D-31', ref: 'order_d1', t: Date.parse('2026-11-19T08:00:00.000Z'), customer: 'cus_1',
-    lines: [{ pid: 'prod_B', qty: 2, price: 25, rid: 'ordli_d1' }, { pid: null, qty: 1, price: 9, rid: 'ordli_d2' }], note: '', by: null,
+    lines: [{ pid: 'prod_B', qty: 2, price: 25, rid: 'ordli_d1' }, { pid: null, qty: 1, price: 9, rid: 'ordli_d2', titolo: 'Tosca' }], note: '', by: null,
   });
 });
 
@@ -483,9 +485,14 @@ test('bozza senza indirizzo o con un altro cliente: dati dalla scheda del client
   assert.equal(corpo.aggiunte, undefined);
 });
 
-test('bozze: eliminazione e modifiche non disponibili', async () => {
+test('bozze: eliminazione dal database', async () => {
   const { api, chiamate } = finta();
-  await assert.rejects(bozze.elimina(BOZZA, contesto(api)), NonSupportato);
+  await bozze.elimina(BOZZA, contesto(api));
+  assert.deepEqual(scritture(chiamate).map(c => [c.method, c.path]), [['DELETE', '/api/m/ordini/bozze/order_d1']]);
+});
+
+test('bozze: modifiche non disponibili', async () => {
+  const { api, chiamate } = finta();
   await assert.rejects(bozze.aggiorna(BOZZA, { ...BOZZA, note: 'x' }), NonSupportato);
   await bozze.aggiorna(BOZZA, { ...BOZZA, lines: [{ ...BOZZA.lines[0], pid: 'prod_C' }, BOZZA.lines[1]] });
   assert.equal(chiamate.length, 0);

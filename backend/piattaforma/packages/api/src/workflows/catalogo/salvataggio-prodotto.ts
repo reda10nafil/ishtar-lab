@@ -293,37 +293,48 @@ export const aggiornaVarianteWorkflow = createWorkflow("ishtar-aggiorna-variante
   return new WorkflowResponse(transform({ input }, ({ input }) => input.variante?.id ?? null))
 })
 
-type SogliaVoce = { voce: string; valore: number }
+type SogliaVoci = { voci: string[]; valore: number }
 type Articoli = {
   retrieveInventoryItem: (id: string) => Promise<{ id: string; metadata?: Record<string, unknown> | null }>
   updateInventoryItems: (dati: { id: string; metadata: Record<string, unknown> }) => Promise<unknown>
 }
 
 /**
- * Punto di riordino dal pannello: la soglia di sicurezza della voce di magazzino, la stessa che si cambia dal Magazzino
+ * Punto di riordino dal pannello: la soglia di sicurezza di ogni voce di magazzino dell'offerta, la stessa che si cambia dal Magazzino
  * (magazzino/lib/soglie.ts). Gli altri metadati della voce restano. L'annullamento rimette la soglia di prima, o null se la
  * voce seguiva quella dell'azienda, ma solo se nel frattempo nessuno l'ha cambiata di nuovo.
  */
 const sogliaVoceStep = createStep(
   "ishtar-soglia-voce",
-  async ({ voce, valore }: SogliaVoce, { container }) => {
+  async ({ voci, valore }: SogliaVoci, { container }) => {
     const lucchetti = container.resolve(Modules.LOCKING) as unknown as Lucchetti
     const magazzino = container.resolve(Modules.INVENTORY) as unknown as Articoli
-    const prima = await lucchetti.execute([voce], async () => {
-      const { metadata } = await magazzino.retrieveInventoryItem(voce)
-      await magazzino.updateInventoryItems({ id: voce, metadata: { ...(metadata ?? {}), soglia_sicurezza: valore } })
-      return metadata?.soglia_sicurezza ?? null
+    const prima = await lucchetti.execute(voci, async () => {
+      const lette = await Promise.all(voci.map((voce) => magazzino.retrieveInventoryItem(voce)))
+      const scrivi = (i: number, soglia: unknown) => magazzino.updateInventoryItems({ id: voci[i], metadata: { ...(lette[i].metadata ?? {}), soglia_sicurezza: soglia } })
+      const propria = (i: number) => lette[i].metadata?.soglia_sicurezza ?? null
+      let fatte = 0
+      try {
+        for (; fatte < voci.length; fatte += 1) await scrivi(fatte, valore)
+      } catch (errore) {
+        // Un passo fallito a metà non arriva all'annullamento: le voci già scritte si rimettono qui.
+        for (let i = 0; i < fatte; i += 1) await scrivi(i, propria(i))
+        throw errore
+      }
+      return voci.map((_, i) => propria(i))
     }, { timeout: ATTESA_VOCE })
-    return new StepResponse(voce, { voce, valore, prima })
+    return new StepResponse(voci, { voci, valore, prima })
   },
-  async (fatta: (SogliaVoce & { prima: unknown }) | undefined, { container }) => {
+  async (fatta: (SogliaVoci & { prima: unknown[] }) | undefined, { container }) => {
     if (!fatta) return
     const lucchetti = container.resolve(Modules.LOCKING) as unknown as Lucchetti
     const magazzino = container.resolve(Modules.INVENTORY) as unknown as Articoli
-    await lucchetti.execute([fatta.voce], async () => {
-      const { metadata } = await magazzino.retrieveInventoryItem(fatta.voce)
-      if (metadata?.soglia_sicurezza !== fatta.valore) return
-      await magazzino.updateInventoryItems({ id: fatta.voce, metadata: { ...metadata, soglia_sicurezza: fatta.prima } })
+    await lucchetti.execute(fatta.voci, async () => {
+      for (const [i, voce] of fatta.voci.entries()) {
+        const { metadata } = await magazzino.retrieveInventoryItem(voce)
+        if (metadata?.soglia_sicurezza !== fatta.valore) continue
+        await magazzino.updateInventoryItems({ id: voce, metadata: { ...metadata, soglia_sicurezza: fatta.prima[i] } })
+      }
     }, { timeout: ATTESA_VOCE })
   }
 )
@@ -336,8 +347,8 @@ export type InputModifica = {
   scorte: InputScorte | null
   /** null se prezzo e costo non cambiano; prices assente se cambia solo il costo, metadata (solo il costo) se cambia. */
   offerta: null | { id: string; prices?: unknown[]; metadata?: Record<string, unknown> }
-  /** Punto di riordino nuovo e voce di magazzino in cui scriverlo, o null se non cambia. */
-  soglia: SogliaVoce | null
+  /** Punto di riordino nuovo e voci di magazzino in cui scriverlo (tutte quelle dell'offerta), o null se non cambia. */
+  soglia: SogliaVoci | null
   updated_by: string
 }
 

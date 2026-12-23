@@ -611,6 +611,11 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 @media (width >= 761px) and (height <= 799px) {
   html.is-rail .snav .snav__item, html.is-rail .snav-fondo .snav__item { height: 32px; }
 }
+/* Fra 900 e 949 px (761×900: ticket 24) l'obiettivo resta, ma mancavano 42 px e Ingrosso finiva sotto il taglio. */
+@media (width >= 761px) and (900px <= height <= 949px) {
+  html.is-rail .snav .snav__item, html.is-rail .snav-fondo .snav__item { height: 36px; }
+  html.is-rail .snav .snav__group { margin-top: 8px; margin-bottom: 4px; }
+}
 
 /* Tutti gli ordini fra 1024 e 1439 px: la tabella era larga 1032 px in 960-972 e la colonna Totale finiva fuori vista
    (il riferimento a 1280 mostra tutte le colonne). Celle con 10 px di margine laterale invece di 14. A 820 e sul telefono
@@ -852,3 +857,6 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }
+
+/* Variazione che non cambia (ticket 24): la pillola del kit senza verde né freccia. */
+.il-delta-pari { color: var(--muted); background: var(--line); }

@@ -97,6 +97,16 @@ export function rimborsatoDi(o, resi = [], totale = () => 0) {
 export const trattenuto = (righe = [], resi = [], totale = () => 0) =>
   soldi(righe.reduce((s, o) => s + Math.max(0, (Number(totale(o)) || 0) - rimborsatoDi(o, resi, totale)), 0));
 
+// Scheda dell'ordine: i rimborsi, sotto il totale, e quanto resta. Una voce per ogni reso rimborsato; con i dati reali quello
+// che risulta rimborsato in più, senza un reso, è una voce senza numero.
+export function rimborsiOrdine(o, resi = [], totale = 0) {
+  const voci = resi.filter(r => String(r.order) === String(o.id) && r.step === 3 && r.refund > 0).map(r => ({ id: r.id, importo: soldi(r.refund) }));
+  const deiResi = soldi(voci.reduce((s, v) => s + v.importo, 0));
+  const inTutto = Math.max(deiResi, rimborsatoDi(o, resi, () => totale));
+  if (inTutto > deiResi) voci.push({ id: null, importo: soldi(inTutto - deiResi) });
+  return { voci, resta: soldi(Math.max(0, totale - inTutto)) };
+}
+
 // Pagine: la pagina chiesta riportata nei limiti; numeri con «…» dove ne mancano (1 … 4 5 6 … 44).
 export function pagine(totale, perPagina = PER_PAGINA_PREDEFINITO, pagina = 1) {
   const quante = Math.max(1, Math.ceil((Number(totale) || 0) / perPagina));

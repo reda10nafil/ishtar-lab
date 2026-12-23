@@ -21,6 +21,7 @@ import {
 } from './finanza.mjs';
 import { CATEGORIE_SPESA, nomeCategoria, coloreCategoria, filtraSpese, speseDemo, erroreSpesa, spese as adattatoreSpese } from './spese.mjs';
 import { grandezza, eImmagine } from './ricevute.mjs';
+import { tieniTasti } from './finestre.js';
 import { scegliFile, preparaFile, inviaFile, togliFile, leggiFile } from './ricevute.js';
 import { t, soldi, data, giorno as giornoCalendario, locale, lingua } from '../lingua/lingua.mjs';
 
@@ -265,7 +266,7 @@ function finestra(titolo, corpo, chiusa) {
   const chiudi = () => { if (d.open) d.close(); fine(); };
   d.querySelector('.il-close').onclick = chiudi;
   d.addEventListener('close', fine);
-  d.showModal();
+  tieniTasti(d).showModal();
   return { d, chiudi };
 }
 

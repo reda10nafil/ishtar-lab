@@ -20,6 +20,8 @@ import {
 } from './fatture.mjs';
 import { t, soldi, giorno as giornoCalendario } from '../lingua/lingua.mjs';
 import { ragioneDaStampare } from './impostazioni.mjs';
+import { stampaDocumento } from './stampa.js';
+import { tieniTasti } from './finestre.js';
 
 const FILTRO = 'ishtar:fatture-filtro';
 const FILTRI = [['', t('Tutte')], ['bozza', t('Bozze')], ['inviata', t('Inviate')], ['scaduta', t('Scadute')], ['pagata', t('Pagate')], ['annullata', t('Annullate')]];
@@ -225,22 +227,11 @@ function finestra(titolo, corpo, classe = '', ritorno = null) {
   const chiudi = () => { if (d.open) d.close(); d.remove(); };
   d.querySelector('.il-close').onclick = chiudi;
   d.addEventListener('close', () => { d.remove(); if (ritorno) setTimeout(() => { if (fuocoPerso()) ritorno(); }, 0); });
-  d.showModal();
+  tieniTasti(d).showModal();
   return { d, chiudi };
 }
 
-// Stampa del solo documento: una copia fuori dalle finestre, mostrata solo da @media print (moduli.css).
-function stampa(f) {
-  document.querySelector('.il-fat-stampa')?.remove();
-  const copia = document.createElement('div');
-  copia.className = 'il-fat-stampa';
-  copia.innerHTML = htmlDocumento(f, oggi());
-  document.body.append(copia);
-  document.documentElement.classList.add('il-stampa');
-  const pulisci = () => { document.documentElement.classList.remove('il-stampa'); copia.remove(); window.removeEventListener('afterprint', pulisci); };
-  window.addEventListener('afterprint', pulisci);
-  window.print();
-}
+const stampa = f => stampaDocumento(htmlDocumento(f, oggi()));
 
 const attesa = ms => new Promise(r => setTimeout(r, ms));
 // La scheda laterale del kit si chiude con un'animazione: le finestre si aprono quando non c'è più.

@@ -4,12 +4,14 @@
 // le chiamate dopo, finché non si rilancia: la seconda volta lo toglie. Stato in page.context().__chat (righe, messaggi,
 // scritture, invii), così un'altra prova può far arrivare un messaggio con __chat.arriva(id, testo) o spegnere il server
 // per la prossima risposta con __chat.guasti = 1.
-// Uso: browser_run_code_unsafe con filename. Nomi e testi inventati.
+// Dal ticket 24 in «Dati demo» la Chat è vuota: si usa in «Dati reali». Con usaCliente(dati, ordini) la cliente e i suoi
+// ordini compaiono anche nel pannello (/api/m/clienti e /api/m/ordini finti), dove il database vero non ne ha.
+// Uso: browser_run_code_unsafe con filename, o esegui.mjs reale chat-finte.js <prova>. Nomi e testi inventati.
 async (page) => {
   const c = page.context();
   if (c.__chat) { await c.unroute('**/api/**', c.__chat.rotta); delete c.__chat; return 'chat finte tolte'; }
   const fa = minuti => new Date(Date.now() - minuti * 60000).toISOString();
-  const riga = (id, canale, nome, recapito, stato, non_letti, minuti, estratto, piu = {}) => ({ id, canale, stato, nome, recapito, estratto, oggetto: null, non_letti, ultimo_messaggio_il: fa(minuti), cliente_id: null, identita_id: `ide_${id}`, ...piu });
+  const riga = (id, canale, nome, recapito, stato, non_letti, minuti, estratto, piu = {}) => ({ id, canale, stato, nome, recapito, estratto, oggetto: null, non_letti, ultimo_messaggio_il: fa(minuti), cliente_id: null, identita_id: `ide_${id}`, ultima_direzione: stato === 'in_attesa' ? 'uscita' : 'entrata', ...piu });
   const righe = [
     riga('cv_1', 'telegram', 'Giulia Prova', '@giulia_prova', 'aperta', 2, 4, 'La taglia M è ancora disponibile?'),
     riga('cv_2', 'sito', null, null, 'aperta', 1, 38, 'Buongiorno, spedite anche in Svizzera?'),
@@ -53,13 +55,20 @@ async (page) => {
         invii.push({ id, testo });
         if (c.__chat.guasti > 0) { c.__chat.guasti -= 1; return dai({ message: 'Service unavailable' }, 503); }
         const m = battuta(`m${Date.now()}`, 'uscita', testo, 0, { id_client: id });
-        messaggi[r.id].push(m); Object.assign(r, { estratto: testo, ultimo_messaggio_il: m.quando, non_letti: 0, stato: 'in_attesa' });
+        messaggi[r.id].push(m); Object.assign(r, { estratto: testo, ultimo_messaggio_il: m.quando, non_letti: 0, stato: 'in_attesa', ultima_direzione: 'uscita' });
         return dai({ messaggio: m });
       }
     }
     if (pezzi[0] === 'clienti' && metodo === 'GET') {
       if (pezzi[1] === cliente.id) return dai({ cliente, ordini: ordiniCliente });
       if (!pezzi[1] && u.searchParams.get('q')) { const q1 = u.searchParams.get('q').toLowerCase(), clienti = [cliente].filter(x => `${x.nome} ${x.cognome} ${x.email}`.toLowerCase().includes(q1)); return dai({ clienti, conteggio: clienti.length }); }
+    }
+    if (c.__chat.nelPannello && metodo === 'GET' && pezzi[0] === 'm' && pezzi.length <= 3) {
+      const scheda = o => ({ canale: 'online', cliente: { id: cliente.id }, righe: [{ id: `r_${o.id}`, titolo: 'Capo di prova', sku: null, quantita: 1, prezzo: o.totale }], importi: { spedizione: 0, sconti: 0 }, pagamento: 'captured', cronologia: [], consegna: [], azioni: {}, ...o });
+      if (pezzi[1] === 'clienti' && !pezzi[2]) return dai({ clienti: [cliente], conteggio: 1 });
+      if (pezzi[1] === 'ordini' && !pezzi[2]) return dai({ ordini: ordiniCliente.map(scheda), conteggio: ordiniCliente.length });
+      const o = pezzi[1] === 'ordini' && ordiniCliente.find(x => x.id === pezzi[2]);
+      if (o) return dai({ ordine: scheda(o) });
     }
     if (pezzi[0] === 'risposte-rapide') {
       if (metodo === 'GET') return dai({ risposte });
@@ -71,9 +80,9 @@ async (page) => {
     }
     return metodo === 'GET' ? route.fallback() : route.abort();
   };
-  const arriva = (id, testo) => { const r = righe.find(x => x.id === id); messaggi[id].push(battuta(`m${Date.now()}`, 'entrata', testo, 0)); Object.assign(r, { estratto: testo, ultimo_messaggio_il: fa(0), non_letti: r.non_letti + 1, stato: 'aperta' }); };
+  const arriva = (id, testo) => { const r = righe.find(x => x.id === id); messaggi[id].push(battuta(`m${Date.now()}`, 'entrata', testo, 0)); Object.assign(r, { estratto: testo, ultimo_messaggio_il: fa(0), non_letti: r.non_letti + 1, stato: 'aperta', ultima_direzione: 'entrata' }); };
   // Un'altra cliente al posto di quella inventata (per esempio una della demo, che il pannello ha davvero).
-  const usaCliente = (dati, ordini) => { Object.assign(cliente, { note: null, telefono: null, citta: null }, dati); ordiniCliente.splice(0, 99, ...ordini); Object.assign(righe[0], { cliente_id: dati.id, nome: `${dati.nome} ${dati.cognome}` }); };
+  const usaCliente = (dati, ordini) => { Object.assign(cliente, { note: null, telefono: null, citta: null }, dati); ordiniCliente.splice(0, 99, ...ordini); Object.assign(righe[0], { cliente_id: dati.id, nome: `${dati.nome} ${dati.cognome}` }); c.__chat.nelPannello = true; };
   // guasti: quante delle prossime risposte trovano il server spento (503); invii: id e testo di ogni tentativo.
   c.__chat = { rotta, righe, messaggi, risposte, scritture, invii, guasti: 0, arriva, usaCliente };
   await c.route('**/api/**', rotta);

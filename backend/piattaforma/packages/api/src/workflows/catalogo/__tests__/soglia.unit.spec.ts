@@ -44,7 +44,7 @@ const modifica = (soglia: object | null, offerta: object | null = null) => ({ id
 describe("punto di riordino nel workflow del prodotto", () => {
   it("si scrive nella voce, sotto il suo lucchetto, e gli altri metadati restano", async () => {
     const a = ambiente({ fornitore: "Pelletteria", soglia_sicurezza: 5 })
-    const esito = await esegui(aggiornaProdottoCatalogoWorkflow, a.container, modifica({ voce: "iitem_1", valore: 8 }))
+    const esito = await esegui(aggiornaProdottoCatalogoWorkflow, a.container, modifica({ voci: ["iitem_1"], valore: 8 }))
     expect(esito.esito).toBe("fatto")
     expect(a.voce.metadata).toEqual({ fornitore: "Pelletteria", soglia_sicurezza: 8 })
     expect(a.chiavi).toEqual([["iitem_1"]])
@@ -59,9 +59,34 @@ describe("punto di riordino nel workflow del prodotto", () => {
   it("il prezzo fallisce dopo: torna la soglia di prima, o nessuna se la voce non ne aveva una sua", async () => {
     for (const prima of [5, 0, null]) {
       const a = ambiente(prima === null ? null : { soglia_sicurezza: prima })
-      const esito = await esegui(aggiornaProdottoCatalogoWorkflow, a.container, modifica({ voce: "iitem_1", valore: 8 }, { id: "guasta" }))
+      const esito = await esegui(aggiornaProdottoCatalogoWorkflow, a.container, modifica({ voci: ["iitem_1"], valore: 8 }, { id: "guasta" }))
       expect(esito.esito).toBe("annullato")
       expect(a.scritture).toEqual([8, prima])
     }
+  })
+
+  it("offerta con più voci di magazzino: la soglia va in tutte, e l'annullamento rimette a ognuna la sua", async () => {
+    const voci: Record<string, { id: string; metadata: Record<string, unknown> | null }> = { a: { id: "a", metadata: { soglia_sicurezza: 3 } }, b: { id: "b", metadata: null } }
+    let rotta = false
+    const { container } = ambiente(null)
+    container.register({
+      [Modules.INVENTORY]: asValue({
+        retrieveInventoryItem: async (id: string) => structuredClone(voci[id]),
+        updateInventoryItems: async (d: { id: string; metadata: Record<string, unknown> }) => {
+          if (rotta && d.id === "b") throw new Error("magazzino fermo")
+          voci[d.id].metadata = { ...voci[d.id].metadata, ...d.metadata }
+        },
+      }),
+    })
+    const soglie = () => [voci.a.metadata?.soglia_sicurezza, voci.b.metadata?.soglia_sicurezza ?? null]
+    expect((await esegui(aggiornaProdottoCatalogoWorkflow, container, modifica({ voci: ["a", "b"], valore: 8 }))).esito).toBe("fatto")
+    expect(soglie()).toEqual([8, 8])
+    voci.a.metadata = { soglia_sicurezza: 3 }
+    voci.b.metadata = null
+    expect((await esegui(aggiornaProdottoCatalogoWorkflow, container, modifica({ voci: ["a", "b"], valore: 9 }, { id: "guasta" }))).esito).toBe("annullato")
+    expect(soglie()).toEqual([3, null])
+    rotta = true
+    expect((await esegui(aggiornaProdottoCatalogoWorkflow, container, modifica({ voci: ["a", "b"], valore: 9 }))).esito).toBe("annullato")
+    expect(soglie()).toEqual([3, null])
   })
 })

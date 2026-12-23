@@ -14,6 +14,7 @@ import {
 } from './casella.mjs';
 import {gruppoDaServer, nelPannello, ordiniScheda, profilo} from './scheda-cliente.mjs';
 import {attesaRiprova} from '../catalogo/collegamento.mjs';
+import {inDemo} from '../moduli/modalita.mjs';
 // Gruppo del cliente come in Clienti › People (ticket 20), con le soglie scelte in Segments.
 import {infoClienti} from '../moduli/clienti-valore.js';
 import {CHIAVE_SOGLIE, leggiSoglie} from '../moduli/clienti-valore.mjs';
@@ -43,7 +44,7 @@ const casella = window.IshtarChats ?? creaCasella({
   ambiente: {
     adesso: () => Date.now(),
     // Con la demo «uscita» la pagina sta dietro la finestra di accesso: nessuno la vede, niente «letta».
-    visibile: () => document.visibilityState === 'visible' && Boolean(demo.signedIn),
+    visibile: () => document.visibilityState === 'visible' && Boolean(demo.signedIn) && !inDemo(),
     inPrimoPiano: () => document.hasFocus(),
     vista: () => ({id: vista().id, inFondo: registroInFondo}),
     avviso: (testo, opzioni) => avviso(testo, opzioni),
@@ -59,7 +60,7 @@ if (!window.IshtarChats) {
     clearTimeout(timer);
     if (inCorso) { ancora = true; return; }
     if (document.visibilityState !== 'visible') return;
-    if (!demo.signedIn) { timer = setTimeout(ciclo, 5000); return; }
+    if (!demo.signedIn || inDemo()) { timer = setTimeout(ciclo, 5000); return; }
     const sullaPagina = vista().chat;
     inCorso = true;
     let ok = true;
@@ -134,7 +135,8 @@ const nomeCliente = c => [c?.nome, c?.cognome].filter(Boolean).join(' ') || c?.e
 function PaginaChats({sub, params}) {
   usaDemo(); // ridisegna quando la demo entra o esce
   const s = usaCasella();
-  const entrata = Boolean(demo.signedIn);
+  const dimostrativa = inDemo();
+  const entrata = Boolean(demo.signedIn) && !dimostrativa;
   const id = params?.[0] ?? null;
   const scheda = sub === 'closed' ? 'closed' : 'open';
   const larghezza = usaLarghezza();
@@ -149,7 +151,10 @@ function PaginaChats({sub, params}) {
     if (entrata && (!rapide.caricate || rapide.errore)) casella.caricaRapide();
   }, [entrata]);
   const testata = h(Testata, {title: tr('Chats'), sub: tr('Customer messages from your channels, with their orders alongside.')},
-    h('button', {type: 'button', className: 'btn', onClick: apriRapide}, h(Icona, {name: 'reply'}), tr('Quick replies')));
+    !dimostrativa && h('button', {type: 'button', className: 'btn', onClick: apriRapide}, h(Icona, {name: 'reply'}), tr('Quick replies')));
+  if (dimostrativa) return h(Fragment, null, testata, h('section', {className: 'card'},
+    h(Vuoto, {icon: 'chat', title: tr('No chats in Demo data'), body: tr('Conversations are real messages from customers, so they only show in Real data.')},
+      h('button', {type: 'button', className: 'btn', onClick: () => window.IshtarModuli?.finestra()}, tr('Data source')))));
   if (!entrata) return testata;
   const {aperte, chiuse} = s.elenco.conteggi;
   const colonne = [];
@@ -209,8 +214,8 @@ function Riga({r, scheda, attiva, adesso, esito}) {
     h('span', {className: 'chat-riga__testo'},
       h('span', {className: 'chat-riga__su'}, h('b', null, nome), h('time', {dateTime: r.ultimo_messaggio_il}, quandoElenco(r.ultimo_messaggio_il, adesso))),
       h('span', {className: 'chat-riga__su'},
-        // «In attesa» vuol dire che l'ultimo messaggio è del negozio (statoDopo nel backend): lo dice anche l'anteprima.
-        h('small', {className: 'chat-riga__estratto'}, r.stato === 'in_attesa' ? riempi(tr('You: {testo}'), {testo: r.estratto}) : r.estratto),
+        // Di chi è l'ultimo messaggio lo dice il server, in ogni stato della chat (chiusa, riaperta, invio fallito).
+        h('small', {className: 'chat-riga__estratto'}, r.ultima_direzione === 'uscita' ? riempi(tr('You: {testo}'), {testo: r.estratto}) : r.estratto),
         r.non_letti > 0 && h('span', {className: 'badge chat-riga__nuovi', 'aria-label': r.non_letti === 1 ? tr('1 unread') : riempi(tr('{n} unread'), {n: r.non_letti})}, r.non_letti)),
       h('span', {className: 'chat-riga__info'},
         h('small', null, etichettaCanale(r.canale)),

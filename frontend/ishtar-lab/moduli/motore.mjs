@@ -8,7 +8,7 @@
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs.
 import { t } from '../lingua/lingua.mjs';
 
-export const MODALITA = 'ishtar:modalita-dati';
+export { MODALITA } from './modalita.mjs';
 export const FOTO_DEMO = 'ishtar:snapshot-demo';
 
 // Copia profonda e confronto stabile: le pagine cambiano gli oggetti sul posto.

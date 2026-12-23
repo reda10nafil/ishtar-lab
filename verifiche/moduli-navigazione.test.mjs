@@ -8,6 +8,7 @@ import { indirizzoNuovo, scorrimentoMenu } from '../frontend/ishtar-lab/moduli/n
 import { MODIFICHE, applicaModifiche } from '../tools/bundle-fase1.mjs';
 import { MODIFICHE_T11 } from '../tools/bundle-t11.mjs';
 import { MODIFICHE_T18 } from '../tools/bundle-t18.mjs';
+import { MODIFICHE_T24 } from '../tools/bundle-t24.mjs';
 import { superata } from './aiuto-bundle.mjs';
 
 const ASSETS = new URL('../frontend/ishtar-lab/assets/', import.meta.url);
@@ -88,7 +89,7 @@ test('bundle serviti: ogni modifica della fase 1 è presente una sola volta', ()
   for (const [nome, coppie] of Object.entries(MODIFICHE)) {
     const testo = servito(nome);
     for (const [da, a] of coppie) {
-      if (superata(nome, a, MODIFICHE_T11, MODIFICHE_T18)) continue;
+      if (superata(nome, a, MODIFICHE_T11, MODIFICHE_T18, MODIFICHE_T24)) continue;
       assert.equal(testo.split(a).length - 1, 1, `${nome}: testo nuovo «${a.slice(0, 50)}»`);
       if (!a.includes(da)) assert.equal(testo.split(da).length - 1, 0, `${nome}: testo vecchio rimasto «${da.slice(0, 50)}»`);
     }

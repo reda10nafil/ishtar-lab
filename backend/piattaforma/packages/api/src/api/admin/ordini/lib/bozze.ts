@@ -8,10 +8,12 @@ import {
   confirmDraftOrderEditWorkflow,
   convertDraftOrderWorkflow,
   createOrderWorkflow,
+  deleteDraftOrdersWorkflow,
   updateDraftOrderItemWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { MercurModules } from "@mercurjs/types"
-import { interroga, valida } from "../../../utili"
+import { interroga, nonTrovato, valida } from "../../../utili"
+import { servizioIngrosso } from "../../ingrosso/comune"
 import { leggiScorte } from "../../magazzino/lib/scorte"
 import { autore, inFilaOrdine, nonValido, servizioOrdini } from "./comune"
 import { dati as comeDati, ordineAssente, type Indirizzo, type Metadati } from "./lettura"
@@ -359,3 +361,17 @@ export function confermaBozza(req: AuthenticatedMedusaRequest, id: string, corpo
   })
 }
 
+/**
+ * Elimina una bozza per sempre. Una bozza non ha scorte riservate né denaro: non resta nulla da rimettere a posto. Un ordine
+ * vero non si elimina: `leggiBozze` non lo trova (404) e il workflow di Medusa ricontrolla. Passa nella stessa fila della
+ * conferma, così una bozza appena diventata ordine non sparisce. La trattativa all'ingrosso da cui viene può crearne un'altra.
+ */
+export function eliminaBozza(req: AuthenticatedMedusaRequest, id: string) {
+  return inFilaOrdine(req, id, async () => {
+    const [bozza] = await leggiBozze(req, id)
+    if (!bozza) throw nonTrovato("Draft")
+    await deleteDraftOrdersWorkflow(req.scope).run({ input: { order_ids: [id] } })
+    if (bozza.metadata?.ingrosso_trattativa_id) await servizioIngrosso(req).updateTrattativas({ selector: { ordine_id: id }, data: { ordine_id: null } })
+    return { id, numero: bozza.display_id, eliminata: true }
+  })
+}

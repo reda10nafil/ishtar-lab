@@ -112,14 +112,16 @@ export function eventiDa(o) {
   return voci.length ? voci : [{ t: ms(o.creato_il) ?? 0, what: 'Order created' }];
 }
 
-// Righe della scheda → righe del pannello; stesso prodotto e prezzo (per esempio in due aziende) in una riga sola.
+// Righe della scheda → righe del pannello; stesso prodotto e prezzo (per esempio in due aziende) in una riga sola. Una
+// riga che non corrisponde a nessun prodotto del catalogo porta con sé il titolo del database: il pannello mostra quello.
+const senzaProdotto = (pid, titolo) => (!pid && testo(titolo) ? { titolo: testo(titolo) } : {});
 export function righeOrdine(righe = [], risolvi = () => null) {
   const out = [];
   for (const r of righe) {
     const pid = risolvi({ sku: r.sku, titolo: r.titolo });
     const qty = Number(r.quantita) || 0, price = soldi(r.prezzo);
     const uguale = pid && out.find(l => l.pid === pid && l.price === price);
-    if (uguale) uguale.qty += qty; else out.push({ pid, qty, price });
+    if (uguale) uguale.qty += qty; else out.push({ pid, qty, price, ...senzaProdotto(pid, r.titolo) });
   }
   return out;
 }
@@ -131,6 +133,12 @@ export const denaroDa = o => ({
   total: soldi(o.importi?.totale ?? o.totale),
   paid: o.pagamenti.filter(p => ms(p.incassato_il)).map(p => ({ amount: soldi(p.importo), t: ms(p.incassato_il) })),
   refunds: o.pagamenti.flatMap(p => (p.rimborsi || []).filter(r => ms(r.quando)).map(r => ({ amount: soldi(r.importo), t: ms(r.quando) }))),
+});
+
+// Dove va il pacco, per la distinta (distinta.mjs): il pannello originale non mostra l'indirizzo.
+const spedizioneDa = a => (!a?.indirizzo ? {} : {
+  ...(testo(a.nome) ? { shipTo: testo(a.nome) } : {}),
+  address: [a.azienda, a.indirizzo, a.indirizzo_2, [a.cap, a.citta, a.provincia && `(${testo(a.provincia)})`].filter(Boolean).join(' '), testo(a.paese).toUpperCase(), a.telefono].map(testo).filter(Boolean),
 });
 
 // Codice sconto usato (il pannello originale ne prevede uno); con più codici anche quanto ha tolto ognuno.
@@ -160,6 +168,7 @@ export function ordineDaServer(o, risolvi) {
     events: eventiDa(o),
     ...(o.nota ? { note: testo(o.nota) } : {}),
     ...(Array.isArray(o.pagamenti) ? { money: denaroDa(o) } : {}),
+    ...spedizioneDa(o.indirizzo),
   };
 }
 
@@ -168,7 +177,10 @@ export const bozzaDaServer = (b, risolvi = () => null) => ({
   ref: b.id,
   t: ms(b.creata_il) ?? 0,
   ...(b.cliente_id ? { customer: b.cliente_id } : {}),
-  lines: (b.righe || []).map(r => ({ pid: risolvi({ titolo: r.titolo }), qty: Number(r.quantita) || 0, price: soldi(r.prezzo), rid: r.id })),
+  lines: (b.righe || []).map(r => {
+    const pid = risolvi({ titolo: r.titolo });
+    return { pid, qty: Number(r.quantita) || 0, price: soldi(r.prezzo), rid: r.id, ...senzaProdotto(pid, r.titolo) };
+  }),
   note: testo(b.nota),
   by: null, // l'autore è un nome, non una persona del team del pannello
 });
@@ -461,10 +473,11 @@ export const bozze = {
   async aggiorna(prima, dopo) {
     if (campiCambiati(prima, dopo).some(k => k !== 'lines')) throw new NonSupportato(t('Le bozze si modificano trasformandole in ordine.'));
   },
-  // Una bozza trasformata in ordine sparisce dal pannello: la conferma la fa l'adattatore degli ordini.
+  // Una bozza trasformata in ordine sparisce dal pannello: la conferma la fa l'adattatore degli ordini. Ogni altra bozza
+  // tolta si elimina dal database; il server rifiuta ciò che nel frattempo è già diventato un ordine.
   async elimina(x, ctx) {
     if ((ctx.stato?.orders || []).some(o => bozzaConvertita(o) === x.id)) return;
-    throw new NonSupportato(t('Nei dati reali le bozze non si eliminano: l’API non ha questa azione.'));
+    await scrivendo(() => ctx.api(`/api/m/ordini/bozze/${enc(x.ref)}`, 'DELETE'));
   },
 };
 

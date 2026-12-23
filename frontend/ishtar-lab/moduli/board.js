@@ -11,6 +11,7 @@
 import { en as Flip, tn as gsap, Kt as menoMovimento, M as menu, H as soldiKit, gt as orologioKit } from '../assets/kit-BLRx7j0_.js';
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs.
 import { t, soldi as soldiLingua } from '../lingua/lingua.mjs';
+import { tieniTasti } from './finestre.js';
 
 const FOGLIO_COLONNE = '/ishtar-lab/assets/channels-BoKttra-.css';
 export const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +60,7 @@ export function conferma({ titolo, testo, nota = '', si, no = t('Torna indietro'
       } else esito = true;
       chiudi();
     };
-    d.showModal();
+    tieniTasti(d).showModal();
     (form.elements.valore ?? d.querySelector(prudente ? '[data-no]' : '[type=submit]')).focus();
   });
 }

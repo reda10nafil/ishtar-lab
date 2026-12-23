@@ -183,3 +183,13 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   - `prova-recensioni-ricevute.js` (`demo` e `reale`): eliminazione, avviso, file della ricevuta. Attesi: `falliti: []`, `errori: []`.
   - `foto-t23.js` (`demo`, circa quattro minuti: lanciarla in background): sette stati IT/EN alle cinque larghezze, più il tema chiaro.
     Attesi: `errori: []`; in `misure` solo le schede di Ordini a 390, che scorrono. Con più di due finestre insieme Chromium è caduto.
+
+- Ticket 24 (23/12), difetti generali. `esegui.mjs` accetta più file, eseguiti in fila sulla stessa pagina.
+  - `prova-difetti-t24.js` (`demo`, un minuto): rimborsi, distinta, importi con la virgola, ricerca rapida, nuovo cliente, Esc, schede
+    aperte mentre si passa ai «Dati reali». Attesi: `passate: 14`, `fallite: []`, `errori: []`. Scrive la foto della distinta.
+  - `prova-demo-isolata.js` (`demo`): nessuna scrittura della demo arriva al server.
+  - `foto-t24.js` (`demo`, `FASE=prima|dopo` nell'ambiente, in background): stati IT/EN alle cinque larghezze.
+  - **Le prove della chat ora girano in `reale`**, perché in demo la chat è vuota per scelta:
+    `node tools/prove-schermo/esegui.mjs reale tools/prove-schermo/chat-finte.js tools/prove-schermo/prova-chat.js` (idem `foto-chat.js`).
+    `chat-finte.js` risponde al posto del server: cliente e ordini sono inventati, nessun invio parte.
+  - `foto-menu.js`: in demo il contatore di Chat è zero; per vederlo lanciarlo in `reale` dopo `chat-finte.js`.

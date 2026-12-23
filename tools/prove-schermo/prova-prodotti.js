@@ -3,6 +3,8 @@
 // copertura, totali di sempre e recensioni. Il pannello deve già essere su «Dati demo». ATTENZIONE: il catalogo della demo
 // è quello vero, quindi ogni richiesta che non è GET si ferma qui: al catalogo si risponde come farebbe il server, senza
 // arrivarci, e il corpo inviato si riporta in esito.inviati; il resto riceve 403. Alla fine la memoria torna com'era.
+// Dal ticket 24 la demo non scrive più nel catalogo: `inviato` resta sempre vuoto e i valori cambiano solo nella pagina. Che
+// una modifica parta davvero lo prova prova-demo-isolata.js (parte 9, «Dati reali»).
 async (page) => {
   const BASE = 'http://127.0.0.1:4273/ishtar-lab/', esito = {}, errori = [], scritture = [], inviati = [], cambiati = new Map();
   const vista = page.viewportSize();
@@ -74,7 +76,7 @@ async (page) => {
     esito.ricevi = { inviato: nuovi(), avviso: await avviso(), righe: await page.locator('.il-prod__tabella tbody tr').count(), scelto: await page.evaluate(() => document.querySelector('.view .chead .seg [aria-checked="true"], .view .chead .seg [aria-pressed="true"], .view .chead .seg .is-on')?.innerText) };
     // ── Scheda: il prodotto appena ricevuto, poi uno con recensioni ──
     const recensito = await page.evaluate(async () => { const { wt } = await import('/ishtar-lab/assets/kit-BLRx7j0_.js'); const r = wt.reviews.filter(x => x.status === 'published'); return r.map(x => x.product).sort((a, b) => r.filter(y => y.product === b).length - r.filter(y => y.product === a).length)[0]; });
-    const id = [...cambiati.keys()][0];
+    const id = (await riga(0).locator('a.il-prod__nome').getAttribute('href')).split('/').pop();
     const scheda = () => page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); return { righe: [...d.querySelectorAll('.row-set')].map(e => e.innerText.replace(/\s+/g, ' ').trim()), testo: d.innerText.replace(/\s+/g, ' ').slice(-520), stelle: [...d.querySelectorAll('.stars')].map(e => e.getAttribute('aria-label')) }; });
     await apri(`/products/catalogue/${id}`, '[role="dialog"]'); esito.scheda = await scheda();
     const d = page.locator('[role="dialog"]');
