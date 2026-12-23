@@ -283,27 +283,75 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
   .il-rec__dist { grid-column: 1 / -1; }
 }
 
-/* ───── Finanza (moduli/finanza.js): scheda Finance nella pagina Analytics ───── */
-.il-fin { display: grid; gap: var(--gap); }
+/* ───── Finanza (moduli/finanza.js): pagina Finances (#/finances), rifatta sul riferimento il 22/12 (T12) ───── */
+.il-fin { display: grid; gap: var(--gap); container-type: inline-size; }
 .il-fin__kpis .kpi__foot { flex-wrap: wrap; }
+/* Indicatori di Finances: la pillola .delta e il testo scorrono sulla stessa riga e vanno a capo insieme; sul telefono
+   il piede resta visibile (il kit lo nasconde per la home, il riferimento qui lo mostra). */
+.il-fin__indicatori .kpi__foot { display: block; line-height: 1.6; }
+.il-fin__indicatori .kpi__foot .delta { margin-right: 6px; vertical-align: 1px; }
+@media (max-width: 760px) { .il-fin__indicatori .kpi__foot > span { display: inline; } .il-fin__indicatori .kpi__foot > .delta { display: inline-flex; } }
 .il-fin__negativo { color: var(--bad); }
 .il-fin__positivo { color: var(--good); }
 .il-fin__nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .il-fin .chead { gap: 12px; flex-wrap: wrap; }
-.il-fin__periodi { margin-left: auto; }
+/* Riga del periodo sopra gli indicatori (D2): testo a sinistra, selettore .seg del kit a destra (cursore da finanza.js). */
+.il-fin__periodo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.il-fin__periodo-testo { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--fs-sm); }
+.il-fin__seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+/* Grafico «Entrate e uscite» e «Dove sono andati» affiancati; uno sotto l'altro nei contenitori stretti. */
+.il-fin__riga { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--gap); align-items: stretch; }
+.il-fin__mesi .chead { align-items: flex-start; }
+.il-fin__legenda { margin-left: auto; padding-top: 4px; }
+.il-fin i.il-fin__campione-uscite { background: color-mix(in oklab, var(--muted) 55%, transparent); }
+.il-fin i.il-fin__campione-saldo { background: var(--ink); width: 14px; height: 2px; border-radius: 2px; }
+/* Divergente: le colonne senza spazio fra loro (la linea del saldo passa al centro esatto), lo zero è la riga piena. */
+.il-fin__mesi { display: flex; flex-direction: column; }
+.il-fin__grafico { flex: 1 1 auto; height: auto; min-height: 260px; padding-left: 52px; }
+.il-fin__grafico .bars__cols { gap: 0; }
+.il-fin__grafico .bars__grid div:last-child { border-top-style: dashed; }
+.il-fin__grafico .bars__grid div.il-fin__zero { border-top: 1px solid color-mix(in oklab, var(--ink) 28%, transparent); }
+.il-fin__col { justify-content: flex-start; border-radius: 10px; outline: none; }
+.il-fin__col:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.il-fin__su, .il-fin__giu { position: relative; flex: none; width: 100%; max-width: 64px; }
+.il-fin__uscita { position: absolute; top: 0; left: 16%; right: 16%; height: 100%; transform-origin: 50% 0; border-radius: 4px 4px 9px 9px; background: color-mix(in oklab, var(--muted) 55%, transparent); }
+.il-fin__col:not(.is-hi):not(.is-tip) .il-fin__uscita { opacity: .55; }
+.il-fin__linea { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.il-fin__linea polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.il-fin__punto { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--card); transform: translate(-50%, -50%); pointer-events: none; }
+.il-fin__vuoto { position: absolute; left: 52px; right: 0; top: 38%; margin: 0; text-align: center; font-size: var(--fs-sm); }
+/* Il suggerimento sta nell'area delle colonne; finanza.js ne misura «left» perché resti dentro il grafico. */
+.charttip.il-fin__tip { top: 4px; bottom: auto; transform: none; }
+/* «Dove sono andati» (D4): barra impilata con 2px fra i pezzi, righe con colore, quota e importo. */
+.il-fin__pila { display: flex; gap: 2px; height: 12px; margin: 2px 0 12px; }
+.il-fin__pila i { display: block; min-width: 3px; border-radius: 4px; }
+.il-fin__categorie { list-style: none; margin: 0; padding: 0; }
+.il-fin__categorie li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto minmax(9ch, auto); align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.il-fin__categorie li:first-child { border-top: 0; }
+.il-fin__categorie i { width: 10px; height: 10px; border-radius: 3px; }
+.il-fin__categorie span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.il-fin__categorie small { font-size: var(--fs-2xs); font-weight: 600; text-align: right; }
+.il-fin__categorie b { text-align: right; }
+/* Estratto (D5) */
 .il-fin__tabella td:first-child { width: 100%; }
-.il-fin__rientro { padding-left: 14px; color: var(--ink-2); }
+.il-fin__rientro { display: inline-flex; align-items: center; padding-left: 14px; color: var(--ink-2); }
+.il-fin__pallino { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
 .il-fin__totale td { font-weight: 600; }
 .il-fin__saldo td { border-top: 1px solid var(--line-2); font-size: var(--fs-lg); }
+.il-fin__info td { border-top: 1px dashed var(--line-2); }
 .il-fin__nota { margin: 0; padding: 12px 18px 16px; font-size: var(--fs-sm); line-height: 1.6; color: var(--muted); }
-.il-fin__barre { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; height: 180px; margin-top: 12px; align-items: end; }
-.il-fin__mese { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; gap: 6px; text-align: center; }
-.il-fin__mese small { color: var(--muted); font-size: var(--fs-2xs); }
-.il-fin__coppia { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%; border-bottom: 1px solid var(--line-2); }
-.il-fin__coppia i { display: block; width: min(14px, 40%); height: 100%; border-radius: 4px 4px 1px 1px; transform-origin: bottom; }
-.il-fin__entrate { background: var(--ch-online); }
-.il-fin__uscite { background: var(--ch-wholesale); }
-.il-fin__mesi .legend { margin-top: 12px; }
+.il-fin__ingrosso { border-top: 1px solid var(--line); }
+/* Registro spese (D8): strumenti sopra la card, riga che apre la modifica, pillola della ricevuta che cambia la spunta. */
+.il-fin__strumenti { margin-bottom: 0; }
+.il-fin__strumenti .select { flex: 0 1 220px; width: auto; min-width: 170px; }
+.il-fin__strumenti .chips { flex: none; }
+.il-fin__ingrosso a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.il-fin__fornitore { display: inline-flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.il-fin__fornitore .il-fin__pallino { margin: 6px 0 0; }
+.il-fin__apri { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.il-fin__apri:focus-visible, .il-fin__ricevuta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.il-fin__ricevuta { border: 0; font: inherit; cursor: pointer; }
+.il-fin__ricevuta:disabled, .il-fin__apri:disabled { cursor: default; opacity: .6; }
 .il-fin__nota-riga { display: block; max-width: 36ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Una sola cella per fornitore e nota, importo e IVA: nella tabella impilata del telefono restano insieme a destra. */
 .il-fin__cella { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
@@ -311,68 +359,120 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 .il-fin__conto .chead { flex-wrap: wrap; }
 /* Gli importi non vanno a capo dopo il segno meno (a 1440 «−» restava sopra «€3,248.00»). */
 .il-fin__tabella td.r, .il-fat__tabella td.r { white-space: nowrap; }
-.il-fin__azioni { white-space: nowrap; }
-.il-fin__azioni .btn + .btn { margin-left: 6px; }
+/* Piede dei registri di Finances e Fatture. */
 .il-fin__piede { margin: 0; padding: 10px 18px 14px; font-size: var(--fs-sm); }
-.il-fin__spese .otools { padding: 0 18px 12px; }
 .il-fin-dialog .il-fin__spunta { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
+.il-fin-dialog footer .il-fin__sinistra { display: inline-flex; gap: 8px; margin-right: auto; }
+@container (width < 760px) {
+  .il-fin__riga { grid-template-columns: minmax(0, 1fr); }
+  .il-fin__mesi .chead__text { flex: 1 1 100%; }
+  .il-fin__legenda { margin-left: 0; padding-top: 0; }
+  .il-fin__grafico { min-height: 230px; }
+}
 @media (max-width: 760px) {
-  .il-fin__periodi { margin-left: 0; overflow-x: auto; flex-wrap: nowrap; max-width: 100%; }
-  .il-fin__barre { gap: 3px; height: 150px; }
-  .il-fin__coppia { gap: 1px; }
   .il-fin__nota-riga { max-width: 100%; white-space: normal; }
-  .il-fin__registro .il-fin__cella { align-items: flex-end; text-align: right; }
+  /* Registro a schede come nel riferimento: fornitore e importo, sotto categoria e ricevuta; la data la nasconde hide-sm. */
+  .il-fin__registro tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "fornitore importo" "categoria ricevuta"; align-items: center; gap: 6px 12px; }
+  .il-fin__registro td { width: auto; margin: 0 !important; }
+  .il-fin__registro td[data-label]:before { display: none; }
+  .il-fin__registro td:nth-child(1) { grid-area: fornitore; justify-content: flex-start; }
+  .il-fin__registro td:nth-child(2) { grid-area: categoria; justify-content: flex-start; color: var(--muted); font-size: var(--fs-sm); }
+  .il-fin__registro td:nth-child(4) { grid-area: ricevuta; justify-content: flex-end; }
+  .il-fin__registro td:nth-child(5) { grid-area: importo; justify-content: flex-end; }
   .il-fin__conto .chead__text { flex: 1 1 100%; }
   .il-fin__tabella td { padding-left: 16px; padding-right: 16px; }
-  .il-fin__azioni { white-space: normal; }
+  .il-fin__legenda { margin-left: 0; }
+  .il-fin__strumenti .select { flex: 1 1 160px; }
 }
 
-/* ───── Fatture (moduli/fatture.js): scheda Invoices nella pagina Analytics ───── */
+/* ───── Fatture (moduli/fatture.js, pagina-fatture.js): pagina Invoices. T12, passaggio B (22/12/2026): strumenti sopra
+   la card, tabella che misura la card e non lo schermo (a 1280 la card è più stretta che a 1100), schede sotto i 560 px,
+   conti con «Saldato», documento a righe nella scheda laterale del kit e in stampa. ───── */
 .il-fat__corpo { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: var(--gap); align-items: start; }
-.il-fat__registro .otools { padding: 0 18px 12px; }
-.il-fat__filtri { margin-left: 0; }
-.il-fat__riga { cursor: pointer; }
-.il-fat__riga:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.il-fat__colonna { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.il-fat__strumenti .inwrap { flex: 1 1 200px; max-width: 300px; margin-left: auto; }
+.il-fat__registro { container: il-fat-registro / inline-size; }
 .il-fat__riga:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .il-fat__numero { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Una riga per cella, tranne il rivenditore (nome e referente): niente tabella che scorre per una data a capo. */
+.il-fat__tabella :is(th, td):not(.il-fat__c-riv) { white-space: nowrap; }
+.il-fat__tabella .il-fat__c-riv { min-width: 150px; }
+.il-fat__tabella .il-fat__c-azione { width: 1%; }
+/* Card media (1440: 766 px): celle più strette, così nome del rivenditore e «Segna pagata» stanno su una riga senza
+   che la tabella scorra (misurato in IT, il caso più lungo: «12 giorni di ritardo», «Segna pagata»). */
+@container il-fat-registro (630px <= width < 900px) {
+  .il-fat__tabella :is(th, td) { padding-left: 10px; padding-right: 10px; }
+  .il-fat__tabella :is(th, td):first-child { padding-left: 18px; }
+  .il-fat__tabella :is(th, td):last-child { padding-right: 18px; }
+}
+/* Card stretta (1366, 1280, 820): l'azione rapida sparisce, le azioni restano nella scheda (D10). */
+@container il-fat-registro (width < 760px) {
+  .il-fat__tabella .il-fat__c-azione { display: none; }
+}
+/* Sotto i 630 px di card (telefono; misurato con «123 giorni di ritardo»): elenco a schede come nel riferimento. Sopra nome e importo, sotto referente,
+   «numero · scadenza» e pillola. Emissione e azione rapida stanno nella scheda della fattura. */
+@container il-fat-registro (width < 630px) {
+  .il-fat__tabella, .il-fat__tabella tbody { display: block; }
+  .il-fat__tabella thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .il-fat__tabella tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "riv riv imp" "num scad stato"; align-items: center; gap: 6px 8px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .il-fat__tabella td { display: block; padding: 0; border: 0; }
+  .il-fat__tabella .il-fat__c-riv { grid-area: riv; min-width: 0; }
+  .il-fat__tabella .il-fat__c-imp { grid-area: imp; align-self: start; }
+  .il-fat__tabella .il-fat__c-num { grid-area: num; font-size: var(--fs-sm); }
+  .il-fat__tabella .il-fat__c-num .il-fat__numero::after { content: "·"; margin-left: 8px; font-weight: 400; color: var(--muted); }
+  .il-fat__tabella .il-fat__c-scad { grid-area: scad; font-size: var(--fs-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+  .il-fat__tabella .il-fat__c-stato { grid-area: stato; justify-self: end; }
+  .il-fat__tabella :is(.il-fat__c-emessa, .il-fat__c-azione) { display: none; }
+  /* La bozza non ha numero né scadenza: resta la sua pillola. */
+  .il-fat__tabella .il-fat__riga--bozza :is(.il-fat__c-num, .il-fat__c-scad) { display: none; }
+  .il-fat__tabella .il-fin__cella small { white-space: normal; }
+}
+/* Conti dei rivenditori (D12) */
 .il-fat__conti { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 .il-fat__conti li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
 .il-fat__conti li:first-child { border-top: 0; }
 .il-fat__conti .amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.il-fat__conti .pill { flex: none; }
 .il-fat__fuori { padding: 12px 0 0; }
-.il-fat-dialog--doc { width: min(860px, calc(100% - 40px)); }
-.il-fat__azioni-doc { flex-wrap: wrap; }
-.il-fat__spazio { flex: 1; }
+/* Finestra nuova fattura / modifica bozza */
 .il-fat__righe { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
 .il-fat__righe legend { padding: 0; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 .il-fat__riga-form { display: grid; grid-template-columns: minmax(0, 1fr) 84px 120px 96px 40px; gap: 10px; align-items: end; margin-bottom: 10px; }
 .il-fat__importo { display: flex; align-items: center; justify-content: flex-end; height: 44px; font-variant-numeric: tabular-nums; }
 .il-fat__togli { width: 40px; height: 44px; padding: 0; justify-content: center; }
 .il-fat__totale-form { display: flex; justify-content: flex-end; align-items: baseline; gap: 12px; margin: 6px 0 16px; font-size: var(--fs-lg); }
-/* Il documento: carta del pannello (--paper, --paper-ink, --stamp), uguale nella finestra e in stampa. */
-.il-fat-doc { display: grid; gap: 20px; padding: 28px 30px; border-radius: var(--r-lg); background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 1px var(--line); }
+/* Documento: scheda laterale (D11) e stampa. Carta con i token del pannello. */
+.il-fat-doc { display: grid; gap: 18px; padding: 22px 22px 20px; border-radius: var(--r-lg); background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 1px var(--line); }
 .il-fat-doc p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.55; }
-.il-fat-doc .muted, .il-fat-doc__dati dt, .il-fat-doc__legale { color: color-mix(in srgb, var(--paper-ink) 62%, transparent); }
-.il-fat-doc__testa { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.il-fat-doc .muted, .il-fat-doc__dati dt, .il-fat-doc__legale, .il-fat-doc__righe small, .il-fat-doc__termini { color: color-mix(in srgb, var(--paper-ink) 62%, transparent); }
+.il-fat-doc__testa { display: flex; justify-content: space-between; gap: 18px; }
 .il-fat-doc__venditore { font-size: var(--fs-xl); letter-spacing: -.01em; }
-.il-fat-doc__dati { display: grid; gap: 8px; justify-items: end; text-align: right; }
-.il-fat-doc__dati > b { font-size: var(--fs-lg); }
-.il-fat-doc__dati dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; font-size: var(--fs-sm); }
-.il-fat-doc__dati dd { margin: 0; }
-.il-fat-doc__a small { display: block; }
-.il-fat-doc .table th, .il-fat-doc .table td { color: var(--paper-ink); border-color: color-mix(in srgb, var(--paper-ink) 14%, transparent); }
-.il-fat-doc__righe tfoot td { border-top: 1px solid var(--paper-ink); font-weight: 700; font-size: var(--fs-lg); }
-.il-fat-doc__esito { font-weight: 600; color: var(--stamp); }
+.il-fat-doc__dati { display: grid; gap: 6px; justify-items: end; align-content: start; text-align: right; }
+.il-fat-doc__dati > b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.il-fat-doc__dati dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 4px 0 0; font-size: var(--fs-sm); }
+.il-fat-doc__dati dd { margin: 0; white-space: nowrap; }
+.il-fat-doc__a { padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--paper-ink) 14%, transparent); }
+.il-fat-doc__a small { display: block; margin-bottom: 2px; }
+.il-fat-doc__righe { list-style: none; margin: 0; padding: 0; border-top: 1px solid color-mix(in srgb, var(--paper-ink) 14%, transparent); }
+.il-fat-doc__righe li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 14%, transparent); }
+.il-fat-doc__righe small { font-size: var(--fs-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+.il-fat-doc__righe .amt, .il-fat-doc__totale .amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.il-fat-doc__totale { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-weight: 600; }
+.il-fat-doc__totale .amt { font-size: var(--fs-3xl); letter-spacing: -.02em; }
+.il-fat-doc p.il-fat-doc__termini { margin-top: -10px; }
+/* Ritardo in rosso, scurito verso l'inchiostro del foglio per leggersi sul bianco (--stamp è il verde del timbro «pagata»). */
+.il-fat-doc__termini--ritardo { color: color-mix(in srgb, var(--bad) 55%, var(--paper-ink)) !important; font-weight: 600; }
 .il-fat-doc__nota { white-space: pre-line; }
 .il-fat-doc__legale { padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--paper-ink) 30%, transparent); font-size: var(--fs-xs) !important; }
+/* Piede della scheda: Stampa e Chiudi più le azioni dello stato; la bozza ne ha cinque e vanno a capo. */
+.drawer__foot:has(> [data-il-fattura]) { flex-wrap: wrap; }
+.drawer__foot > [data-il-fattura="stampa"] { margin-right: auto; }
 .il-fat-stampa { display: none; }
 @media print {
   html.il-stampa body > *:not(.il-fat-stampa) { display: none !important; }
   @page { margin: 14mm; }
   html.il-stampa, html.il-stampa body { background: #fff none !important; }
   html.il-stampa body::before, html.il-stampa body::after { display: none !important; }
-  .il-fat-stampa .table th:first-child, .il-fat-stampa .table td:first-child { padding-left: 0; }
-  .il-fat-stampa .table th:last-child, .il-fat-stampa .table td:last-child { padding-right: 0; }
   html.il-stampa .il-fat-stampa { display: block; }
   .il-fat-stampa .il-fat-doc { padding: 0; border-radius: 0; background: #fff; color: #000; box-shadow: none; }
   .il-fat-stampa .pill { box-shadow: inset 0 0 0 1px currentColor; }
@@ -382,10 +482,11 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
   .il-fat__riga-form { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 40px; }
   .il-fat__riga-form .il-field:first-child { grid-column: 1 / -1; }
   .il-fat__riga-form { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-  .il-fat-doc { padding: 18px; }
-  .il-fat-doc__dati { justify-items: start; text-align: left; }
-  .il-fat__tabella .il-fin__cella { align-items: flex-end; text-align: right; }
-  .il-fat__azioni-doc .il-fat__spazio { display: none; }
+  .il-fat-doc { padding: 18px 16px; }
+  .il-fat__strumenti .inwrap { max-width: none; margin-left: 0; }
+  /* Filtri in una riga che scorre, con la sfumatura delle schede (navigazione.js, data-il-scorre). */
+  .il-fat__strumenti .il-fat__filtri { flex: 1 1 100%; min-width: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .drawer__foot:has(> [data-il-fattura]) > .btn { flex: 1 1 auto; }
 }
 
 /* Interruttore «Sounds» in Settings › Appearance (suoni.js, 21/12/2026 notte): stesso .switch del pannello; la
@@ -484,9 +585,9 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
    dice che c'è altro e la scheda aperta viene portata in vista (moduli/navigazione.js, data-il-scorre). */
 @media (width <= 760px) {
   .view .tabs a, .view .tabs button { padding: 0 10px; gap: 6px; }
-  .view .tabs[data-il-scorre="destra"] { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
-  .view .tabs[data-il-scorre="sinistra"] { -webkit-mask: linear-gradient(270deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(270deg, #000 calc(100% - 28px), #0000); }
-  .view .tabs[data-il-scorre="entrambi"] { -webkit-mask: linear-gradient(90deg, #0000, #000 28px calc(100% - 28px), #0000); mask: linear-gradient(90deg, #0000, #000 28px calc(100% - 28px), #0000); }
+  .view :is(.tabs, .il-fat__filtri)[data-il-scorre="destra"] { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
+  .view :is(.tabs, .il-fat__filtri)[data-il-scorre="sinistra"] { -webkit-mask: linear-gradient(270deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(270deg, #000 calc(100% - 28px), #0000); }
+  .view :is(.tabs, .il-fat__filtri)[data-il-scorre="entrambi"] { -webkit-mask: linear-gradient(90deg, #0000, #000 28px calc(100% - 28px), #0000); mask: linear-gradient(90deg, #0000, #000 28px calc(100% - 28px), #0000); }
 }
 
 /* Testi che si tagliavano coi puntini e che possono andare a capo: titolo delle app (820), ruolo e indirizzo dei membri

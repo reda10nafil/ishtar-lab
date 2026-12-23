@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fatture, fatturaDaServer, erroreFattura, totaleRighe, statoVisibile, giorniRitardo, indicatoriFatture, contiRivenditori,
-  filtraFatture, conStato, transizioneFattura, fattureDemo, soloDemo, scadenzaDa, giornoDi,
+  filtraFatture, conStato, transizioneFattura, fattureDemo, soloDemo, scadenzaDa, giornoDi, chiaveFattura, trovaPerChiave,
+  opzioniDataCorta,
 } from '../frontend/ishtar-lab/moduli/fatture.mjs';
 import elenco from '../frontend/ishtar-lab/moduli/elenco.mjs';
 import { NonSupportato } from '../frontend/ishtar-lab/moduli/motore.mjs';
@@ -150,9 +151,10 @@ const ELENCO = [
 test('fatture: indicatori (da incassare, scadute, incassato a 30 giorni, giorni medi)', () => {
   assert.deepEqual(indicatoriFatture(ELENCO, '2026-12-20'), {
     daIncassare: { totale: 140, numero: 2 },
-    scadute: { totale: 100, numero: 1 },
+    scadute: { totale: 100, numero: 1, rivenditori: 1, nome: 'Caffè Aurora' },
     incassato30: { totale: 100, numero: 2 },
     giorniMedi: 15,
+    termini: { da: 14, a: 14 },
     bozze: 1,
   });
   // Al 21 dicembre il pagamento del 21 novembre esce dagli ultimi 30 giorni.
@@ -161,10 +163,38 @@ test('fatture: indicatori (da incassare, scadute, incassato a 30 giorni, giorni 
 });
 
 test('fatture: conti dei rivenditori, dal più esposto', () => {
+  // Contano le emesse (inviate, scadute, pagate): non la bozza «a» né l'annullata «f».
   assert.deepEqual(contiRivenditori(ELENCO, '2026-12-20'), [
-    { stockist: 'riv_1', nome: 'Caffè Aurora', aperto: 100, scaduto: 100, numero: 1 },
-    { stockist: 'riv_2', nome: 'Bottega Neri', aperto: 40, scaduto: 0, numero: 1 },
+    { stockist: 'riv_1', nome: 'Caffè Aurora', numero: 2, fatturato: 130, aperto: 100, scaduto: 100 },
+    { stockist: 'riv_2', nome: 'Bottega Neri', numero: 2, fatturato: 110, aperto: 40, scaduto: 0 },
   ]);
+  // Tutto pagato: il conto resta, con saldo 0 («Saldato»), dopo chi deve ancora.
+  const saldato = ELENCO.map(f => (f.stockist === 'riv_2' && f.status === 'inviata' ? { ...f, status: 'pagata', paidOn: '2026-12-19' } : f));
+  assert.deepEqual(contiRivenditori(saldato, '2026-12-20').map(c => [c.stockist, c.aperto, c.fatturato]), [['riv_1', 100, 130], ['riv_2', 0, 110]]);
+  assert.deepEqual(contiRivenditori([bozza()], '2026-12-20'), [], 'una sola bozza non apre un conto');
+});
+
+test('fatture: scadute di più rivenditori senza nome, termini diversi, nessuna fattura emessa', () => {
+  const due = [...ELENCO, { ...ELENCO[1], id: 'g', stockist: 'riv_2', to: { ...DEST, nome: 'Bottega Neri' }, termsDays: 30 }];
+  const k = indicatoriFatture(due, '2026-12-20');
+  assert.deepEqual(k.scadute, { totale: 200, numero: 2, rivenditori: 2, nome: null });
+  assert.deepEqual(k.termini, { da: 14, a: 30 });
+  assert.equal(indicatoriFatture([bozza()], '2026-12-20').termini, null, 'senza fatture emesse non ci sono termini da dire');
+});
+
+test('fatture: indirizzo della scheda (numero con il trattino, id solo per le bozze) e data corta', () => {
+  const numerata = { ...fatturaDaServer(SERVER), number: '2026/0006' };
+  assert.equal(chiaveFattura(numerata), '2026-0006');
+  assert.equal(chiaveFattura(bozza()), 'inv-nuova');
+  const tutte = [numerata, bozza()];
+  assert.equal(trovaPerChiave(tutte, '2026-0006'), numerata);
+  assert.equal(trovaPerChiave(tutte, 'inv-nuova').status, 'bozza');
+  assert.equal(trovaPerChiave(tutte, 'fat_1'), null, 'una fattura numerata non si apre più col suo id');
+  assert.equal(trovaPerChiave(tutte, '2026-9999'), null);
+  assert.equal(trovaPerChiave(tutte, ''), null);
+  assert.equal(trovaPerChiave(tutte, undefined), null);
+  assert.deepEqual(opzioniDataCorta('2026-10-28', '2026-12-20'), { day: 'numeric', month: 'short' });
+  assert.deepEqual(opzioniDataCorta('2025-12-30', '2026-01-02'), { day: 'numeric', month: 'short', year: 'numeric' }, 'l\'anno resta se non è quello del pannello');
 });
 
 test('fatture: filtri e ordine (bozze in cima, poi dalla più recente)', () => {

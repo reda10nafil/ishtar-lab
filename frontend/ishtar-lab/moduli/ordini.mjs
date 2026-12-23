@@ -68,10 +68,13 @@ export function risolutore(prodotti = []) {
   return ({ sku, titolo } = {}) => perSku.get(norma(sku)) ?? perNome.get(norma(titolo)) ?? null;
 }
 
-// Elenco completo (tutte=1) e scheda di ogni ordine vivo: solo la scheda ha righe, spedizione, consegna e cronologia.
+// Elenco completo (tutte=1), letto una volta per gli ordini vivi e per gli annullati.
+const elencoOrdini = api => ricorda(api, 'elenco-ordini', () => api('/api/m/ordini?tutte=1'));
+
+// Elenco completo e scheda di ogni ordine vivo: solo la scheda ha righe, spedizione, consegna e cronologia.
 function commercio(api) {
   return ricorda(api, 'ordini', async () => {
-    const [elenco, prodotti] = await Promise.all([api('/api/m/ordini?tutte=1'), catalogo(api)]);
+    const [elenco, prodotti] = await Promise.all([elencoOrdini(api), catalogo(api)]);
     const vivi = (elenco.ordini || []).filter(o => !o.annullato);
     const dettagli = (await aGruppi(vivi, 4, async o => (await api(`/api/m/ordini/${enc(o.id)}`)).ordine)).filter(Boolean);
     const risolvi = risolutore(prodotti);
@@ -370,7 +373,7 @@ export const ordini = {
   gruppo: 'commercio',
   etichetta: t('ordini'),
   scorte: true,
-  rileggi: ['customers', 'drafts', 'returns', 'discounts'],
+  rileggi: ['customers', 'drafts', 'returns', 'discounts', 'cancelledMoney'],
   async carica(api) {
     const { dettagli, risolvi } = await commercio(api);
     // Il server dà gli ordini dal più recente; il pannello originale li tiene dal più vecchio (aggiunge in fondo e
@@ -415,6 +418,24 @@ export const ordini = {
   async elimina(o, ctx) {
     unoAllaVolta(ctx, 'orders', t('ordini'));
     await scrivendo(() => ctx.api(o.channel === 'shop' ? `/api/m/cassa/vendite/${enc(o.id)}/annulla` : `/api/m/ordini/${enc(o.id)}/annulla`, 'POST', {}));
+  },
+};
+
+// Ordini annullati con denaro mosso (T12, D14). Medusa, annullando, rimborsa i pagamenti incassati: l'incasso e il
+// rimborso restano veri e contano nel conto economico (finanza.mjs), nel loro giorno. Non sono ordini del pannello:
+// stanno in una chiave a parte (mai in stato.orders, che le pagine contano come vendite), si leggono e basta (nessuna
+// creazione, modifica o eliminazione) e non hanno una copia demo (moduli.js › imposta li toglie tornando alla demo).
+// Si apre la scheda solo degli annullati il cui elenco dice che del denaro è passato.
+const CON_DENARO = ['captured', 'partially_captured', ...RIMBORSATI];
+export const annullati = {
+  chiave: 'cancelledMoney',
+  etichetta: t('ordini annullati'),
+  soloReale: true,
+  async carica(api) {
+    const elenco = await elencoOrdini(api);
+    const scelti = (elenco.ordini || []).filter(o => o.annullato && CON_DENARO.includes(o.pagamento));
+    const dettagli = (await aGruppi(scelti, 4, async o => (await api(`/api/m/ordini/${enc(o.id)}`)).ordine)).filter(Boolean);
+    return dettagli.filter(o => Array.isArray(o.pagamenti)).map(o => ({ id: o.id, money: denaroDa(o) }));
   },
 };
 
