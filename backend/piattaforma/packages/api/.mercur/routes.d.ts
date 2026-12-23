@@ -653,6 +653,7 @@ export type Routes = {
                 $id: typeof import("../src/api/admin/marketing/campagne/[id]/route") & {
                     duplica: typeof import("../src/api/admin/marketing/campagne/[id]/duplica/route");
                     invia: typeof import("../src/api/admin/marketing/campagne/[id]/invia/route");
+                    offerta: typeof import("../src/api/admin/marketing/campagne/[id]/offerta/route");
                     programma: typeof import("../src/api/admin/marketing/campagne/[id]/programma/route");
                 };
             };

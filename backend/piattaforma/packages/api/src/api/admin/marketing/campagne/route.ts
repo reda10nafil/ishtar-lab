@@ -1,7 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { valida } from "../../../utili"
 import { leggiDemo, type CampagnaDemo } from "../../analisi/lib/demo"
-import { DatiCampagna, servizioMarketing } from "../lib/campagne"
+import { DatiCampagna, controllaCollegato, servizioMarketing } from "../lib/campagne"
 import { riprendiSospese } from "../lib/invio"
 import { destinatariDi, elencoPubblici, leggiIscritti } from "../lib/pubblico"
 
@@ -68,6 +68,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const dati = valida(DatiCampagna, req.body)
+  await controllaCollegato(req, dati.codice)
   const campagna = await servizioMarketing(req).createCampagnas(dati)
   res.status(201).json({ campagna })
 }

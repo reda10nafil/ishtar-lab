@@ -25,8 +25,10 @@ test('codice dal server nella forma del pannello', () => {
   const x = scontoDaServer(SCHEDA);
   assert.deepEqual(x, {
     id: 'promo_1', code: 'PROVA10', kind: 'percent', value: 10, uses: 3, starts: Date.parse(SCHEDA.inizio), active: true,
-    note: 'Newsletter', limit: 50, ends: Date.parse(SCHEDA.fine),
+    note: 'Newsletter', state: 'attivo', limit: 50, ends: Date.parse(SCHEDA.fine),
   });
+  assert.equal(scontoDaServer({ ...SCHEDA, minimo: 30 }).min, 30);
+  assert.ok(!('min' in scontoDaServer({ ...SCHEDA, minimo: null })));
   const s = scontoDaServer({ ...SCHEDA, tipo: 'spedizione', valore: null, descrizione: null, limite_usi: null, inizio: null, fine: null, stato: 'in_pausa' });
   assert.equal(s.kind, 'shipping');
   assert.equal(s.value, 0);
@@ -42,7 +44,7 @@ test('codice dal server nella forma del pannello', () => {
 test('nuovo codice: niente nota automatica, inizio solo se davvero futuro', () => {
   const ora = Date.parse('2026-11-21T12:00:00Z');
   const corpo = nuovoSconto({ code: ' prova15 ', kind: 'percent', value: 15, uses: 0, limit: '20', starts: ora - 86400000 * 22, active: true, note: 'Created just now' }, ora);
-  assert.deepEqual(corpo, { codice: 'PROVA15', descrizione: null, tipo: 'percentuale', valore: 15, limite_usi: 20, inizio: null, fine: null, attivo: true });
+  assert.deepEqual(corpo, { codice: 'PROVA15', descrizione: null, tipo: 'percentuale', valore: 15, minimo: null, limite_usi: 20, inizio: null, fine: null, attivo: true });
   const futuro = nuovoSconto({ code: 'PROVAPOST', kind: 'shipping', value: 0, starts: ora + 86400000, ends: ora + 86400000 * 10, active: true, note: 'Estate' }, ora);
   assert.equal(futuro.tipo, 'spedizione');
   assert.equal(futuro.valore, null);
@@ -50,6 +52,10 @@ test('nuovo codice: niente nota automatica, inizio solo se davvero futuro', () =
   assert.equal(futuro.descrizione, 'Estate');
   assert.equal(futuro.inizio, new Date(ora + 86400000).toISOString());
   assert.equal(futuro.fine, new Date(ora + 86400000 * 10).toISOString());
+  // La durata scelta vale da adesso, anche se l'orologio della pagina è indietro.
+  const durata = nuovoSconto({ code: 'PROVADUR', kind: 'amount', value: 5, min: 29.9, starts: ora - 864e5 * 22, ends: ora - 864e5 * 15, active: true }, ora);
+  assert.equal(durata.fine, new Date(ora + 864e5 * 7).toISOString());
+  assert.equal(durata.minimo, 29.9);
   assert.throws(() => nuovoSconto({ code: 'X', kind: 'bogo' }), NonSupportato);
 });
 
@@ -96,11 +102,18 @@ test('codici: modifica del valore e riaccensione, nell\'ordine dati → stato', 
   assert.deepEqual(chiamate[2].body, { attivo: true });
 });
 
-test('codici: la spesa minima e la nota non si salvano', async () => {
-  const { api, chiamate } = finta();
-  const prima = scontoDaServer(SCHEDA);
-  await assert.rejects(sconti.aggiorna(prima, { ...prima, min: 35 }, contesto(api)), NonSupportato);
-  await assert.rejects(sconti.aggiorna(prima, { ...prima, note: 'Altra nota' }, contesto(api)), /nota/);
+test('codici: ordine minimo e nota si salvano; lo stato del server non si invia mai', async () => {
+  const { api, chiamate } = finta(() => ({ codice: { ...SCHEDA, minimo: 30 } }));
+  const prima = scontoDaServer({ ...SCHEDA, minimo: 30 });
+  await sconti.aggiorna(prima, { ...prima, min: 35, note: 'Altra nota' }, contesto(api));
+  assert.deepEqual([chiamate[1].body.minimo, chiamate[1].body.descrizione, chiamate[1].body.valore], [35, 'Altra nota', 10]);
+  // Un'altra modifica non nomina il minimo: sul server resta com'è.
+  await sconti.aggiorna(prima, { ...prima, value: 20 }, contesto(api));
+  assert.ok(!('minimo' in chiamate[3].body));
+  await sconti.aggiorna(prima, { ...prima, min: undefined }, contesto(api));
+  assert.equal(chiamate[5].body.minimo, null);
+  chiamate.length = 0;
+  await sconti.aggiorna(prima, { ...prima, state: 'terminato' }, contesto(api));
   assert.equal(chiamate.length, 0);
 });
 
@@ -109,7 +122,7 @@ test('codici: creazione, copia ed eliminazione', async () => {
   const ctx = contesto(api);
   assert.equal(await sconti.crea({ id: 'd1', code: 'PROVA20', kind: 'amount', value: 5, uses: 0, starts: 0, active: true, note: 'Created just now' }, ctx), 'promo_nuovo');
   assert.equal(chiamate[0].path, '/api/m/sconti/codici');
-  assert.deepEqual(chiamate[0].body, { codice: 'PROVA20', descrizione: null, tipo: 'importo', valore: 5, limite_usi: null, inizio: null, fine: null, attivo: true });
+  assert.deepEqual(chiamate[0].body, { codice: 'PROVA20', descrizione: null, tipo: 'importo', valore: 5, minimo: null, limite_usi: null, inizio: null, fine: null, attivo: true });
   assert.equal(await sconti.crea({ id: 'd2', code: 'PROVA20-COPY', duplicaDi: 'promo_nuovo' }, ctx), 'promo_copia');
   assert.equal(chiamate[1].path, '/api/m/sconti/codici/promo_nuovo/duplica');
   await sconti.elimina({ id: 'promo_nuovo' }, ctx);

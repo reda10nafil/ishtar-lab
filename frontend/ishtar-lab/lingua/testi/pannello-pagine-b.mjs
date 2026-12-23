@@ -255,6 +255,8 @@ export const REGOLE = [
 
   // discounts: offerte, codici, carte regalo
   [re(`(${NUM}) codes live at checkout\\.`), m => (m[1] === '1' ? '1 codice attivo al pagamento.' : `${m[1]} codici attivi al pagamento.`)],
+  [re(String.raw`(\d+)\.(\d+)% off`), '$1,$2% di sconto'],
+  [re(String.raw`(\d+)\.(\d+)% off over (${SOLDI})`), '$1,$2% di sconto oltre $3'],
   [re(`(${NUM})% off`), '$1% di sconto'],
   [re(`(${NUM})% off over (${SOLDI})`), '$1% di sconto oltre $2'],
   [re(`(${SOLDI}) off`), '$1 di sconto'],

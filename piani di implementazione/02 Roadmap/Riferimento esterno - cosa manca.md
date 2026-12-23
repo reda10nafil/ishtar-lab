@@ -388,21 +388,21 @@ Confronto a schermo del 22/12/2026 a 1440: riferimento in sola lettura, nostro p
 | Voce del riferimento | Stato in Ishtar Lab | Ticket/fase | Note |
 |---|---|---|---|
 | Testata con sottotitolo e pulsante «nuovo codice» | fatto e provato | T19 | «Sconti», «N codici attivi al pagamento», Nuovo codice (nota 11) |
-| Schede Codici e Campagne, ognuna con contatore | fatto, forma diversa | T19 | Da noi Codici e Carte regalo (in più), senza contatori; le campagne stanno in Marketing (nota 11) |
-| Riquadri in testa: ordini con un codice, vendite portate, sconto regalato con % sul listino | manca | T19 | (nota 11) |
-| Codice in scheda con offerta, occasione e condizione | fatto, forma diversa | T19 | Da noi riga di tabella: codice con descrizione, offerta, utilizzi, scadenza, attivo (nota 11) |
+| Schede Codici e Campagne, ognuna con contatore | fatto, forma diversa | T19 | Codici e Carte regalo con contatore (23/12); le campagne restano in Marketing, dove i filtri portano i conteggi: scelta del consulente, si tiene (nota 11) |
+| Riquadri in testa: ordini con un codice, vendite portate, sconto regalato con % sul listino | fatto e provato | T19 | 23/12: tre riquadri con il loro periodo; un ordine con più codici conta una volta sola; nei «Dati reali» conti dagli ordini veri, oggi a zero (nota 11) |
+| Codice in scheda con offerta, occasione e condizione | fatto, forma diversa | T19 | Resta la tabella originale: codice con nota, offerta con «oltre 30,00 €» se c’è un minimo; si tiene (nota 11) |
 | Per codice: utilizzi, anche sul limite («N su M») | fatto e provato | T19 | «18 / 250» in demo (nota 11) |
-| Per codice: vendite portate e costo dello sconto | manca | T19 | (nota 11) |
-| Per codice: stato (attivo, in pausa, programmato, finito) con date di inizio e fine | fatto, forma diversa | T19 | Interruttore Attivo, «Ancora N giorni» / «Nessuna scadenza», filtri Attivo / In pausa e scaduti / Tutti; nessun «programmato» con data d'inizio (nota 11) |
+| Per codice: vendite portate e costo dello sconto | fatto e provato | T19 | 23/12: colonne «Vendite · 120 g» con gli ordini e «Sconto · 120 g»; con più codici sullo stesso ordine l’importo si divide (nota 11) |
+| Per codice: stato (attivo, in pausa, programmato, finito) con date di inizio e fine | fatto e provato | T19 | 23/12: colonna «Stato del codice» con data d’inizio o scadenza e giorni che mancano; «Programmato» viene dal server, la finestra non fa scegliere l’inizio (nota 11) |
 | Copia del codice | fatto e provato | T19 | (nota 11) |
 | Interruttore attivo per codice | fatto e provato | T19 | (nota 11) |
 | Finestra nuovo codice: codice, tipo (percentuale, importo, spedizione gratuita), valore, limite | fatto e provato | T19 | Aperta e chiusa senza salvare; in più «Genera» (nota 11) |
-| Finestra nuovo codice: minimo d'ordine e durata | manca | T19 | (nota 11) |
-| Campagne: elenco con canale, codice collegato, date e giorni che mancano | fatto, forma diversa | T19 | In Marketing › Campagne, con canale e data; nessun codice collegato (nota 11) |
-| Campagne: raggiunti, budget, vendite, ritorno sul budget | fatto, forma diversa | T19 | Da noi pubblico, aperture, clic, incassato e ordini; niente budget né ritorno (nota 11) |
-| Campagne: filtri tutte / attive / programmate / finite con conteggi | fatto, forma diversa | T19 | Tutti / In programma / Inviata, senza conteggi (nota 11) |
-| Campagne: «termina prima» e «lancia ora» | fatto, forma diversa | T19 | «Invia ora» e «Duplica», invii simulati; niente «termina prima» (nota 11) |
-| Finestra nuova campagna: nome, canale, budget, durata, codice, inizio | fatto, forma diversa | T19 | Nome, canale (Email, Instagram, SMS), quando, oggetto; mancano budget e codice (nota 11) |
+| Finestra nuovo codice: minimo d'ordine e durata | fatto e provato | T19 | 23/12: ordine minimo in € e durata, più la nota; il minimo vale davvero al pagamento (hook del carrello e cassa), provato con `prova-minimo-sconto.mjs` (nota 11) |
+| Campagne: elenco con canale, codice collegato, date e giorni che mancano | fatto e provato | T19 | 23/12: in Marketing › Campagne; barra dell’offerta con date e «Ancora N giorni» (nota 11) |
+| Campagne: raggiunti, budget, vendite, ritorno sul budget | fatto, forma diversa | T19 | 23/12: budget e ritorno; «Incassato» è una cifra sola: nei «Dati reali» le vendite col codice della campagna nel suo periodo. In più aperture e clic (nota 11) |
+| Campagne: filtri tutte / attive / programmate / finite con conteggi | fatto e provato | T19 | 23/12: Tutte / Attive / In programma / Finite con i conteggi (nota 11) |
+| Campagne: «termina prima» e «lancia ora» | fatto e provato | T19 | 23/12: «Termina ora» con conferma, non tocca il codice; «Invia ora» c’era già. Gli invii restano simulati finché non c’è un account (nota 11) |
+| Finestra nuova campagna: nome, canale, budget, durata, codice, inizio | fatto e provato | T19 | 23/12: aggiunti codice, budget e durata dell’offerta; nei «Dati reali» si salva una bozza (nota 11) |
 
 ## 12. Chats (nota 12)
 
@@ -490,13 +490,13 @@ Non sono funzioni del riferimento e non entrano nel conteggio, ma sono venuti fu
 
 - **Dashboard:** risolti in T13 (23/12): asse Y con etichette ripetute sui valori piccoli, barre sempre piene di «Adesso» e «Più venduti», «oggi» del menu diverso da quello della Dashboard. Risolti in T16 (23/12): lo Spunto si calcola dai dati, le voci dell'attività partono dal fatto (registro vero) e non dalla persona, un solo contatore delle visite e niente «N online» nei «Dati reali», «Più venduti» conta anche i prodotti non più attivi. Aperti (T24): «Riordina» e le modifiche ai prodotti in «Dati demo» scrivono nel catalogo vero; date della demo dopo l'orologio simulato («tra 52 giorni» nell'attività), «↑ 0,0%» verde quando non cambia niente, «Walk-in» per gli ordini online senza cliente nell'elenco di Orders.
 - **Ordini:** risolti in T11 (22/12): id del database al posto del numero in elenco, ricerca e scheda cliente; conferma del rimborso con l'id del database. Aperti: «Distinta» nella scheda ordine dà solo un avviso, non stampa (T24); nella scheda il «Totale» non toglie il rimborso elencato sopra (4138 in demo: 12 + 4,50 − 12 → «Totale 16,50») (T24); totali online sottostimati finché il titolare non risponde sull'IVA (domanda 11, T12). Risolto in T12 il 23/12 (D14): annullando, Medusa 2.22.3 rimborsa i pagamenti incassati (`cancelOrderWorkflow` con `refundCapturedPaymentsWorkflow`), quindi l'ordine annullato ha un incasso e un rimborso veri; ora contano entrambi nel conto economico, ognuno nel suo mese (elenco a parte `cancelledMoney`, sola lettura, mai nella demo).
-- **Bozze (da T05, 23/12):** «Elimina» nei dati reali dà errore (l'API non ha l'azione) e il pannello non sa creare una bozza («Nuovo ordine» ha solo Crea ordine): vanno fatti insieme, rotta di eliminazione nel backend e «Salva come bozza», altrimenti si accumulano bozze che non si cancellano (T24); riga di una bozza che non corrisponde a un prodotto del catalogo: nome vuoto e miniatura «?» (T24); bozze della demo datate 18-21 dicembre, dopo l'orologio simulato (la scheda ora mostra la data piena; date da riallineare con resi e ingrosso, T24).
+- **Bozze (da T05, 23/12):** «Elimina» nei dati reali dà errore (l'API non ha l'azione) e il pannello non sa creare una bozza («Nuovo ordine» ha solo Crea ordine): vanno fatti insieme, rotta di eliminazione nel backend e «Salva come bozza», altrimenti si accumulano bozze che non si cancellano (T24); riga di una bozza che non corrisponde a un prodotto del catalogo: nome vuoto e miniatura «?» (T24); ~~bozze della demo datate 18-21 dicembre, dopo l'orologio simulato~~ (T24, corretto il 23/12 durante il T19).
 - **Packing board:** risolti in T11 (22/12): messaggio con «Ricarica» e «Tutti gli ordini» se il modulo della board non si carica; a 820 riga con i nomi delle quattro colonne in alto. Aperto: board dell'ingrosso con plurale fisso e vecchio nome del marchio nel sottotitolo (T24).
-- **Resi:** risolti in T11 (22/12): stato vuoto in tre casi (nessun reso, nessuno aperto, filtro vuoto); filtro Tutti / Aperti riprovato in demo e con dati reali finti. Aperto: nella demo i resi sono datati dopo l'orologio del pannello (15-21 dicembre contro 30 ottobre), dato dimostrativo da riallineare (T24).
+- **Resi:** risolti in T11 (22/12): stato vuoto in tre casi (nessun reso, nessuno aperto, filtro vuoto); filtro Tutti / Aperti riprovato in demo e con dati reali finti. Corretto il 23/12 durante il T19: nella demo i resi erano datati dopo l'orologio del pannello (`moduli/demo-date.mjs`, T24).
 - **Prodotti:** chiusi in T17 (23/12): «Bozza» non è più su ogni riga delle scorte e nel dettaglio c’è un solo stato; i chip contano 82 come gli articoli; il valore del magazzino era il contatore animato, non un dato che cambia («N sul negozio» simula i visitatori, solo nella demo).
 - **Analisi:** ~~conversione a 0,00% con migliaia di visite; «↓ 100%» sul mese in corso; «Top earners» e «Top pages» vuote che sembrano rotte; Sales dimostrativa anche in «Dati reali»~~ risolti il 23/12 (T13 A): stati vuoti del kit con la loro spiegazione, confronti solo su periodi coperti dai dati.
 - **Recensioni:** in inglese «Verified purchase» va a capo sotto la data nelle schede strette (a 1920 con 4 colonne e a 1440), mentre in italiano sta sulla stessa riga (T10, si tiene).
-- **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni» in Ultimo ordine e in cima a Tutti gli ordini (9 ordini, «tra 51 giorni») (T24); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
+- **Clienti:** risolti in T09: «Nobody matches» con zero clienti, limite dei 200 clienti, schede «Gone quiet» e «First-timers». Aperti: «N persone sul negozio» accanto a «0 clienti», ambiguo (T24); ~~dati demo con ordini dei rivenditori dopo l'orologio simulato, «tra N giorni»~~ (T24, corretto il 23/12 durante il T19); scheda di un cliente aperta mentre si passa da demo a dati reali: errore della pagina se il cliente sparisce, anche nel bundle originale (T24).
 - **Generale:** ~~«Dati demo» vuota se si passa alla demo subito dopo l'apertura~~ (T24, corretto il 23/12 durante il T18: tornando alla demo si rimettono tutti gli elenchi della copia, anche a server spento o lento); avvisi GSAP su elenchi vuoti nei dati reali (T24); titolo della pagina con caratteri rovinati (T24); risolti in T08 (22/12): dopo un ridimensionamento il menu teneva l'altezza vecchia fino al cambio pagina; dopo App restava nella vista un elemento nascosto con il titolo dei connettori.
 
 ## Senza ticket
@@ -525,10 +525,10 @@ Righe delle sezioni, contate dallo script: **353**.
 
 | Stato | Righe |
 |---|---|
-| fatto e provato | 242 |
-| fatto, forma diversa | 52 |
+| fatto e provato | 250 |
+| fatto, forma diversa | 47 |
 | logica fatta, manca a schermo | 0 |
-| manca | 15 |
+| manca | 12 |
 | deciso di non farlo | 9 |
 | bloccato da | 27 |
 | da verificare | 8 |
@@ -549,7 +549,7 @@ Per sezione (fp = fatto e provato, fd = fatto, forma diversa, lm = logica fatta,
 | 8 Customers › Reviews (nota 08) | 11 | 2 | 0 | 2 | 2 | 1 | 1 | 19 |
 | 9 Finances › Profit & loss, Payouts, Expenses (nota 09) | 17 | 1 | 0 | 1 | 3 | 5 | 0 | 27 |
 | 10 Invoices (nota 10) | 15 | 6 | 0 | 0 | 3 | 0 | 0 | 24 |
-| 11 Discounts (nota 11) | 5 | 8 | 0 | 3 | 0 | 0 | 0 | 16 |
+| 11 Discounts (nota 11) | 13 | 3 | 0 | 0 | 0 | 0 | 0 | 16 |
 | 12 Chats (nota 12) | 3 | 2 | 0 | 0 | 0 | 1 | 6 | 12 |
 | 13 Email (nota 13) | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 7 |
 | 14 Apps (nota 14) | 4 | 2 | 0 | 2 | 0 | 0 | 1 | 9 |
@@ -560,9 +560,9 @@ Copertura: 28 righe senza ticket (di cui 0 da sistemare), 5 coperte solo in bloc
 
 ## Quante voci mancano davvero
 
-- **Da fare per intero: 15** (manca 15, logica fatta ma non a schermo 0).
-- Da portare alla forma del riferimento: 52 (la funzione c'è già; per alcune la proposta è tenerle così).
+- **Da fare per intero: 12** (manca 12, logica fatta ma non a schermo 0).
+- Da portare alla forma del riferimento: 47 (la funzione c'è già; per alcune la proposta è tenerle così).
 - Da guardare a schermo, con il motivo nella riga: 8.
 - Bloccate da cose esterne (negozio online, pagamenti, account, risposte del titolare): 27.
 - Decise di non farle: 9.
-- Fatte e provate: 242.
+- Fatte e provate: 250.

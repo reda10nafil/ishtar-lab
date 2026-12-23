@@ -657,4 +657,14 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - Avviso di Fatture: «Le fatture e i rivenditori», non più «e I rivenditori».
 - Codice: `moduli/menu.mjs`, `tools/bundle-t18.mjs`, `moduli/moduli.css`, lingue; prove nuove `chat-finte.js`, `foto-menu.js`, `prova-menu.js`. Backend e database non toccati.
 - Prove: pannello 343/343, ponte 10 OK, bundle 9/9; console pulita su 36 pagine a 1440 e 390 in demo e in «Dati reali»; catture IT/EN alle cinque larghezze affiancate al riferimento. Le chat delle prove sono finte e vivono solo nel browser di prova.
-- GitHub (sì del titolare a ogni ticket): ramo `feat/riferimento-esterno-t18` da `-t17`. Main non toccato, niente unito.
+- GitHub (sì del titolare a ogni ticket): ramo `feat/riferimento-esterno-t18` (9d5320b) da `-t17`, commit-foto locale `foto/t18`, T18 [#21](https://github.com/reda10nafil/ishtar-lab/pull/21). Nel ramo: pannello 484/484, ponte 30 OK, consegna 4 OK, nessun dato personale nuovo. Main non toccato, niente unito.
+
+## 2026-12-23 (sera) — Ticket 19: Sconti e campagne
+
+- Codici: riquadri «Ordini con un codice», «Vendite con un codice», «Sconto regalato» con la quota sul prezzo pieno; colonne vendite e sconto degli ultimi 120 giorni; stato con data d'inizio o di fine; contatori sulle schede. «Nuovo codice» ha ordine minimo, durata e nota, e accetta percentuali con la virgola.
+- Ordine minimo: regola vera, controllata dal carrello e dalla cassa quando si applica il codice e quando il carrello cambia.
+- Campagne (in Marketing): codice collegato, budget, ritorno, durata dell'offerta con barra e giorni che mancano, filtri Tutte / Attive / In programma / Finite con conteggi, «Termina ora» con conferma e «Annulla». Terminare non spegne il codice. Duplicando si copia anche l'offerta.
+- Nei «Dati reali» «Incassato» sono gli ordini che hanno usato il codice della campagna nel suo periodo; senza ordini resta zero, senza budget niente ritorno.
+- Backend: migrazione `Migration20261223132657` (tre colonne facoltative sulle campagne), rotta `/admin/marketing/campagne/:id/offerta`, codici e importi dello sconto nella lettura degli ordini. Backup `backup/20261223-142949` creato e verificato prima; API e ponte riavviati.
+- **Ticket 24, corretto a parte:** aprendo il pannello la prima volta sui «Dati reali», gli esempi della demo nascevano con le date di oggi contro un orologio fermo al 30 ottobre («tra 51 giorni»). Ora campagne, bozze, resi, carte, clienti, ingrosso e attività arretrano degli stessi giorni; provato contro una demo aperta per prima, 581 ordini su 582 identici, l'ultimo diverso di un'ora per il cambio dell'ora.
+- Prove: pannello 357/357, ponte 10 OK, bundle 11/11, typecheck 0 errori, backend 555/555, ordine minimo dal vivo 12/12; gesti e catture IT/EN alle cinque larghezze senza errori in console. I record delle prove sono stati eliminati; nel registro delle attività restano le loro voci.

@@ -133,6 +133,12 @@ export const denaroDa = o => ({
   refunds: o.pagamenti.flatMap(p => (p.rimborsi || []).filter(r => ms(r.quando)).map(r => ({ amount: soldi(r.importo), t: ms(r.quando) }))),
 });
 
+// Codice sconto usato (il pannello originale ne prevede uno); con più codici anche quanto ha tolto ognuno.
+const codiciDa = o => {
+  const codici = (o.codici || []).filter(c => c?.codice);
+  return !codici.length ? {} : { code: codici[0].codice, ...(codici.length > 1 ? { codes: codici.map(c => ({ code: c.codice, amount: soldi(c.importo) })) } : {}) };
+};
+
 export function ordineDaServer(o, risolvi) {
   const lines = righeOrdine(o.righe, risolvi);
   const shipping = soldi(o.importi?.spedizione);
@@ -146,6 +152,7 @@ export function ordineDaServer(o, risolvi) {
     // Il pannello calcola il totale come righe − sconto + spedizione (prezzi con IVA inclusa) e toglie da sé il
     // rimborso dei resi: il totale corrente del database, già ridotto dai resi ricevuti, non serve.
     discount: soldi(o.importi?.sconti),
+    ...codiciDa(o),
     shipping,
     pay: pagamentoDa(o.pagamento),
     fulfil: evasioneDa(o.evasione),
@@ -366,7 +373,7 @@ async function scrivendo(lavoro) {
 
 // ─── Adattatori ────────────────────────────────────────────────────────────────────────────────────────────────────
 // Campi che il pannello cambia da solo o che le pagine non modificano (pid riparati dal pannello): non si inviano.
-const ORDINE_DERIVATI = ['events', 'lines'];
+const ORDINE_DERIVATI = ['events', 'lines', 'code', 'codes'];
 
 export const ordini = {
   chiave: 'orders',

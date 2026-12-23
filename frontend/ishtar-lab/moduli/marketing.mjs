@@ -1,5 +1,6 @@
 // Marketing del pannello (stato.campaigns e stato.automations) ↔ API /admin/marketing.
-// Forme del pannello: campaign {id, name, kind, status, date, audience, opens, clicks, orders, revenue, subject};
+// Forme del pannello: campaign {id, name, kind, status, date, audience, opens, clicks, orders, revenue, subject, code,
+// budget, ends};
 // automation {id, name, trigger, on, sent, revenue, icon}.
 //
 // ATTENZIONE: l'invio di una campagna manda email vere ai clienti iscritti alla newsletter. L'adattatore chiama
@@ -40,8 +41,20 @@ export function campagnaDaServer(c) {
     orders: 0,
     revenue: 0,
     subject: c.oggetto || '',
+    // Offerta collegata (ticket 19): le vendite col codice le conta il pannello dagli ordini (moduli/offerte.mjs).
+    code: c.codice || null,
+    budget: c.budget_centesimi ? c.budget_centesimi / 100 : null,
+    ends: ms(c.fine_il) ?? null,
   };
 }
+
+/** Codice, budget e fine dell'offerta nella forma delle API, solo per i campi presenti. */
+export const offertaPerServer = x => ({
+  ...('code' in x ? { codice: x.code || null } : {}),
+  ...('budget' in x ? { budget_centesimi: Number(x.budget) > 0 ? Math.round(Number(x.budget) * 100) : null } : {}),
+  ...('ends' in x ? { fine_il: x.ends ? new Date(x.ends).toISOString() : null } : {}),
+});
+const OFFERTA = ['code', 'budget', 'ends'];
 
 // Una copia fatta da «Duplicate» arriva come campagna nuova: si riconosce dal nome e si duplica sul server,
 // così mantiene il testo e il pubblico dell'originale.
@@ -57,7 +70,7 @@ export function originaleDi(x, elenco = []) {
 // una campagna così non si invia finché il testo non è stato scritto davvero.
 export function nuovaCampagna(x) {
   const oggetto = testo(x.subject) || testo(x.name);
-  return { nome: testo(x.name), oggetto, testo: oggetto, pubblico: 'tutti' };
+  return { nome: testo(x.name), oggetto, testo: oggetto, pubblico: 'tutti', ...offertaPerServer(x) };
 }
 export const testoScritto = c => testo(c?.testo) !== '' && testo(c?.testo) !== testo(c?.oggetto) && testo(c?.testo) !== testo(c?.nome);
 
@@ -78,6 +91,8 @@ export const campagne = {
     const originale = originaleDi(x, server?.get?.('campaigns'));
     if (originale) {
       const { campagna } = await api(`/api/m/marketing/campagne/${enc(originale.id)}/duplica`, 'POST', {});
+      // La copia del server tiene codice e budget; la durata riparte dal nuovo inizio scelto qui.
+      if (x.ends) await api(`/api/m/marketing/campagne/${enc(campagna.id)}/offerta`, 'POST', offertaPerServer({ ends: x.ends }));
       if (nonInviata) avviso(`${t('Copia salvata come bozza.')}${nonInviata}`);
       return campagna.id;
     }
@@ -88,6 +103,8 @@ export const campagne = {
   },
   async aggiorna(prima, dopo, { api }) {
     const cambiati = campiCambiati(prima, dopo);
+    const offerta = cambiati.filter(k => OFFERTA.includes(k));
+    if (offerta.length) await api(`/api/m/marketing/campagne/${enc(prima.id)}/offerta`, 'POST', offertaPerServer(Object.fromEntries(offerta.map(k => [k, dopo[k]]))));
     if (cambiati.includes('status')) {
       // Unico invio possibile: «Send now» su una bozza o una campagna programmata.
       if (dopo.status === 'live' && (prima.status === 'draft' || prima.status === 'scheduled')) {
@@ -98,7 +115,7 @@ export const campagne = {
       }
       throw new NonSupportato(t('Questo cambio di stato della campagna non si può salvare nei dati reali.'));
     }
-    if (cambiati.some(k => !DERIVATI_CAMPAGNA.includes(k))) throw new NonSupportato(t('Questa modifica della campagna non si può salvare nei dati reali.'));
+    if (cambiati.some(k => !DERIVATI_CAMPAGNA.includes(k) && !OFFERTA.includes(k))) throw new NonSupportato(t('Questa modifica della campagna non si può salvare nei dati reali.'));
   },
   // Le API rifiutano l'eliminazione di una campagna che sta partendo.
   async elimina(x, { api }) {

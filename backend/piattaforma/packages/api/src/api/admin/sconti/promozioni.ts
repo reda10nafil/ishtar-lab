@@ -1,7 +1,8 @@
 import type { CreatePromotionDTO, MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, RuleType } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
 import {
+  batchPromotionRulesWorkflow,
   createCampaignsWorkflow,
   createPromotionsWorkflow,
   deleteCampaignsWorkflow,
@@ -11,6 +12,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import crypto from "node:crypto"
 import { invalido, nonTrovato } from "../../utili"
+import { cambiaMinimo, minimoDi, nuovaRegola, type Regola } from "./minimo"
 
 export type TipoSconto = "percentuale" | "importo" | "spedizione"
 export type StatoSconto = "attivo" | "programmato" | "in_pausa" | "terminato"
@@ -39,6 +41,10 @@ const CAMPI = [
   "application_method.target_rules.attribute",
   "application_method.target_rules.operator",
   "application_method.target_rules.values.value",
+  "rules.id",
+  "rules.attribute",
+  "rules.operator",
+  "rules.values.value",
 ]
 
 export type Promozione = {
@@ -49,6 +55,7 @@ export type Promozione = {
   used: number
   metadata: Record<string, unknown> | null
   created_at: string | Date
+  rules?: Regola[] | null
   campaign?: { id: string; campaign_identifier: string; starts_at: string | Date | null; ends_at: string | Date | null } | null
   application_method?: {
     type: string
@@ -75,6 +82,8 @@ export const DatiCodice = z.object({
   tipo: z.enum(["percentuale", "importo", "spedizione"], { error: "Choose a discount type" }),
   valore: z.number({ error: "Enter the discount value" }).nullable().optional(),
   limite_usi: z.number({ error: "The use limit must be a number" }).int("The use limit must be a whole number").min(1, "The use limit must be at least 1").nullable().optional(),
+  /** Minimo d'ordine in euro: null lo toglie, assente lascia quello che c'è. */
+  minimo: z.number({ error: "The minimum order must be a number" }).positive("The minimum order must be more than zero").max(1_000_000, "That minimum order is too high").nullable().optional(),
   inizio: Data,
   fine: Data,
   attivo: z.boolean({ error: "Say whether the discount is live" }).optional(),
@@ -113,9 +122,11 @@ export function scheda(p: Promozione) {
   return {
     id: p.id,
     codice: p.code,
-    descrizione: p.application_method?.description ?? null,
+    // Il metodo di applicazione di Medusa 2.22.3 non conserva la descrizione: la nota sta nei metadati.
+    descrizione: (p.metadata?.nota as string | undefined) ?? p.application_method?.description ?? null,
     tipo,
     valore: tipo === "spedizione" ? null : Number(p.application_method?.value),
+    minimo: minimoDi(p.rules),
     limite_usi: p.limit,
     usi: p.used,
     inizio: p.campaign?.starts_at ?? null,
@@ -192,12 +203,20 @@ async function conMessaggio<T>(lavoro: () => Promise<T>): Promise<T> {
 
 type NuovaPromozione = Metodo & {
   codice: string
+  minimo?: number | null
   limite_usi?: number | null
   inizio?: string | Date | null
   fine?: string | Date | null
   attivo: boolean
   prodotti?: string[]
   metadata?: Record<string, unknown>
+}
+
+/** La nota si aggiunge ai metadati senza toccare gli altri (azienda, proposta); vuota, si toglie. */
+function conNota(metadata: Record<string, unknown> | null | undefined, nota: string | null | undefined) {
+  const { nota: _precedente, ...altri } = metadata ?? {}
+  const nuovi = nota ? { ...altri, nota } : altri
+  return Object.keys(nuovi).length ? nuovi : null
 }
 
 export async function creaPromozione(scope: MedusaContainer, dati: NuovaPromozione): Promise<string> {
@@ -211,7 +230,8 @@ export async function creaPromozione(scope: MedusaContainer, dati: NuovaPromozio
     is_automatic: false,
     status: dati.attivo ? "active" : "inactive",
     limit: dati.limite_usi ?? null,
-    metadata: dati.metadata ?? null,
+    metadata: conNota(dati.metadata, dati.descrizione),
+    rules: dati.minimo ? [nuovaRegola(dati.minimo)] : undefined,
     campaign: inizio || fine ? campagna(dati.codice, inizio, fine) : undefined,
     application_method: {
       ...metodo,
@@ -242,12 +262,15 @@ export async function aggiornaPromozione(scope: MedusaContainer, attuale: Promoz
             code: dati.codice,
             limit: dati.limite_usi ?? null,
             campaign_id,
+            metadata: conNota(attuale.metadata, dati.descrizione),
             application_method: metodoDi({ ...dati, suProdotti: prodottiDi(attuale).length > 0 }),
           },
         ],
       } as never,
     })
   )
+  const regole = cambiaMinimo(attuale.rules, dati.minimo)
+  if (regole) await conMessaggio(() => batchPromotionRulesWorkflow(scope).run({ input: { id: attuale.id, rule_type: RuleType.RULES, ...regole } }))
 }
 
 export const cambiaStato = (scope: MedusaContainer, id: string, attivo: boolean) =>
@@ -269,7 +292,8 @@ export async function duplicaPromozione(scope: MedusaContainer, originale: Promo
     codice,
     tipo: tipoDi(originale),
     valore: Number(originale.application_method?.value),
-    descrizione: originale.application_method?.description,
+    descrizione: scheda(originale).descrizione,
+    minimo: minimoDi(originale.rules),
     limite_usi: originale.limit,
     inizio: originale.campaign?.starts_at,
     fine: originale.campaign?.ends_at,

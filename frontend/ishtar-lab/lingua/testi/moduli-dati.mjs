@@ -80,10 +80,7 @@ export const EN = {
   // sconti.mjs
   'codici sconto': 'discount codes',
   'carte regalo': 'gift cards',
-  "La nota del codice sconto non si salva nei dati reali: l'API non la conserva.": 'The discount code note isn’t saved in live data: the API doesn’t keep it.',
   'Questo tipo di sconto non si può salvare nei dati reali.': 'This type of discount can’t be saved in live data.',
-  'La spesa minima non si salva nei dati reali: il codice vale su qualunque importo.': 'The minimum spend isn’t saved in live data: the code works on any amount.',
-  'La spesa minima del codice non si può salvare nei dati reali.': 'The code’s minimum spend can’t be saved in live data.',
   'Questa modifica del codice sconto non si può salvare nei dati reali.': 'This change to the discount code can’t be saved in live data.',
   'Il database non può sospendere una carta regalo: spegnerla la annulla in modo definitivo e azzera il saldo residuo ({saldo} €). Annullare la carta ••{cifre}?': 'The database can’t pause a gift card: switching it off cancels it for good and clears the remaining balance (€{saldo}). Cancel card ••{cifre}?',
   'Carta regalo ••{cifre} non annullata.': 'Gift card ••{cifre} not cancelled.',
