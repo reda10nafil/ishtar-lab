@@ -1,7 +1,10 @@
 import {J as runtime, wt as legacy, it as mutateLegacy, F as nativeToast} from '../assets/kit-BLRx7j0_.js';
 import OriginalProducts from '../assets/products-DkARKCT7.js';
 import {parseCSV} from './csv.mjs';
-import {destinazione,DESTINAZIONI,prodottoDaRiga,campiCambiati,convenzioneColonna,ambigui,normalizza} from './importa.mjs';
+import {destinazione,DESTINAZIONI,prodottoDaRiga,campiCambiati,convenzioneColonna,ambigui,normalizza,NUMERICI,campoDaIntestazione} from './importa.mjs';
+import {improntaFile} from './lotti.mjs';
+import {DA_ASSEGNARE,ultimeVersioni,colonneProfilo,applicaProfilo,profiloPerFile} from './profili.mjs';
+import {apriStrumenti,scaricaEsito,caricaFoto} from './strumenti.js';
 import {impronta,differenze,decidi,firmaProdotti,soloCampi} from './sincronizza.mjs';
 import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda} from './collegamento.mjs';
 import {applicaStrato,registraStrato,leggiStrato,salvaStrato} from './demo.mjs';
@@ -106,7 +109,10 @@ class Catalogo extends HTMLElement {
     const gallery=()=>{dialog.querySelector('.il-gallery').innerHTML=p.photos.map((url,i)=>`<div><img src="${h(url)}" alt="${h(t('Foto {n}',{n:i+1}))}"><button type="button" data-cover="${i}" aria-label="${h(t('Usa foto {n} come copertina',{n:i+1}))}">${i===0?t('Copertina'):t('Usa come copertina')}</button><button type="button" data-remove="${i}" aria-label="${h(t('Rimuovi foto {n}',{n:i+1}))}">${t('Rimuovi')}</button></div>`).join('');dialog.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{p.photos.splice(+b.dataset.remove,1);gallery();});dialog.querySelectorAll('[data-cover]').forEach(b=>b.onclick=()=>{p.photos.unshift(p.photos.splice(+b.dataset.cover,1)[0]);gallery();});};gallery();
     dialog.querySelector('[data-add-url]').onclick=()=>{const input=dialog.querySelector('[data-url-foto]');try{const u=new URL(input.value);if(!['http:','https:'].includes(u.protocol))throw Error();p.photos.push(u.href);input.value='';gallery();}catch{dialog.querySelector('.il-form-error').textContent=t('Inserire un URL http/https valido');}};
     dialog.querySelector('input[type=file]').onchange=async e=>{if(!e.target.files.length)return;const error=dialog.querySelector('.il-form-error');this.busy=true;form.querySelector('[type=submit]').disabled=true;
-      try{const fd=new FormData();for(const f of e.target.files){if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10*1024*1024)throw Error(t('Usare PNG, JPG o WEBP fino a 10 MB'));fd.append('files',f);}error.textContent=t('Caricamento foto…');const d=await api('/api/foto',fd);p.photos.push(...d.files.map(f=>f.url));gallery();error.textContent=t('Foto caricate nell’archivio Ishtar Lab');}catch(e){error.textContent=e.message;}finally{this.busy=false;form.querySelector('[type=submit]').disabled=false;}};
+      // Una foto per richiesta (IMP-06): il server legge tipo e misure dai byte e la registra; le foto già caricate restano anche se una dopo fallisce.
+      try{const scelte=[...e.target.files];for(const f of scelte)if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10*1024*1024)throw Error(t('Usare PNG, JPG o WEBP fino a 10 MB'));
+        for(const [i,f] of scelte.entries()){error.textContent=t('Caricamento foto {n} di {totale}…',{n:i+1,totale:scelte.length});const foto=await caricaFoto(api,f);if(!p.photos.includes(foto.url))p.photos.push(foto.url);gallery();}
+        error.textContent=t('Foto caricate nell’archivio Ishtar Lab');}catch(e){error.textContent=e.message;}finally{this.busy=false;form.querySelector('[type=submit]').disabled=false;}};
     // Conferma del prezzo e del costo di un prodotto dimostrativo: vale per i valori mostrati nella scheda. Prima si salvano
     // le modifiche rapide in coda; se nella scheda c'è un prezzo o un costo scritto e non salvato si chiede di salvarlo prima.
     // Se nel frattempo sono cambiati altrove il server risponde 412 e il catalogo si ricarica, come al salvataggio.
@@ -166,31 +172,48 @@ class Catalogo extends HTMLElement {
     const byte=await file.arrayBuffer();let testo,codifica='UTF-8';
     try{testo=new TextDecoder('utf-8',{fatal:true}).decode(byte);}catch{testo=new TextDecoder('windows-1252').decode(byte);codifica='Windows-1252';}
     const csv=parseCSV(testo);csv.codifica=codifica;
+    // Impronta del file com'è sul disco (IMP-10): lo stesso file interrotto riprende il suo lotto senza rifare le righe.
+    const impronta=await improntaFile(byte);
     // L'aggiornamento parte dai prodotti salvati: prima si completano i salvataggi in coda, poi si rilegge il database.
     clearTimeout(this.changeTimer);await this.flush();
     // Con salvataggi ancora in coda l'importazione partirebbe da dati vecchi e il salvataggio rimasto la coprirebbe.
     if(this.pendingWrites?.size)throw Error(t('Ci sono modifiche non ancora salvate perché il server non risponde: importazione annullata, nessun dato modificato. Riprovare quando scompare l\'avviso «in attesa di salvataggio».'));
     try{await this.leggi();}catch(e){throw Error(t('Catalogo non raggiungibile ({motivo}): importazione annullata, nessun dato modificato.',{motivo:e.message}));}
-    this.importCSV(csv,file.name);}catch(e){this.notice(e.message,true);}}
-  importCSV(csv,fileName){
-    const mapping=csv.headers.map(destinazione);
-    const dialog=this.modal(t('Importa inventario CSV'),`<p><strong>${h(fileName)}</strong> · ${csv.rows.length===1?t('{n} riga. Controlla i campi prima di importare.',{n:1}):t('{n} righe. Controlla i campi prima di importare.',{n:csv.rows.length})}</p><details><summary>${t('Associa colonne e personalizza campi')}</summary><div class="il-map">${csv.headers.map((s,i)=>`<label><span>${h(s)}</span><select data-map="${i}">${Object.entries(DESTINAZIONI).map(([k,v])=>`<option value="${k}" ${mapping[i]===k?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}</div></details><label class="il-choice"><input type="checkbox" data-update> ${t('Aggiorna gli articoli con lo stesso SKU (altrimenti vengono ignorati)')}</label><div class="il-preview"></div><div class="il-progress" role="status" aria-live="polite"></div><p class="il-form-error" role="alert"></p><footer><button type="button" class="il-secondary" data-cancel-import hidden>${t('Interrompi dopo la riga corrente')}</button><button class="il-primary" data-run>${t('Importa inventario')}</button></footer>`,true);
-    let normalized=[],extraFields=[],errors=[];const changes=new Map(),idConteggio=new Map();
+    // Profili dei fornitori (IMP-03): se uno solo conosce tutte le intestazioni del file, si propone da solo, con il suo
+    // separatore. Senza profili, o con il server che non risponde, si importa come prima.
+    const profili=ultimeVersioni(await api('/api/m/ishtar/profili').then(r=>r.profili||[]).catch(()=>[]));
+    const prima=testo.replace(/^\uFEFF/,'').split(/\r?\n/,1)[0];
+    const proposto=profiloPerFile(profili,sep=>{if(!sep||sep===csv.delimiter)return csv.headers;try{return parseCSV(prima,sep).headers;}catch{return null;}});
+    let letto=csv;if(proposto?.separatore&&proposto.separatore!==csv.delimiter)letto=Object.assign(parseCSV(testo,proposto.separatore),{codifica});
+    this.importCSV(letto,file.name,{peso:file.size,impronta,testo,profili,profilo:proposto});}catch(e){this.notice(e.message,true);}}
+  importCSV(csv,fileName,file={}){
+    // Con un profilo: associazione, campi e numeri come l'ultima volta; le colonne che non conosce restano da assegnare.
+    let profilo=file.profilo??null;const applicato=profilo?applicaProfilo(profilo,csv.headers):null;
+    const mapping=applicato?applicato.destinazioni:csv.headers.map(destinazione),campiProfilo=applicato?.campi??{},manuali={...(applicato?.convenzioni??{})};
+    const numerica=k=>['price','cost','stock','custom'].includes(k);
+    const sceltaProfilo=(file.profili||[]).length?`<label class="il-field"><span>${t('Profilo del fornitore')}</span><select data-profilo><option value="">${t('Nessuno: colonne riconosciute dal nome')}</option>${file.profili.map(p=>`<option value="${h(p.id)}" ${profilo?.id===p.id?'selected':''}>${h(p.fornitore)} · v${p.versione}</option>`).join('')}</select></label>${profilo?`<p class="il-help">${t('Associazione, numeri e separatore dal profilo «{fornitore}» (versione {versione}).',{fornitore:h(profilo.fornitore),versione:profilo.versione})}${applicato.nuove.length?' '+t('{n} colonne nuove da assegnare.',{n:applicato.nuove.length}):''}</p>`:''}`:'';
+    const conv=(i)=>`<select data-conv="${i}" aria-label="${h(t('Numeri della colonna {colonna}',{colonna:csv.headers[i]}))}" ${numerica(mapping[i])?'':'hidden'}><option value="">${t('Numeri: riconosciuti dal file')}</option><option value="virgola" ${manuali[i]==='virgola'?'selected':''}>${t('Numeri come 1.234,56')}</option><option value="punto" ${manuali[i]==='punto'?'selected':''}>${t('Numeri come 1,234.56')}</option></select>`;
+    const dialog=this.modal(t('Importa inventario CSV'),`<p><strong>${h(fileName)}</strong> · ${csv.rows.length===1?t('{n} riga. Controlla i campi prima di importare.',{n:1}):t('{n} righe. Controlla i campi prima di importare.',{n:csv.rows.length})}</p>${sceltaProfilo}<details ${applicato?.nuove.length?'open':''}><summary>${t('Associa colonne e personalizza campi')}</summary><div class="il-map">${csv.headers.map((s,i)=>`<label><span>${h(s)}</span><select data-map="${i}">${mapping[i]===DA_ASSEGNARE?`<option value="${DA_ASSEGNARE}" selected>${t('Da assegnare')}</option>`:''}${Object.entries(DESTINAZIONI).map(([k,v])=>`<option value="${k}" ${mapping[i]===k?'selected':''}>${v}</option>`).join('')}</select>${conv(i)}</label>`).join('')}</div><div class="il-photo-add"><input data-nome-profilo value="${h(profilo?.fornitore??'')}" placeholder="${h(t('Nome del fornitore'))}" aria-label="${h(t('Nome del fornitore'))}"><button type="button" class="il-secondary" data-salva-profilo>${t('Salva come profilo')}</button></div><p class="il-help" data-esito-profilo role="status">${t('Il profilo ricorda associazione, numeri e separatore per i prossimi file dello stesso fornitore; ogni salvataggio è una versione nuova.')}</p></details><label class="il-choice"><input type="checkbox" data-update ${profilo?.aggiorna?'checked':''}> ${t('Aggiorna gli articoli con lo stesso SKU (altrimenti vengono ignorati)')}</label><div class="il-preview"></div><div class="il-progress" role="status" aria-live="polite"></div><p class="il-form-error" role="alert"></p><footer><button type="button" class="il-secondary" data-cancel-import hidden>${t('Interrompi dopo la riga corrente')}</button><button class="il-primary" data-run>${t('Importa inventario')}</button></footer>`,true);
+    // righeFile[i]: numero nel file della riga normalizzata i (per il lotto); noteRiga: valori «non disponibili» per SKU.
+    let normalized=[],extraFields=[],errors=[],righeFile=[],convenzioniUsate={};const changes=new Map(),idConteggio=new Map(),noteRiga=new Map();
     const existing=new Map(this.data.products.map(p=>[p.sku,p]));
     const label={name:t('nome'),description:t('descrizione'),category:t('categoria'),gender:t('destinazione'),size:t('taglia'),color:t('colore'),material:t('materiale'),price:t('prezzo'),cost:t('costo'),stock:t('scorte'),status:t('stato'),demo:t('demo'),photos:t('foto'),custom:t('campi')};
-    const normalize=()=>{normalized=[];errors=[];extraFields=[];changes.clear();
-      const duplicate=mapping.filter(k=>!['custom','skip'].includes(k));if(new Set(duplicate).size!==duplicate.length)errors.push(t('Due colonne associate allo stesso campo: correggere la mappatura.'));
-      csv.headers.forEach((label,j)=>{if(mapping[j]!=='custom')return;const known=this.data.fields.find(f=>normalizza(f.label)===normalizza(label)||f.id===normalizza(label).replace(/ /g,'_'));extraFields.push({id:known?.id||'csv_'+label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'_').slice(0,45)+'_'+j,label,type:'text',category:'',options:[],required:false,column:j});});
+    const normalize=()=>{normalized=[];errors=[];extraFields=[];righeFile=[];changes.clear();noteRiga.clear();
+      const duplicate=mapping.filter(k=>!['custom','skip',DA_ASSEGNARE].includes(k));if(new Set(duplicate).size!==duplicate.length)errors.push(t('Due colonne associate allo stesso campo: correggere la mappatura.'));
+      const daAssegnare=csv.headers.filter((s,j)=>mapping[j]===DA_ASSEGNARE);
+      if(daAssegnare.length)errors.push(t('Colonne nuove rispetto al profilo: {colonne}. Scegliere dove vanno (anche «Non importare») prima di importare.',{colonne:daAssegnare.join(', ')}));
+      const mappaRighe=mapping.map(k=>k===DA_ASSEGNARE?'skip':k);
+      csv.headers.forEach((label,j)=>{if(mapping[j]!=='custom')return;const known=this.data.fields.find(f=>f.id===campiProfilo[j])||campoDaIntestazione(label,this.data.fields);extraFields.push({id:known?.id||'csv_'+label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'_').slice(0,45)+'_'+j,label,type:'text',category:'',options:[],required:false,column:j});});
       // Per uno SKU già presente si parte dal prodotto salvato: cambiano solo le celle piene (vedi importa.mjs).
       const campiExtra=Object.fromEntries(extraFields.map(f=>[f.column,f.id]));const colonnaSku=mapping.indexOf('sku');
       // Convenzione dei numeri decisa per colonna guardando tutte le celle; i valori ambigui senza indizi vengono segnalati.
-      const convenzioni={},avvisi=[];
+      const convenzioni={},avvisi=[];convenzioniUsate=convenzioni;
       mapping.forEach((k,j)=>{const numerica=['price','cost','stock'].includes(k)||(k==='custom'&&this.data.fields.find(f=>f.id===campiExtra[j])?.type==='number');if(!numerica)return;
-        const celle=csv.rows.map(r=>r[j]);convenzioni[j]=convenzioneColonna(celle);const dubbi=convenzioni[j]?[]:ambigui(celle);
+        const celle=csv.rows.map(r=>r[j]);convenzioni[j]=manuali[j]??convenzioneColonna(celle);const dubbi=convenzioni[j]?[]:ambigui(celle);
         if(dubbi.length)avvisi.push(t('{colonna}: {valori} letti come migliaia',{colonna:csv.headers[j],valori:dubbi.slice(0,3).join(', ')+(dubbi.length>3?'…':'')}));});
       const seen=new Set();csv.rows.forEach((row,i)=>{try{
         const old=existing.get(String(row[colonnaSku]??'').trim())||null;
-        const p=prodottoDaRiga(row,{mappatura:mapping,campi:this.data.fields,categorie:this.data.categories,campiExtra,esistente:old,convenzioni});
+        const note=[];const p=prodottoDaRiga(row,{mappatura:mappaRighe,campi:this.data.fields,categorie:this.data.categories,campiExtra,esistente:old,convenzioni,note});
         if(seen.has(p.sku))throw Error(t('SKU duplicato nel file'));seen.add(p.sku);
         // Più depositi: la quantità si cambia dal Magazzino; gli altri campi della riga si importano.
         if(old?.stock_locked&&p.stock!==old.stock){avvisi.push(t('{sku}: quantità ignorata (scorte in più depositi, cambiarle dal Magazzino)',{sku:p.sku}));p.stock=old.stock;}
@@ -198,28 +221,63 @@ class Catalogo extends HTMLElement {
         if(old?.demo===true&&p.demo===false){avvisi.push(t('{sku}: resta fra i dati dimostrativi finché non ne confermi il prezzo nella scheda',{sku:p.sku}));p.demo=true;}
         // Pubblicare un prodotto dimostrativo chiede il prezzo confermato (il server rifiuterebbe la riga): resta com'era.
         if(p.demo&&p.status==='active'&&old?.status!=='active'&&(!old||daConfermare(old.verifica)||Number(p.price)!==Number(old.price))){avvisi.push(t('{sku}: non pubblicato, ha dati dimostrativi: confermane il prezzo nella scheda',{sku:p.sku}));p.status=old?.status??'draft';}
-        if(old)changes.set(p.sku,campiCambiati(old,p));normalized.push(p);
+        // «Non disponibile» nel file: il valore salvato resta, l'anteprima e il resoconto lo dicono (IMP-04).
+        if(note.length){const testo=t('{campi} non disponibili nel file: restano come sono',{campi:note.map(n=>n.etichetta||label[n.campo]||n.campo).join(', ')});noteRiga.set(p.sku,testo);avvisi.push(`${p.sku}: ${testo}`);}
+        if(old)changes.set(p.sku,campiCambiati(old,p));normalized.push(p);righeFile.push(i+2);
       }catch(e){errors.push(t('Riga {n}: {errore}',{n:i+2,errore:e.message}));}});
+      // Colonna numerica assente dal file: i prodotti nuovi partono da 0, e lo si dice (una cella vuota invece è un errore).
+      if(normalized.some(p=>!p.id))for(const k of NUMERICI)if(!mapping.includes(k))avvisi.push(t('{campo}: colonna assente, i prodotti nuovi partono da 0',{campo:label[k]}));
       const matching=normalized.filter(p=>p.id).length;
       const aggiorna=dialog.querySelector('[data-update]').checked;
       const modifiche=p=>!p.id?t('nuovo'):!aggiorna?t('ignorato (spuntare «Aggiorna»)'):changes.get(p.sku).length?changes.get(p.sku).map(k=>label[k]||k).join(', '):t('nessuna');
-      dialog.querySelector('.il-preview').innerHTML=`<p><b>${normalized.length}</b> ${t('righe valide')} · ${t('{n} nuovi',{n:normalized.length-matching})} · ${t('{n} SKU già presenti',{n:matching})} · ${t('{n} nuovi campi',{n:extraFields.filter(f=>!this.data.fields.some(x=>x.id===f.id)).length})}</p><div class="il-table"><table><thead><tr><th>SKU</th><th>${t('Nome')}</th><th>${t('Categoria')}</th><th>${t('Prezzo')}</th><th>${t('Scorte')}</th><th>${t('Modifiche')}</th></tr></thead><tbody>${normalized.slice(0,8).map(p=>`<tr><td>${h(p.sku)}</td><td>${h(p.name)}</td><td>${h(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td><td>${h(modifiche(p))}</td></tr>`).join('')}</tbody></table></div><p class="il-help">${t('Con «Aggiorna» cambiano solo le celle piene delle colonne associate: stato, foto e campi assenti dal file restano invariati.')}${csv.codifica==='Windows-1252'?' '+t('File letto con la codifica Windows-1252 di Excel.'):''}</p>${avvisi.length?`<p class="il-help">${t('Da controllare: {avvisi}.',{avvisi:h(avvisi.join(' · '))})}</p>`:''}<p>${errors.length?h(errors.join(' · ')):t('Anteprima pronta. Nessun dato è stato ancora modificato.')}</p>`;
+      // Anteprima delle differenze (IMP-10): quante schede cambierebbero e, in cima, le righe nuove o con modifiche.
+      const cambia=p=>!p.id||(aggiorna&&changes.get(p.sku).length>0),daCambiare=normalized.filter(p=>p.id&&cambia(p)).length;
+      const inCima=[...normalized].sort((a,b)=>cambia(b)-cambia(a));
+      dialog.querySelector('.il-preview').innerHTML=`<p><b>${normalized.length}</b> ${t('righe valide')} · ${t('{n} nuovi',{n:normalized.length-matching})} · ${t('{n} SKU già presenti',{n:matching})} · ${t('{n} nuovi campi',{n:extraFields.filter(f=>!this.data.fields.some(x=>x.id===f.id)).length})}${aggiorna?` · ${t('{n} con modifiche',{n:daCambiare})}`:''}</p><div class="il-table"><table><thead><tr><th>SKU</th><th>${t('Nome')}</th><th>${t('Categoria')}</th><th>${t('Prezzo')}</th><th>${t('Scorte')}</th><th>${t('Modifiche')}</th></tr></thead><tbody>${inCima.slice(0,8).map(p=>`<tr><td>${h(p.sku)}</td><td>${h(p.name)}</td><td>${h(p.category)}</td><td>${money(p.price)}</td><td>${p.stock}</td><td>${h(modifiche(p))}</td></tr>`).join('')}</tbody></table></div><p class="il-help">${t('Con «Aggiorna» cambiano solo le celle piene delle colonne associate: stato, foto e campi assenti dal file restano invariati.')}${csv.codifica==='Windows-1252'?' '+t('File letto con la codifica Windows-1252 di Excel.'):''}</p>${avvisi.length?`<p class="il-help">${t('Da controllare: {avvisi}.',{avvisi:h(avvisi.join(' · '))})}</p>`:''}<p>${errors.length?h(errors.join(' · ')):t('Anteprima pronta. Nessun dato è stato ancora modificato.')}</p>`;
       dialog.querySelector('[data-run]').disabled=!!errors.length||!normalized.length;
-    };normalize();dialog.querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{mapping[+s.dataset.map]=s.value;normalize();});dialog.querySelector('[data-update]').onchange=normalize;
+    };normalize();dialog.querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{const i=+s.dataset.map;mapping[i]=s.value;dialog.querySelector(`[data-conv="${i}"]`).hidden=!numerica(s.value);normalize();});
+    dialog.querySelectorAll('[data-conv]').forEach(s=>s.onchange=()=>{if(s.value)manuali[+s.dataset.conv]=s.value;else delete manuali[+s.dataset.conv];normalize();});
+    // Un altro profilo (o nessuno): il file si rilegge con il suo separatore e la finestra riparte.
+    dialog.querySelector('[data-profilo]')?.addEventListener('change',e=>{const p=file.profili.find(x=>x.id===e.target.value)??null;
+      try{this.importCSV(Object.assign(parseCSV(file.testo,p?.separatore??null),{codifica:csv.codifica}),fileName,{...file,profilo:p});}catch(err){dialog.querySelector('.il-form-error').textContent=err.message;}});
+    dialog.querySelector('[data-salva-profilo]').onclick=async e=>{
+      const esito=dialog.querySelector('[data-esito-profilo]'),fornitore=dialog.querySelector('[data-nome-profilo]').value.trim();
+      if(!fornitore){esito.textContent=t('Scrivere il nome del fornitore.');return;}
+      if(mapping.includes(DA_ASSEGNARE)){esito.textContent=t('Assegnare prima tutte le colonne.');return;}
+      e.target.disabled=true;
+      try{
+        const {profilo:p}=await api('/api/m/ishtar/profili',{fornitore,colonne:colonneProfilo({intestazioni:csv.headers,destinazioni:mapping,campi:Object.fromEntries(extraFields.map(f=>[f.column,f.id])),convenzioni:convenzioniUsate}),separatore:csv.delimiter,aggiorna:dialog.querySelector('[data-update]').checked});
+        profilo=p;file.profili=[...(file.profili||[]).filter(x=>x.chiave!==p.chiave),p];
+        esito.textContent=t('Profilo «{fornitore}» salvato: versione {versione}. Il prossimo file con queste colonne lo userà da solo.',{fornitore:p.fornitore,versione:p.versione});
+      }catch(err){esito.textContent=err.message;}finally{e.target.disabled=false;}
+    };dialog.querySelector('[data-update]').onchange=normalize;
     dialog.querySelector('[data-run]').onclick=async e=>{
       this.busy=true;this.cancelImport=false;e.target.disabled=true;dialog.querySelector('[data-cancel-import]').hidden=false;dialog.querySelectorAll('select,input').forEach(x=>x.disabled=true);
-      let created=0,updated=0,skipped=0,unchanged=0;const failed=[];const update=dialog.querySelector('[data-update]').checked;
+      let created=0,updated=0,skipped=0,unchanged=0,gia=0,lotto=null;const failed=[],pendenti=[];const update=dialog.querySelector('[data-update]').checked;
+      // Righe senza scrittura (invariate, saltate) o fallite prima del server: al lotto a pacchetti (IMP-04).
+      const svuota=async()=>{while(lotto&&pendenti.length)await api(`/api/m/ishtar/lotti/${lotto.id}`,{righe:pendenti.splice(0,500)});};
       try{const fields=[...this.data.fields];for(const f of extraFields)if(!fields.some(x=>x.id===f.id)){const {column,...definition}=f;fields.push(definition);}if(fields.length!==this.data.fields.length)await api('/api/catalogo',{fields,prima:this.data.fields});
-        for(let i=0;i<normalized.length;i++){if(this.cancelImport)break;const p=normalized[i];dialog.querySelector('.il-progress').textContent=t('Importazione {n}/{totale}: {nome}',{n:i+1,totale:normalized.length,nome:p.name});
-          if(p.id&&!update){skipped++;continue;}
+        // Lotto del file (IMP-02, IMP-10): origine, impronta e associazione; lo stesso file interrotto riprende le righe mancanti.
+        const aperto=await api('/api/m/ishtar/lotti',{nome_file:fileName,peso:file.peso??0,impronta:file.impronta,codifica:csv.codifica,separatore:csv.delimiter,righe_totali:csv.rows.length,
+          mappatura:{intestazioni:csv.headers,destinazioni:mapping,campi:Object.fromEntries(extraFields.map(f=>[String(f.column),f.id])),convenzioni:convenzioniUsate,aggiorna:update,profilo:profilo?{id:profilo.id,versione:profilo.versione}:null}});
+        lotto=aperto.lotto;const fatte=new Set(aperto.fatte||[]);
+        for(let i=0;i<normalized.length;i++){if(this.cancelImport)break;const p=normalized[i],riga=righeFile[i],nota=noteRiga.get(p.sku);dialog.querySelector('.il-progress').textContent=t('Importazione {n}/{totale}: {nome}',{n:i+1,totale:normalized.length,nome:p.name});
+          if(fatte.has(riga)){gia++;continue;}
+          if(p.id&&!update){skipped++;pendenti.push({riga,sku:p.sku,esito:'saltato',motivo:t('SKU già presente: «Aggiorna» non spuntato')});continue;}
           // Articolo esistente: soli campi cambiati con il valore letto, quantità come conteggio (412 se intanto è cambiata).
           const chiave=`${p.sku}:${p.stock}`,idRiga=()=>{if(!idConteggio.has(chiave))idConteggio.set(chiave,nuovoId());return idConteggio.get(chiave);};
           const modifica=p.id?modificaDaScheda(existing.get(p.sku),p,idRiga):null;
-          if(modifica&&!Object.keys(modifica.campi).length&&!modifica.conteggio){unchanged++;continue;}
-          try{await api('/api/catalogo',modifica?{modifica}:{product:p});p.id?updated++:created++;}catch(err){failed.push(`${p.sku}: ${err.message}`);}}
-        const message=`${t('{creati} creati, {aggiornati} aggiornati, {invariati} invariati, {ignorati} ignorati, {errori} errori',{creati:created,aggiornati:updated,invariati:unchanged,ignorati:skipped,errori:failed.length})}${this.cancelImport?' · '+t('interrotta'):''}.`;
+          if(modifica&&!Object.keys(modifica.campi).length&&!modifica.conteggio){unchanged++;pendenti.push({riga,sku:p.sku,esito:'invariato',...(nota?{motivo:nota}:{})});continue;}
+          const rif={id:lotto.id,riga,...(nota?{nota}:{})};
+          try{await api('/api/catalogo',modifica?{modifica,lotto:rif}:{product:p,lotto:rif});p.id?updated++:created++;}catch(err){failed.push(`${p.sku}: ${err.message}`);pendenti.push({riga,sku:p.sku,esito:'errore',motivo:String(err.message).slice(0,2000)});}
+          if(pendenti.length>=200)await svuota();}
+        await svuota();
+        // Interrotta: il lotto resta aperto e lo stesso file lo riprende; finita: si chiude.
+        if(!this.cancelImport)await api(`/api/m/ishtar/lotti/${lotto.id}`,{concludi:true});
+        const message=`${t('{creati} creati, {aggiornati} aggiornati, {invariati} invariati, {ignorati} ignorati, {errori} errori',{creati:created,aggiornati:updated,invariati:unchanged,ignorati:skipped,errori:failed.length})}${gia?' · '+t('{n} righe già importate prima, saltate',{n:gia}):''}${this.cancelImport?' · '+t('interrotta: ricaricare lo stesso file per riprendere'):''}.`;
         await this.leggi();this.busy=false;dialog.close();this.notice(message,failed.length>0);
-        if(failed.length){this.modal(t('Esito importazione'),`<p>${h(message)}</p><pre>${h(failed.join('\n'))}</pre>`);}
+        if(failed.length){const esito=this.modal(t('Esito importazione'),`<p>${h(message)}</p><pre>${h(failed.join('\n'))}</pre><footer><button type="button" class="il-primary" data-scarica-esito>${t('Scarica esito')}</button></footer>`);
+          esito.querySelector('[data-scarica-esito]').onclick=()=>scaricaEsito(this,api,lotto.id).catch(e=>this.notice(e.message,true));}
       }catch(err){
         // Campi personalizzati cambiati altrove (412): si ricarica il catalogo e si chiede di ripetere l'importazione.
         if(err.stato===412){this.busy=false;dialog.close();await this.load();nativeToast(`${frase(err.message)} ${t("Catalogo ricaricato: ripetere l'importazione.")}`,{warn:true});return;}
@@ -409,6 +467,8 @@ if(!window.IshtarCatalog){
   document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files')&&location.hash.startsWith('#/products'))e.preventDefault();});
   document.addEventListener('drop',e=>{if(!location.hash.startsWith('#/products')||!e.dataTransfer?.files.length)return;e.preventDefault();controller.readFile(e.dataTransfer.files[0]);});
   controller.importChoose=()=>{if(fermoInDemo())return;const file=controller.querySelector('.il-file');file.value='';file.click();};
+  // «Importa ed esporta»: importazioni precedenti, resoconti e annullamento (ticket 05); solo con i dati reali.
+  controller.strumenti=()=>{if(fermoInDemo())return;apriStrumenti(controller,api).catch(e=>controller.notice(e.message,true));};
   document.body.append(controller);
 }
 export default function Products(props){return runtime().jsx(OriginalProducts,props);}

@@ -630,7 +630,16 @@ export type Routes = {
             varianti: typeof import("../src/api/admin/ingrosso/varianti/route");
         };
         ishtar: {
-            catalogo: typeof import("../src/api/admin/ishtar/catalogo/route");
+            catalogo: typeof import("../src/api/admin/ishtar/catalogo/route") & {
+                esporta: typeof import("../src/api/admin/ishtar/catalogo/esporta/route");
+            };
+            foto: typeof import("../src/api/admin/ishtar/foto/route") & {
+                orfane: typeof import("../src/api/admin/ishtar/foto/orfane/route");
+            };
+            lotti: typeof import("../src/api/admin/ishtar/lotti/route") & {
+                $id: typeof import("../src/api/admin/ishtar/lotti/[id]/route");
+            };
+            profili: typeof import("../src/api/admin/ishtar/profili/route");
         };
         magazzino: typeof import("../src/api/admin/magazzino/route") & {
             articoli: {

@@ -1,20 +1,26 @@
 import {t} from '../lingua/lingua.mjs';
 
-export function parseCSV(text) {
+// I CSV del pannello (esportazione del catalogo, resoconti) mettono un apice davanti a un testo che un foglio di calcolo
+// leggerebbe come formula (=, +, -, @): si toglie qui, così un file esportato e reimportato torna uguale (IMP-09).
+export const senzaApice=s=>/^'[=+\-@\t\r]/.test(s)?s.slice(1):s;
+export const conApice=s=>/^[=+\-@\t\r]/.test(s)?`'${s}`:s;
+
+// separatore: quello imposto da un profilo del fornitore (IMP-03); senza, si riconosce dall'intestazione.
+export function parseCSV(text, separatore=null) {
   text=text.replace(/^\uFEFF/,'');
   const header=text.split(/\r?\n/)[0];
   const count=s=>{let quoted=false,n=0;for(let i=0;i<header.length;i++){if(header[i]==='"'){if(header[i+1]==='"'&&quoted)i++;else quoted=!quoted;}else if(!quoted&&header[i]===s)n++;}return n;};
-  const delimiter=[',',';','\t'].sort((a,b)=>count(b)-count(a))[0];
+  const delimiter=[',',';','\t'].includes(separatore)?separatore:[',',';','\t'].sort((a,b)=>count(b)-count(a))[0];
   const rows=[];let row=[],cell='',quoted=false;
   for(let i=0;i<text.length;i++){
     const c=text[i];
     if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else if(quoted||cell==='')quoted=!quoted;else cell+=c;}
-    else if(c===delimiter&&!quoted){row.push(cell);cell='';}
-    else if((c==='\r'||c==='\n')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}
+    else if(c===delimiter&&!quoted){row.push(senzaApice(cell));cell='';}
+    else if((c==='\r'||c==='\n')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(senzaApice(cell));if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}
     else cell+=c;
   }
   if(quoted)throw Error(t('Virgolette non chiuse nel CSV'));
-  row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+  row.push(senzaApice(cell));if(row.some(v=>v.trim()))rows.push(row);
   const headers=rows.shift()?.map(s=>s.trim());
   if(!headers?.length||new Set(headers).size!==headers.length||headers.some(h=>!h))throw Error(t('Intestazioni CSV vuote o duplicate'));
   if(rows.length>10000)throw Error(t('Massimo 10.000 righe per file'));

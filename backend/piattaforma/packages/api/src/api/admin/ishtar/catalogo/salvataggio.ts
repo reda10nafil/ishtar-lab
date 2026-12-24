@@ -1,6 +1,6 @@
 import type { z } from "@medusajs/framework/zod"
 import { invalido } from "../../../utili"
-import { DA_VERIFICARE, importiVeri } from "../../catalogo/comune/conferme"
+import { DA_VERIFICARE, DEMO_RESTA, importiVeri } from "../../catalogo/comune/conferme"
 import { controllaValore } from "./campi"
 import { CAMPI_MODIFICABILI, ValoreCampo } from "./schema"
 import { metadatiIshtar } from "./vista"
@@ -58,7 +58,7 @@ export function controllaCampi({ campi, categoria, custom, precedente }: {
 type OffertaAttuale = { prezzo: number | null; prezzo_cessione: number | null; metadata: Record<string, unknown> }
 
 /** Il segno «dati dimostrativi» si mette ma non si toglie: un prodotto diventa vero con la conferma degli importi. */
-export const DEMO_RESTA = "Il segno «dati dimostrativi» resta: per rendere vero il prodotto confermarne il prezzo"
+export { DEMO_RESTA }
 
 /**
  * Cosa cambia nell'offerta: null se prezzo e costo sono quelli salvati. Un prezzo o un costo assenti valgono come lo 0

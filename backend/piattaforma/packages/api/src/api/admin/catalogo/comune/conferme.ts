@@ -15,6 +15,7 @@
 
 export const CHIAVE_CONFERME = "conferme_importi"
 export const DA_VERIFICARE = "Prodotto con dati dimostrativi: confermare il prezzo prima di pubblicarlo"
+export const DEMO_RESTA = "Il segno «dati dimostrativi» resta: per rendere vero il prodotto confermarne il prezzo"
 
 export type Conferma = { valore: number; da: string; quando: string }
 export type Conferme = { prezzo?: Conferma; costo?: Conferma }

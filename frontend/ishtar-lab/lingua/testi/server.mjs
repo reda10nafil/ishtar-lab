@@ -454,11 +454,30 @@ export const EN = {
   // Ticket 04 dei piani: dati dimostrativi e campi del catalogo.
   'Prodotto con dati dimostrativi: confermare il prezzo prima di pubblicarlo': 'This product has demo data: confirm its price before publishing it',
   'Il segno «dati dimostrativi» resta: per rendere vero il prodotto confermarne il prezzo': 'The “demo data” mark stays: to make the product real, confirm its price',
+  'Importazione non verificabile: righe in attesa non trovate. Caricare di nuovo il file': 'Import can’t be checked: the pending rows weren’t found. Upload the file again',
   "Prodotto senza dati dimostrativi: non c'è niente da confermare": 'This product has no demo data: there’s nothing to confirm',
   'Prodotto senza prezzo: scriverlo prima di confermarlo': 'This product has no price: write it before confirming it',
   'Il minimo supera il massimo': 'The minimum is higher than the maximum',
+  // Ticket 05 dei piani: lotti CSV del pannello.
+  'Nome del file non valido': 'Invalid file name',
+  'Impronta del file non valida': 'Invalid file fingerprint',
+  'Importazione non valida': 'Invalid import',
+  'Importazione non trovata': 'Import not found',
+  'Importazione già annullata': 'Import already undone',
+  'Importazione già conclusa o annullata: ricaricare il file per importarlo di nuovo': 'Import already finished or undone: load the file again to import it anew',
+  'Nome del fornitore non valido': 'Invalid supplier name',
+  'Manca il nome del fornitore': 'The supplier name is missing',
+  'Intestazioni ripetute nel profilo': 'Repeated headers in the profile',
+  // Ticket 05, IMP-06: foto dei prodotti.
+  'Foto troppo grande: al massimo 10 MB': 'Photo too large: 10 MB at most',
+  'Il file non si legge come immagine': 'The file can’t be read as an image',
+  'Sono ammesse solo foto PNG, JPG e WebP': 'Only PNG, JPG and WebP photos are allowed',
+  'Foto non valida': 'Invalid photo',
 };
 export const REGOLE_EN = [
+  // Foto con le misure (ticket 05, IMP-06): prima delle regole generiche «almeno» e «al massimo».
+  [/^Foto troppo piccola: almeno (\d+) × (\d+) pixel \(questa è (\d+) × (\d+)\)$/, 'Photo too small: at least $1 × $2 pixels (this one is $3 × $4)'],
+  [/^Foto troppo grande: al massimo (\d+) pixel per lato e 50 milioni in tutto \(questa è (\d+) × (\d+)\)$/, 'Photo too large: at most $1 pixels per side and 50 million in all (this one is $2 × $3)'],
   [/^Campo non modificabile dal pannello: (.+)$/, 'This field can’t be changed from the panel: $1'],
   [/^Le scorte sono state cambiate altrove: ora sono (.+)$/, 'Stock was changed somewhere else: it’s now $1'],
   [/^Le unità in arrivo sono state cambiate altrove: ora sono (.+)$/, 'Incoming units were changed somewhere else: now $1'],

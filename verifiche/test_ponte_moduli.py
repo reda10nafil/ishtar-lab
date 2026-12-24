@@ -42,6 +42,28 @@ class PonteModuli(unittest.TestCase):
         for percorso in ("/api/m/spese", "/api/m/spese/spe_01ABC", "/api/m/spese/a/b/ricevuta", "/api/m/ordini/x/ricevuta", "/api/catalogo"):
             self.assertEqual(ponte.limite_richiesta(percorso), 1024 * 1024, percorso)
 
+    def test_lotti_csv(self):
+        # Lotti CSV del catalogo (ticket 05): elenco, apertura, dettaglio, righe, conclusione e annullamento.
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/lotti", "GET", {}), "/admin/ishtar/lotti")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/lotti", "POST", {}), "/admin/ishtar/lotti")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/lotti/lcsv_01ABC", "GET", {}), "/admin/ishtar/lotti/lcsv_01ABC")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/lotti/lcsv_01ABC", "POST", {}), "/admin/ishtar/lotti/lcsv_01ABC")
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/ishtar/lotti/lcsv_01ABC", "DELETE", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/ishtar/catalogo", "GET", {}))
+        # Profili dei fornitori (IMP-03): elenco e nuova versione, niente cancellazioni.
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/profili", "GET", {}), "/admin/ishtar/profili")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/profili", "POST", {}), "/admin/ishtar/profili")
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/ishtar/profili", "DELETE", {}))
+        # Foto senza prodotto (IMP-06): elenco e pulizia su richiesta; la foto si carica da /api/foto, una per richiesta.
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/foto/orfane", "GET", {}), "/admin/ishtar/foto/orfane")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/foto/orfane", "POST", {}), "/admin/ishtar/foto/orfane")
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/ishtar/foto/orfane", "DELETE", {}))
+        self.assertEqual(ponte.limite_richiesta("/api/foto"), 15 * 1024 * 1024)
+        # Esportazione del catalogo (IMP-09): solo POST, per restare nel Registro; il resto del catalogo resta su /api/catalogo.
+        self.assertEqual(ponte.destinazione_modulo("/api/m/ishtar/catalogo/esporta", "POST", {}), "/admin/ishtar/catalogo/esporta")
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/ishtar/catalogo/esporta", "GET", {}))
+        self.assertIsNone(ponte.destinazione_modulo("/api/m/ishtar/catalogo", "POST", {}))
+
     def test_fatture(self):
         self.assertEqual(ponte.destinazione_modulo("/api/m/fatture", "GET", {}), "/admin/fatture")
         self.assertEqual(ponte.destinazione_modulo("/api/m/fatture", "POST", {}), "/admin/fatture")

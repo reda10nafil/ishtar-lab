@@ -135,6 +135,7 @@ export const IT = {
   'How the online shop is browsed.': 'Come si naviga nel negozio online.',
   'Customise fields': 'Personalizza campi',
   'Import CSV': 'Importa CSV',
+  'Import & export': 'Importa ed esporta',
   'New product': 'Nuovo prodotto',
   'Edit details, photos and fields': 'Modifica dettagli, foto e campi',
   'Price': 'Prezzo',
