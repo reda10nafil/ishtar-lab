@@ -25,7 +25,7 @@ type Livello = { id: string; inventory_item_id: string; location_id: string; sto
 type Guasto = (dati: { inventory_item_id: string; stocked_quantity: number }, scrittura: number) => Error | null
 
 /** Magazzino in memoria (chiave voce@deposito), con un guasto facoltativo sulle scritture e il log degli errori. */
-function ambiente(iniziali: Record<string, number>, prodotti?: object) {
+function ambiente(iniziali: Record<string, number>, prodotti?: object, archivio?: object) {
   const livelli = new Map<string, Livello>()
   let n = 0
   for (const [chiave, quantita] of Object.entries(iniziali)) {
@@ -56,6 +56,7 @@ function ambiente(iniziali: Record<string, number>, prodotti?: object) {
   const log: string[] = []
   const nulla = async () => {}
   const container = createMedusaContainer()
+  if (archivio) container.register({ archivioscorte: asValue(archivio) })
   container.register({
     [Modules.LOCKING]: asValue({ execute: async (_chiavi: string[], lavoro: () => Promise<unknown>) => lavoro() }),
     [Modules.INVENTORY]: asValue(magazzino),
@@ -64,10 +65,10 @@ function ambiente(iniziali: Record<string, number>, prodotti?: object) {
     [Modules.EVENT_BUS]: asValue({ emit: nulla, releaseGroupedEvents: nulla, clearGroupedEvents: nulla }),
     [ContainerRegistrationKeys.QUERY]: asValue({ graph: async () => ({ data: [] }) }),
     [ContainerRegistrationKeys.LINK]: asValue({}),
-    [ContainerRegistrationKeys.LOGGER]: asValue({ error: (m: unknown) => log.push(String(m)), info: nulla, warn: nulla, debug: nulla }),
+    [ContainerRegistrationKeys.LOGGER]: asValue({ error: (m: unknown) => log.push(String(m)), info: nulla, warn: (m: unknown) => log.push(String(m)), debug: nulla }),
   })
   const giacenza = (chiave: string) => livelli.get(chiave)?.stocked_quantity
-  return { container, stato, log, giacenza }
+  return { container, stato, log, giacenza, livelli }
 }
 
 const conteggio = (voce: string, prima: number, dopo: number) => ({
@@ -177,5 +178,35 @@ describe("scorte sotto zero", () => {
     const ripetuta = await esegui(scorteWorkflow, amb.container, { operazioni: [variazione("iitem_1", -3, "mov-ripetuto")] })
     expect(ripetuta.esito).toBe("fatto")
     expect(amb.giacenza("iitem_1@sloc_1")).toBe(0)
+  })
+})
+
+describe("movimenti oltre gli ultimi 100", () => {
+  const vecchi = Array.from({ length: 100 }, (_, i) => ({ id: `v-${i}`, quando: "2026-11-01T10:00:00.000Z", chi: "x", tipo: "correzione", prima: 0, dopo: 1, differenza: 1, motivo: null, nota: null }))
+  const conStorico = (archivio: object) => {
+    const amb = ambiente({ "iitem_1@sloc_1": 10 }, undefined, archivio)
+    amb.livelli.get("iitem_1@sloc_1")!.metadata = { movimenti: vecchi }
+    return amb
+  }
+  const idNelLivello = (amb: ReturnType<typeof ambiente>) => (amb.livelli.get("iitem_1@sloc_1")!.metadata.movimenti as { id: string }[]).map((m) => m.id)
+
+  it("il più vecchio va in archivio, con la sua voce e il suo deposito", async () => {
+    const messi: unknown[] = []
+    const amb = conStorico({ archivia: async (voce: string, deposito: string, m: { id: string }[]) => { messi.push([voce, deposito, m.map((x) => x.id)]) } })
+    expect((await esegui(scorteWorkflow, amb.container, { operazioni: [variazione("iitem_1", 1)] })).esito).toBe("fatto")
+    expect(messi).toEqual([["iitem_1", "sloc_1", ["v-99"]]])
+    expect([idNelLivello(amb).length, idNelLivello(amb)[0]]).toEqual([100, "mov-iitem_1"])
+  })
+
+  it("archivio che non risponde: le scorte si muovono lo stesso e il movimento resta nel livello, finché non si riesce", async () => {
+    let guasto = true
+    const messi: string[] = []
+    const amb = conStorico({ archivia: async (_v: string, _d: string, m: { id: string }[]) => { if (guasto) throw new Error("connessione persa"); messi.push(...m.map((x) => x.id)) } })
+    expect((await esegui(scorteWorkflow, amb.container, { operazioni: [variazione("iitem_1", 1, "a")] })).esito).toBe("fatto")
+    expect([amb.giacenza("iitem_1@sloc_1"), idNelLivello(amb).length, idNelLivello(amb).at(-1)]).toEqual([11, 101, "v-99"])
+    expect(amb.log.join()).toMatch(/iitem_1@sloc_1 non archiviati.*connessione persa/)
+    guasto = false
+    await esegui(scorteWorkflow, amb.container, { operazioni: [variazione("iitem_1", 1, "b")] })
+    expect([idNelLivello(amb).length, messi]).toEqual([100, ["v-98", "v-99"]])
   })
 })

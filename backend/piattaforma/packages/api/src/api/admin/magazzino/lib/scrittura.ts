@@ -39,8 +39,7 @@ export function erroreScorte(errore: any, aMeta: boolean): unknown {
 }
 
 /** Correzioni e conteggi del Magazzino in un solo workflow, sotto il lucchetto di ogni voce. */
-export async function eseguiScorte(req: AuthenticatedMedusaRequest, operazioni: OperazioneScorte[], chi: string): Promise<EsitoScorte[]> {
-  const quando = new Date().toISOString()
+export async function eseguiScorte(req: AuthenticatedMedusaRequest, operazioni: OperazioneScorte[], chi: string, quando = new Date().toISOString()): Promise<EsitoScorte[]> {
   const esito = await esegui(scorteWorkflow, req.scope, { operazioni: operazioni.map((o) => ({ ...o, chi, quando })) })
   if (esito.esito === "fatto") return esito.risultato as EsitoScorte[]
   throw erroreScorte(esito.errore, esito.esito === "a-meta")

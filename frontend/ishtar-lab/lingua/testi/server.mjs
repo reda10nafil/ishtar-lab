@@ -176,6 +176,17 @@ export const IT = {
   'This reservation belongs to an order: release it from the order': 'Questa riserva è di un ordine: liberala dall’ordine',
   'Choose an item': 'Scegli un articolo',
   'Choose a warehouse': 'Scegli un magazzino',
+  'The expiry date has already passed': 'La data di scadenza è già passata',
+  'Enter a valid expiry date': 'Scrivi una data di scadenza valida',
+  'Unknown reservation status': 'Stato della riserva sconosciuto',
+  'Reservation not found': 'Riserva non trovata: forse è già stata liberata',
+  'Enter the counted quantity': 'Scrivi la quantità contata',
+  'Counted quantities must be whole numbers': 'Le quantità contate sono numeri interi',
+  'A counted quantity cannot be negative': 'Una quantità contata non può essere negativa',
+  'Count at least one item': 'Conta almeno un articolo',
+  'Record no more than 1,000 items at a time': 'Si registrano al massimo 1.000 articoli per volta',
+  'The same item appears twice in this count': 'Lo stesso articolo compare due volte in questo conteggio',
+  'Count not recorded: stock changed while saving. Check the items and record the count again.': 'Conteggio non registrato: le scorte sono cambiate durante il salvataggio. Controlla gli articoli e registra di nuovo.',
 
   // Clienti, chat e recensioni
   'Enter a group name': 'Scrivi il nome del gruppo',
@@ -408,6 +419,10 @@ export const REGOLE = [
   [/^Only (\d+) of (.+) \((.+)\) left$/, 'Di $2 ($3) ne restano $1'],
   [/^Only (\d+) of this item can be returned$/, 'Di questo articolo se ne possono rendere $1'],
   [/^Only (\d+) units of this item are available$/, 'Di questo articolo ce ne sono $1 disponibili'],
+  [/^Count not recorded: stock changed for (\d+) items? since you started counting \((.+)\)\. Check (?:it|them) and record the count again\.$/, m => {
+    const elenco = m[2].replace(/ now (-?\d+)(?=,|$| and )/g, ' ora $1').replace(/ and (\d+) more$/, ' e altri $1');
+    return m[1] === '1' ? `Conteggio non registrato: le scorte di un articolo sono cambiate mentre contavi (${elenco}). Ricontalo e registra di nuovo.` : `Conteggio non registrato: le scorte di ${m[1]} articoli sono cambiate mentre contavi (${elenco}). Ricontali e registra di nuovo.`;
+  }],
   [/^The code (.+) is repeated: every variant needs its own$/, 'Il codice $1 è ripetuto: ogni variante ha il suo'],
   [/^The code (.+) is already used by another item$/, 'Il codice $1 è già di un altro articolo'],
   [/^The code (.+) is already used by a stock item$/, 'Il codice $1 è già di una voce di magazzino'],

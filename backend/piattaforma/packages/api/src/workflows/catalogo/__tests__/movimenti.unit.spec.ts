@@ -1,4 +1,4 @@
-import { annullaMovimenti, applicaMovimenti, ConflittoScorte, metadatiLivello, MOVIMENTI_RICORDATI, ScorteNonValide, statoLivello } from "../movimenti"
+import { annullaMovimenti, applicaMovimenti, caricoIniziale, ConflittoScorte, livelloIniziale, metadatiLivello, MOVIMENTI_RICORDATI, ScorteNonValide, statoLivello, STORICO_PER_LIVELLO } from "../movimenti"
 
 const vuoto = { giacenza: 10, in_arrivo: 0, storico: [], applicati: [] }
 const quando = "2026-11-12T20:00:00.000Z"
@@ -151,5 +151,27 @@ describe("livello di magazzino letto e riscritto dal passo del workflow", () => 
     expect(metadatiLivello({ nota_interna: "x", movimenti: ["vecchio"] }, stato, quando))
       .toEqual({ nota_interna: "x", movimenti: [], ishtar_movimenti: ["m-1"], ultimo_conteggio: quando })
     expect(metadatiLivello({ ultimo_conteggio: "prima" }, stato)).toEqual({ ultimo_conteggio: "prima", movimenti: [], ishtar_movimenti: ["m-1"] })
+  })
+})
+
+describe("storico oltre gli ultimi 100 movimenti", () => {
+  const vecchi = Array.from({ length: STORICO_PER_LIVELLO }, (_, i) => ({ id: `v-${i}`, quando, chi, tipo: "correzione" as const, prima: 0, dopo: 1, differenza: 1, motivo: null, nota: null }))
+  it("il più vecchio esce dal livello e viene restituito, per l'archivio", () => {
+    const esito = applicaMovimenti({ ...vuoto, storico: vecchi }, { movimenti: [{ id: "nuovo", differenza: 1, in_arrivo: 0, motivo: "rettifica" }] }, chi, quando)
+    expect([esito.storico.length, esito.storico[0].id, esito.tagliati.map((t) => t.id)]).toEqual([STORICO_PER_LIVELLO, "nuovo", ["v-99"]])
+  })
+  it("sotto il limite non c'è niente da archiviare", () => {
+    expect(applicaMovimenti(vuoto, { movimenti: [{ id: "nuovo", differenza: 1, in_arrivo: 0, motivo: "rettifica" }] }, chi, quando).tagliati).toEqual([])
+  })
+})
+
+describe("scorta di un prodotto nuovo", () => {
+  it("la prima quantità è un carico firmato, da zero, nel livello con cui nasce la voce", () => {
+    const metadata = caricoIniziale(24, chi, quando, "ini-1")
+    expect(metadata).toEqual({ movimenti: [{ id: "ini-1", quando, chi, tipo: "correzione", prima: 0, dopo: 24, differenza: 24, motivo: "rifornimento", nota: "Opening stock" }], ishtar_movimenti: ["ini-1"] })
+    expect(livelloIniziale("sloc_1", 24, metadata)).toEqual([{ location_id: "sloc_1", stocked_quantity: 24, metadata }])
+  })
+  it("senza quantità o senza deposito non nasce nessun livello", () => {
+    expect([livelloIniziale("sloc_1", 0), livelloIniziale(null, 3)]).toEqual([[], []])
   })
 })

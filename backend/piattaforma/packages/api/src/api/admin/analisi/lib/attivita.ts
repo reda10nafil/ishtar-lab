@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { PERMESSI_MODULE } from "../../../../modules/permessi"
-import { descriviAzione } from "../../../../modules/permessi/azioni"
+import { ATTORE_SISTEMA, NOME_SISTEMA, descriviAzione } from "../../../../modules/permessi/azioni"
 import type PermessiModuleService from "../../../../modules/permessi/service"
 
 const QUANTE = 5
@@ -39,11 +39,11 @@ export async function leggiAttivita(scope: MedusaContainer) {
   const nomi = new Map<string, string>([...utenti, ...membri].map((p) => [p.id, (p as { first_name?: string | null }).first_name || p.email.split("@")[0].replace(/[._-]+/g, " ")]))
   const oggi = new Date().toDateString()
   return {
-    persone_oggi: new Set(riuscite.filter((v) => new Date(v.created_at).toDateString() === oggi).map((v) => v.attore_id)).size,
+    persone_oggi: new Set(riuscite.filter((v) => v.attore_tipo !== ATTORE_SISTEMA && new Date(v.created_at).toDateString() === oggi).map((v) => v.attore_id)).size,
     voci: riuscite.slice(0, QUANTE).map((v) => ({
       id: v.id,
       quando: v.created_at,
-      chi: nomi.get(v.attore_id) ?? "Removed account",
+      chi: v.attore_tipo === ATTORE_SISTEMA ? NOME_SISTEMA : nomi.get(v.attore_id) ?? "Removed account",
       azione: descriviAzione(v.metodo, v.percorso, v.esito),
       a: destinazione(v.percorso),
     })),

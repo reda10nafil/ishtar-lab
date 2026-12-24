@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import type { z } from "@medusajs/framework/zod"
 
@@ -26,7 +27,7 @@ export const alCentesimo = (importo: number) => Math.round(importo * 100 + 1e-7)
  * la lettura della disponibilità e la scrittura non passa un'altra vendita. Le voci vanno in ordine, così due lavori che ne
  * chiedono più d'una non si aspettano a vicenda. Dentro non si chiamano workflow che riprendono gli stessi lucchetti.
  */
-export const conLucchettoVoci = <T>(req: AuthenticatedMedusaRequest, voci: string[], lavoro: () => Promise<T>): Promise<T> =>
+export const conLucchettoVoci = <T>(req: { scope: MedusaContainer }, voci: string[], lavoro: () => Promise<T>): Promise<T> =>
   voci.length ? req.scope.resolve(Modules.LOCKING).execute([...new Set(voci)].sort(), lavoro, { timeout: 30 }) : lavoro()
 
 /** L'azienda è letta dal contesto verificato da Mercur, mai dall'intestazione grezza. */

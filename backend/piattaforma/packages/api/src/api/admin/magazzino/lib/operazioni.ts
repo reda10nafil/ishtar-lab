@@ -46,14 +46,15 @@ export function pianoCorrezione(corpo: Correzione, riga: RigaInterna, nuovoId: (
 
 export type ConflittoConteggio = { articolo_id: string; deposito_id: string; sku: string | null; prodotto: string | null; attuale: number; prima: number }
 
-type Conteggio = { righe: { articolo_id: string; deposito_id: string; contata: number; prima?: number }[]; nota?: string }
+export type RigaContata = { articolo_id: string; deposito_id: string; contata: number; prima?: number }
+type Conteggio = { righe: RigaContata[]; nota?: string }
 
 /**
  * Conteggio di più righe: ognuna con la giacenza mostrata quando si è iniziato a contare. Le righe la cui giacenza è
  * cambiata nel frattempo (una vendita, un reso) sono conflitti e non si scrive nulla; una riga che ha già la quantità
  * contata non lo è (anche un nuovo invio dopo una risposta persa).
  */
-export function pianoConteggio(corpo: Conteggio, righe: RigaInterna[], nuovoId: () => string) {
+export function pianoConteggio(corpo: Conteggio, righe: RigaInterna[], nuovoId: (riga: RigaContata) => string) {
   if (corpo.righe.some((r) => r.prima === undefined)) throw invalido(RICARICA)
   const conflitti: ConflittoConteggio[] = []
   const operazioni: OperazioneScorte[] = corpo.righe.map((r) => {
@@ -64,10 +65,30 @@ export function pianoConteggio(corpo: Conteggio, righe: RigaInterna[], nuovoId: 
     return {
       ...base(riga),
       movimenti: [],
-      conteggio: { id: nuovoId(), prima: [r.prima!], dopo: r.contata, tipo: "conteggio", motivo: "rettifica", nota: corpo.nota || null },
+      conteggio: { id: nuovoId(r), prima: [r.prima!], dopo: r.contata, tipo: "conteggio", motivo: "rettifica", nota: corpo.nota || null },
     }
   })
   return { operazioni, conflitti }
+}
+
+/**
+ * Id del movimento di una riga contata: comincia con quello del conteggio, così dallo storico si risale al verbale, e porta
+ * le due quantità, così una riga ricontata dopo un conflitto è un movimento nuovo e un invio ripetuto no.
+ */
+export const idMovimentoConteggio = (conteggio: string, r: RigaContata) =>
+  `${conteggio}-${r.prima}-${r.contata}-${r.articolo_id.slice(-8)}${r.deposito_id.slice(-4)}`
+
+/**
+ * Righe del verbale. La quantità del sistema è quella trovata sotto il lucchetto; se il conteggio era già stato registrato
+ * (invio ripetuto dopo una risposta persa) quella scritta nello storico, altrimenti il verbale direbbe «nessuna differenza».
+ */
+export function righeVerbale(conteggio: string, contate: RigaContata[], esiti: { voce: string; deposito: string; prima: number }[], righe: RigaInterna[]) {
+  return contate.map((r) => {
+    const stessa = (x: { articolo_id: string; deposito_id: string }) => x.articolo_id === r.articolo_id && x.deposito_id === r.deposito_id
+    const gia = righe.find(stessa)?.movimenti.find((m) => m.id === idMovimentoConteggio(conteggio, r))
+    const esito = esiti.find((e) => e.voce === r.articolo_id && e.deposito === r.deposito_id)
+    return { articolo_id: r.articolo_id, deposito_id: r.deposito_id, prima: gia?.prima ?? esito?.prima ?? r.contata, contata: r.contata }
+  })
 }
 
 /**

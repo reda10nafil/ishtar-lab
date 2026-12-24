@@ -1,5 +1,9 @@
 export type Regola = [metodo: string, percorso: RegExp, testo: string]
 
+/** Chi agisce quando non è una persona ma un lavoro programmato del server, per esempio il rilascio delle riserve scadute. */
+export const ATTORE_SISTEMA = "sistema"
+export const NOME_SISTEMA = "Automatic"
+
 const ID = "[^/]+"
 
 /** Traduce le richieste più frequenti in una frase leggibile per il registro. */

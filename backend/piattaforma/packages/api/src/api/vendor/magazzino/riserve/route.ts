@@ -6,5 +6,5 @@ import { leggiScorte } from "../../../admin/magazzino/lib/scorte"
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const parametri = valida(ParametriRiserve, req.query)
   const { righe } = await leggiScorte(req, aziendaDi(req))
-  res.json(elencoRiserve(await leggiRiserve(req, righe), { ...parametri, azienda: undefined }))
+  res.json(elencoRiserve(await leggiRiserve(req, righe, parametri.stato), { ...parametri, azienda: undefined }))
 }

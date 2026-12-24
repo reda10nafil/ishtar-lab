@@ -4,7 +4,8 @@ import { createStep, createWorkflow, StepResponse, transform, when, WorkflowResp
 import { updateProductsWorkflow, updateProductVariantsWorkflow, useQueryGraphStep } from "@medusajs/medusa/core-flows"
 import { createOffersWorkflow, createProductsWorkflow, createSellerStockLocationsWorkflow, updateOffersWorkflow } from "@mercurjs/core/workflows"
 import { classificaEsito, compensazioniFallite } from "./esito"
-import { annullaMovimenti, applicaMovimenti, ConflittoScorte, metadatiLivello, statoLivello, type Applicato, type ConteggioPannello, type MovimentoPannello } from "./movimenti"
+import { ARCHIVIO_SCORTE_MODULE } from "../../modules/archivio-scorte"
+import { annullaMovimenti, applicaMovimenti, ConflittoScorte, livelloIniziale, metadatiLivello, statoLivello, type Applicato, type ConteggioPannello, type MovimentoPannello, type VoceStorico } from "./movimenti"
 import { CHIAVI_PANNELLO, fotografiaProdotto, ripristinoProdotto, type FotografiaProdotto } from "./ripristino"
 
 /*
@@ -23,6 +24,8 @@ export type RigaOfferta = {
   prezzo?: number | null
   metadata: Record<string, unknown>
   quantita: number
+  /** Metadati del livello con il carico iniziale nello storico (caricoIniziale), se c'è una quantità. */
+  metadati_livello?: Record<string, unknown>
 }
 
 export type InputCreazione = {
@@ -81,7 +84,7 @@ export const creaProdottoCatalogoWorkflow = createWorkflow("ishtar-crea-prodotto
         inventory_items: [{
           sku: r.sku,
           required_quantity: 1,
-          stock_levels: deposito && r.quantita > 0 ? [{ location_id: deposito, stocked_quantity: r.quantita }] : [],
+          stock_levels: livelloIniziale(deposito, r.quantita, r.metadati_livello),
         }],
       })),
     }
@@ -133,6 +136,8 @@ type Magazzino = {
   createInventoryLevels: (dati: object[]) => Promise<unknown>
   deleteInventoryLevels: (ids: string[]) => Promise<void>
 }
+type Archivio = { archivia: (articolo: string, deposito: string, movimenti: VoceStorico[]) => Promise<void> }
+type Contenitore = { resolve: (chiave: string) => unknown }
 type Lucchetti = { execute: <T>(chiavi: string[], lavoro: () => Promise<T>, opzioni?: { timeout?: number }) => Promise<T> }
 
 /** Esito di una voce: giacenza prima e dopo, per le risposte della console e del Magazzino. */
@@ -142,7 +147,7 @@ export type EsitoScorte = { voce: string; deposito: string; prima: number; dopo:
  * Una voce sotto il proprio lucchetto, lo stesso di evasioni e resi (adjustInventoryLevelsStep): la giacenza si legge e si
  * scrive senza che un ordine passi in mezzo. Restituisce come annullarla (solo le proprie variazioni).
  */
-async function applicaVoce(lucchetti: Lucchetti, magazzino: Magazzino, s: InputScorte & { deposito: string }) {
+async function applicaVoce(lucchetti: Lucchetti, magazzino: Magazzino, s: InputScorte & { deposito: string }, archivia: (movimenti: VoceStorico[]) => Promise<boolean>) {
   return lucchetti.execute([s.voce], async () => {
     const [livello] = await magazzino.listInventoryLevels({ inventory_item_id: s.voce, location_id: s.deposito })
     const stato = statoLivello(livello)
@@ -156,6 +161,9 @@ async function applicaVoce(lucchetti: Lucchetti, magazzino: Magazzino, s: InputS
     }
     const risultato: EsitoScorte = { voce: s.voce, deposito: s.deposito, prima: stato.giacenza, dopo: esito.giacenza, in_arrivo: esito.in_arrivo, cambiato: esito.cambiato }
     if (!esito.cambiato) return { risultato, annullamento: null as Annullamento }
+    // I movimenti oltre gli ultimi 100 vanno in archivio prima di toglierli dal livello. Se l'archivio non risponde restano
+    // qui, e ci riprova il movimento dopo: la vendita o il carico in corso non si fermano per lo storico.
+    if (esito.tagliati.length && !(await archivia(esito.tagliati))) esito.storico.push(...esito.tagliati)
     const conteggioPrima = typeof livello?.metadata?.ultimo_conteggio === "string" ? (livello.metadata.ultimo_conteggio as string) : null
     const dati = {
       inventory_item_id: s.voce,
@@ -169,6 +177,20 @@ async function applicaVoce(lucchetti: Lucchetti, magazzino: Magazzino, s: InputS
     const annullamento: Annullamento = { voce: s.voce, deposito: s.deposito, nuovi: esito.nuovi, creato: !livello, ...(esito.contato ? { conteggioPrima } : {}) }
     return { risultato, annullamento }
   }, { timeout: ATTESA_VOCE })
+}
+
+/** Archivio dei movimenti usciti dallo storico. Restituisce se li ha messi via: un guasto finisce nel log. */
+function archiviaCon(container: Contenitore, s: { voce: string; deposito: string }) {
+  return async (movimenti: VoceStorico[]) => {
+    try {
+      await (container.resolve(ARCHIVIO_SCORTE_MODULE) as Archivio).archivia(s.voce, s.deposito, movimenti)
+      return true
+    } catch (errore) {
+      const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn: (m: string) => void }
+      logger.warn(`Movimenti di ${s.voce}@${s.deposito} non archiviati, restano nel livello: ${(errore as Error).message}`)
+      return false
+    }
+  }
 }
 
 /** Toglie le variazioni di un salvataggio annullato, lasciando quelle arrivate nel frattempo. */
@@ -232,7 +254,7 @@ const movimentiScorteStep = createStep(
     const fatte: NonNullable<Annullamento>[] = []
     try {
       for (const s of operazioni) {
-        const { risultato, annullamento } = await applicaVoce(lucchetti, magazzino, s)
+        const { risultato, annullamento } = await applicaVoce(lucchetti, magazzino, s, archiviaCon(container as unknown as Contenitore, s))
         esiti.push(risultato)
         if (annullamento) fatte.push(annullamento)
       }
