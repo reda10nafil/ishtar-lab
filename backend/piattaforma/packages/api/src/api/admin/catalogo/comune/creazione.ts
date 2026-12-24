@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules, toHandle } from "@medusajs/framework/utils"
 import { creaProdottoCatalogoWorkflow, esegui } from "../../../../workflows/catalogo/salvataggio-prodotto"
 import { controllaCodici, restiDeiCodici } from "./codici"
-import { depositoEsistente, metadatiPrezzi, profiloSpedizione } from "./offerte"
+import { caricatore, depositoEsistente, metadatiPrezzi, profiloSpedizione } from "./offerte"
 import { versoMedusa, type DatiScheda, type DatiVariante } from "./scheda"
 
 export type NuovoProdotto = {
@@ -63,6 +63,8 @@ async function creaProdottoInFila(scope: MedusaContainer, nuovo: NuovoProdotto) 
     ...(aziendaId && nuovo.legaSubito ? { seller_ids: [aziendaId] } : {}),
     variants: varianti.map((v, indice) => ({ title: v.titolo, sku: v.sku, ean: v.ean || undefined, variant_rank: indice })),
   }
+  // La prima quantità entra nello storico come carico, firmato: prima un prodotto nuovo aveva scorte senza movimento.
+  const carico = await caricatore(scope, nuovo.firma, varianti)
   const offerte = aziendaId
     ? {
         azienda: aziendaId,
@@ -75,6 +77,7 @@ async function creaProdottoInFila(scope: MedusaContainer, nuovo: NuovoProdotto) 
           prezzo: nuovo.prezzoVendita,
           metadata: metadatiPrezzi({ prezzo_cessione: scheda.prezzo_cessione, prezzo_consigliato: scheda.prezzo_consigliato }),
           quantita: v.quantita ?? 0,
+          metadati_livello: carico(v.quantita),
         })),
       }
     : null

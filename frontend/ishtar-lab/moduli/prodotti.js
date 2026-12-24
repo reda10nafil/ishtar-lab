@@ -4,6 +4,7 @@
 //
 // Inventario (Scorte): la vecchia tabella del bundle, con quattro riquadri (pezzi, valore al costo e alla vendita, quasi
 // finiti, esauriti con i nomi), i filtri con i conteggi, il punto di riordino modificabile e la copertura in giorni.
+// Accanto alle Scorte, dal ticket 03 dei piani: Movimenti, Riserve e Conteggio (moduli/magazzino.js).
 // Scheda: copertura, punto di riordino, merce in arrivo, totali di sempre e recensioni pubblicate.
 //
 // Le modifiche passano da `muta` del kit come quelle del prezzo: le raccoglie catalogo.js (sincronizza.mjs) e le salva nel
@@ -14,6 +15,8 @@ import {
   daRiordinare, recensioniDelProdotto, pezziInMagazzino,
 } from './prodotti.mjs';
 import { quandoRecensione } from './recensioni.mjs';
+import { creaMagazzino, modalita } from './magazzino.js';
+import { TESTI as TM } from './magazzino.mjs';
 
 const RECENSIONI_IN_SCHEDA = 3;
 
@@ -88,7 +91,22 @@ export function creaProdotti(k) {
     ] }),
   ] });
 
-  function Scorte() {
+  const mag = creaMagazzino(k);
+  // Passando da dati demo a reali si riparte da capo: niente di ciò che era a schermo vale per gli altri dati.
+  const Scorte = () => { const modo = modalita(); return j(Inventario, { modo }, modo); };
+
+  function Inventario({ modo }) {
+    const [vista, vai] = L.useState('scorte'), [cerca, scrivi] = L.useState('');
+    const [bozza, metti, contati] = mag.usaBozza(modo);
+    const storia = p => { scrivi(p.sku); vai('movimenti'); };
+    return js(R.Fragment, { children: [
+      j('div', { className: 'toolbar il-mag__viste', children: j(k.Seg, { label: TM.vista, value: vista, onChange: v => { scrivi(''); vai(v); }, options: TM.viste(contati) }) }),
+      vista === 'movimenti' ? j(mag.Movimenti, { modo, cerca, scrivi }) : vista === 'riserve' ? j(mag.Riserve, { modo })
+        : vista === 'conteggio' ? j(mag.Conteggio, { modo, bozza, metti }) : j(Scaffali, { storia: modo === 'reale' ? storia : null }),
+    ] });
+  }
+
+  function Scaffali({ storia }) {
     const rif = L.useRef(null);
     const [scelto, scegli] = L.useState('all');
     const c = conti();
@@ -118,14 +136,14 @@ export function creaProdotti(k) {
               j('th', { children: t.prodotto }), j('th', { children: t.livello }), j('th', { children: t.riordino }), j('th', { className: 'r', children: t.venduti }),
               j('th', { className: 'r', children: t.copertura }), j('th', { children: t.conteggio }), j('th', { className: 'r', children: t.rifornimento }),
             ] }) }),
-            j('tbody', { children: righe.map(p => j(Riga, { p, pezzi: c.di(p.id) }, p.id)) }),
+            j('tbody', { children: righe.map(p => j(Riga, { p, pezzi: c.di(p.id), storia }, p.id)) }),
           ] }) })
           : j(k.Vuoto, { icon: 'check', title: T.vuoto, body: T.vuotoTesto[filtro] }),
       ] }),
     ] });
   }
 
-  function Riga({ p, pezzi }) {
+  function Riga({ p, pezzi, storia }) {
     const t = T.colonne, stato = k.livello(p), dura = copertura(p, pezzi);
     const tono = dura.tipo === 'esaurito' || dura.giorni < 7 ? 'bad' : dura.giorni < 14 ? 'warn' : '';
     return js('tr', { children: [
@@ -142,7 +160,9 @@ export function creaProdotti(k) {
       j('td', { className: `r ${tono}`, 'data-label': t.copertura, title: dura.tipo === 'fermo' ? T.fermo : undefined, children: T.copertura(dura) }),
       j('td', { 'data-label': t.conteggio, children: j(k.Passo, { label: T.pezziDi(p.name), value: p.stock,
         onDec: () => k.muta(() => { p.stock = Math.max(0, p.stock - 1); }), onInc: () => k.muta(() => { p.stock++; }) }) }),
-      j('td', { className: 'r', 'data-label': t.rifornimento, children: j(Rifornisci, { p }) }),
+      j('td', { className: 'r', 'data-label': t.rifornimento, children: !storia ? j(Rifornisci, { p }) : js('span', { className: 'il-mag__azioni', children: [
+        j(Rifornisci, { p }), j('button', { type: 'button', className: 'ibtn ibtn--sm ibtn--flat', title: TM.movimenti, 'aria-label': TM.movimentiDi(p.name), onClick: () => storia(p), children: j(k.Icona, { name: 'list' }) }),
+      ] }) }),
     ] });
   }
 

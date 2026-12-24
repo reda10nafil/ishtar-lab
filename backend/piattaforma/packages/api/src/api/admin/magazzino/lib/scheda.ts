@@ -1,5 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { elencoMovimenti } from "./movimenti"
+import { conArchivio, elencoMovimenti } from "./movimenti"
 import { leggiRiserve } from "./riserve"
 import { leggiScorte, pubblica, righeDiArticolo, vedeMargini } from "./scorte"
 
@@ -13,7 +13,7 @@ export async function schedaArticolo(req: AuthenticatedMedusaRequest, res: Medus
     livelli: proprie.map((r) => pubblica(r, vedeValore)),
     soglia_articolo: typeof soglia === "number" ? soglia : null,
     riserve: await leggiRiserve(req, proprie),
-    movimenti: elencoMovimenti(proprie, { limit: 200, offset: 0, tutte: "1" }).movimenti,
+    movimenti: elencoMovimenti(await conArchivio(req, proprie), { limit: 200, offset: 0, tutte: "1" }).movimenti,
     vede_valore: vedeValore,
   })
 }

@@ -9,8 +9,7 @@ import { wt as stato, it as cambia } from '../assets/kit-BLRx7j0_.js';
 import { azioniOrdine, senzaOrdine, nuovoReso, idOrdineDaTitolo, firmaOrdine, totaleOrdine, ordiniRendibili, cercaOrdine, righeDemo, prossimoIdReso, DESTINAZIONI, destinazioneProposta } from './azioni-ordine.mjs';
 import { risolutore } from './ordini.mjs';
 import { MOTIVI, testoMotivo, motivoDi } from './resi-elenco.mjs';
-import { oraPannello } from './board.js';
-import { tieniTasti } from './finestre.js';
+import { oraPannello, finestra } from './board.js';
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs. In italiano lo strato
 // delle lingue legge «Close» del pannello come «Chiudi»: il pulsante si cerca con tutte e due le forme.
 import { t, tr, soldi, data } from '../lingua/lingua.mjs';
@@ -24,21 +23,6 @@ const ICONE = {
 const attesa = ms => new Promise(r => setTimeout(r, ms));
 const ordineDi = id => (stato.orders || []).find(o => String(o.id) === String(id));
 const numeroDi = (ordine, scheda) => scheda?.numero ?? ordine?.n ?? '';
-
-// Finestra nello stile dei dialog del catalogo: dentro il suo controller valgono le regole di catalogo.css.
-function finestra(titolo, corpo) {
-  document.querySelector('.il-azioni-dialog')?.remove();
-  const d = document.createElement('dialog');
-  d.className = 'il-dialog modal glass il-azioni-dialog';
-  d.setAttribute('aria-label', titolo);
-  d.innerHTML = `<header><h2>${h(titolo)}</h2><button type="button" class="il-close btn" aria-label="${h(t('Chiudi finestra'))}">×</button></header><div class="il-dialog-body">${corpo}</div>`;
-  (window.IshtarCatalog ?? document.body).append(d);
-  const chiudi = () => { if (d.open) d.close(); d.remove(); };
-  d.querySelector('.il-close').onclick = chiudi;
-  d.addEventListener('close', () => d.remove());
-  tieniTasti(d).showModal();
-  return { d, chiudi };
-}
 
 // Arrivo di un reso: il pezzo torna in vendita o si scarta. La chiama il bundle principale (tools/bundle-t23.mjs) al passo
 // «Segna ricevuto», da elenco, scheda e board. Restituisce la scelta, o null se la finestra si chiude senza scegliere.

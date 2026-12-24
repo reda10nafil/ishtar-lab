@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { PERMESSI_MODULE } from "../../../modules/permessi"
-import { descriviAzione } from "../../../modules/permessi/azioni"
+import { ATTORE_SISTEMA, NOME_SISTEMA, descriviAzione } from "../../../modules/permessi/azioni"
 import type PermessiModuleService from "../../../modules/permessi/service"
 import { interroga } from "../../utili"
 
@@ -23,7 +23,7 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     voci: voci.map((v) => ({
       id: v.id,
       quando: v.created_at,
-      chi: nomi.get(v.attore_id) ?? "Removed account",
+      chi: v.attore_tipo === ATTORE_SISTEMA ? NOME_SISTEMA : nomi.get(v.attore_id) ?? "Removed account",
       azienda: v.azienda_id ? nomiAzienda.get(v.azienda_id) ?? null : null,
       azione: descriviAzione(v.metodo, v.percorso, v.esito),
       esito: v.esito,

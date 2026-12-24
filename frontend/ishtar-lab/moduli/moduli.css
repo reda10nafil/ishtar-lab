@@ -811,6 +811,56 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
   .chead:has(+ .table-wrap .il-prod__tabella) .chead__text { flex: 1 0 100%; }
 }
 
+/* ───── Magazzino in Prodotti › Inventario (moduli/magazzino.js, piani T03, 23/12/2026) ───── */
+.il-mag__viste .seg, .il-mag__barra .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.il-mag__azioni { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.il-mag__comandi { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.il-mag__barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 0 20px 12px; }
+.il-mag__barra .inwrap { flex: 1 1 240px; max-width: 380px; }
+.il-mag__aiuto { margin: 0; padding: 0 20px 12px; font-size: var(--fs-sm); color: var(--muted); text-wrap: pretty; }
+.il-mag__aiuto.bad { color: var(--bad); }
+.il-mag__aiuto.warn { color: var(--warn); }
+.il-mag__attesa { padding: 28px 20px; text-align: center; }
+.il-mag__altri { align-items: center; gap: 12px; }
+.il-mag__nota { padding: 0 20px 14px; max-width: 560px; }
+.il-mag__tabella .il-prod__nome { max-width: 340px; }
+.il-mag__due { display: inline-grid; gap: 1px; min-width: 0; }
+.il-mag__due b { font-weight: 600; overflow-wrap: anywhere; }
+.il-mag__due small { color: var(--muted); font-weight: 500; overflow-wrap: anywhere; }
+.il-mag__due .linkbtn { justify-self: start; }
+.il-mag__quando { white-space: nowrap; }
+.il-mag__chi { display: block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.il-mag__su { color: var(--good); }
+.il-mag__tabella .bad { color: var(--bad); }
+.il-mag__tabella .muted { color: var(--muted); }
+.cell__text small.il-mag__riconta { color: var(--warn); white-space: normal; }
+.il-mag__campo.input { width: 104px; height: 40px; text-align: right; }
+.il-mag__campi { margin-top: 14px; }
+/* L'icona dello storico allarga l'ultima colonna delle Scorte: lo spazio lo cede il nome, che è già tagliato con i puntini. */
+@media (min-width: 1100px) and (max-width: 1399px) { .il-prod__tabella:has(.il-mag__azioni) .il-prod__nome { max-width: 200px; } }
+@media (min-width: 761px) and (max-width: 1099px) {
+  .il-mag__tabella :is(th, td) { padding-inline: 8px; }
+  .il-mag__tabella :is(th, td):first-child { padding-left: 18px; }
+  .il-mag__tabella :is(th, td):last-child { padding-right: 18px; }
+  .il-mag__tabella .il-prod__nome { max-width: 200px; }
+  .il-mag__chi { max-width: 110px; }
+  .il-prod__tabella:has(.il-mag__azioni) .il-prod__nome { max-width: 150px; }
+}
+@media (min-width: 761px) and (max-width: 819px) { .il-prod__tabella:has(.il-mag__azioni) .il-prod__nome { max-width: 112px; } }
+@media (max-width: 760px) {
+  .il-mag__viste .seg { display: flex; width: 100%; }
+  .il-mag__viste .seg button { flex: 1; justify-content: center; padding: 0 8px; }
+  .il-mag .chead { flex-wrap: wrap; }
+  .il-mag .chead__text { flex: 1 0 100%; }
+  .il-mag__comandi { justify-content: flex-start; }
+  .il-mag__barra .inwrap { flex-basis: 100%; max-width: none; }
+  .il-mag__tabella .il-prod__nome { max-width: 100%; }
+  .il-mag__due { text-align: right; justify-items: end; }
+  .il-mag__due .linkbtn { justify-self: end; }
+  .il-mag__chi { max-width: 60vw; }
+  .il-mag__campo.input { height: 44px; }
+}
+
 /* ───── Barra del telefono: chat da leggere (ticket 18, 23/12/2026) ─────
    Il contatore è quello dei pulsanti della barra in alto (.ibtn__badge); qui sta accanto all'icona, non nell'angolo della
    voce, che sul telefono è larga il doppio. */

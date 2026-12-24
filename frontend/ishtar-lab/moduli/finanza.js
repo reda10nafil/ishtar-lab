@@ -22,6 +22,7 @@ import {
 import { CATEGORIE_SPESA, nomeCategoria, coloreCategoria, filtraSpese, speseDemo, erroreSpesa, spese as adattatoreSpese } from './spese.mjs';
 import { grandezza, eImmagine } from './ricevute.mjs';
 import { tieniTasti } from './finestre.js';
+import { scarica } from './scarica.js';
 import { scegliFile, preparaFile, inviaFile, togliFile, leggiFile } from './ricevute.js';
 import { t, soldi, data, giorno as giornoCalendario, locale, lingua } from '../lingua/lingua.mjs';
 
@@ -268,15 +269,6 @@ function finestra(titolo, corpo, chiusa) {
   d.addEventListener('close', fine);
   tieniTasti(d).showModal();
   return { d, chiudi };
-}
-
-function scarica(testo, nome) {
-  const url = URL.createObjectURL(new Blob([testo], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: nome });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /* ───────────── Installazione ───────────── */

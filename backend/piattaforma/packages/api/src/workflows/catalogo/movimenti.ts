@@ -51,7 +51,7 @@ export type StatoLivello = { giacenza: number; in_arrivo: number; storico: VoceS
 /** Movimento effettivamente applicato, con le differenze reali: serve per annullarlo esattamente. */
 export type Applicato = { id: string; differenza: number; in_arrivo: number }
 
-/** Come il Magazzino (movimenti.ts): lo storico tiene gli ultimi 100 movimenti per livello. */
+/** Lo storico del livello tiene gli ultimi 100 movimenti; i più vecchi passano nell'archivio (modules/archivio-scorte). */
 export const STORICO_PER_LIVELLO = 100
 /** Id dei movimenti già applicati da ricordare per riconoscere gli invii ripetuti. */
 export const MOVIMENTI_RICORDATI = 200
@@ -83,7 +83,7 @@ export function applicaMovimenti(
   { movimenti = [], conteggio }: { movimenti?: MovimentoPannello[]; conteggio?: ConteggioPannello },
   chi: string,
   quando: string
-): StatoLivello & { nuovi: Applicato[]; cambiato: boolean; contato: boolean } {
+): StatoLivello & { nuovi: Applicato[]; cambiato: boolean; contato: boolean; tagliati: VoceStorico[] } {
   let { giacenza, in_arrivo } = stato
   const storico = [...stato.storico]
   const applicati = [...stato.applicati]
@@ -137,6 +137,7 @@ export function applicaMovimenti(
     giacenza,
     in_arrivo,
     storico: storico.slice(0, STORICO_PER_LIVELLO),
+    tagliati: storico.slice(STORICO_PER_LIVELLO),
     applicati: applicati.slice(0, MOVIMENTI_RICORDATI),
     nuovi,
     cambiato: nuovi.length > 0 || contato,
@@ -180,3 +181,19 @@ export function metadatiLivello(metadata: Record<string, unknown> | null | undef
     ...(ultimoConteggio !== undefined ? { ultimo_conteggio: ultimoConteggio } : {}),
   }
 }
+
+/** Nota del carico iniziale di un prodotto nuovo: il pannello la traduce. */
+export const NOTA_INIZIALE = "Opening stock"
+
+/**
+ * Metadati del livello con cui nasce la scorta di un prodotto nuovo: la prima quantità entra nello storico come un carico
+ * (da zero), firmato, invece di comparire dal nulla.
+ */
+export function caricoIniziale(quantita: number, chi: string, quando: string, id: string) {
+  const stato = { giacenza: quantita, in_arrivo: 0, storico: [], applicati: [] }
+  return metadatiLivello(null, applicaMovimenti(stato, { movimenti: [{ id, differenza: quantita, in_arrivo: 0, motivo: "rifornimento", nota: NOTA_INIZIALE, gia_applicato: true }] }, chi, quando))
+}
+
+/** Livello con cui nasce la voce di magazzino di un'offerta nuova: nessuno se la quantità è zero. */
+export const livelloIniziale = (deposito: string | null, quantita: number, metadata?: Record<string, unknown>) =>
+  deposito && quantita > 0 ? [{ location_id: deposito, stocked_quantity: quantita, ...(metadata ? { metadata } : {}) }] : []

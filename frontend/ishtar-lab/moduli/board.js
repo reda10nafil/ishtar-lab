@@ -31,6 +31,21 @@ export function caricaStiliBoard() {
   document.head.append(l);
 }
 
+// Finestra nello stile dei dialog del catalogo: dentro il suo controller valgono le regole di catalogo.css. Una sola per volta.
+export function finestra(titolo, corpo, classe = '') {
+  document.querySelector('.il-azioni-dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = `il-dialog modal glass il-azioni-dialog ${classe}`.trim();
+  d.setAttribute('aria-label', titolo);
+  d.innerHTML = `<header><h2>${h(titolo)}</h2><button type="button" class="il-close btn" aria-label="${h(t('Chiudi finestra'))}">×</button></header><div class="il-dialog-body">${corpo}</div>`;
+  (window.IshtarCatalog ?? document.body).append(d);
+  const chiudi = () => { if (d.open) d.close(); d.remove(); };
+  d.querySelector('.il-close').onclick = chiudi;
+  d.addEventListener('close', () => d.remove());
+  tieniTasti(d).showModal();
+  return { d, chiudi };
+}
+
 // Finestra di conferma nello stile dei dialog del pannello (il-dialog modal glass, come azioni-ordine.js).
 // `prudente`: azione che non si può disfare, il fuoco parte da «Torna indietro».
 export function conferma({ titolo, testo, nota = '', si, no = t('Torna indietro'), campo = null, prudente = false }) {

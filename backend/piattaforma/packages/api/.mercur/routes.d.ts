@@ -638,9 +638,11 @@ export type Routes = {
                     soglia: typeof import("../src/api/admin/magazzino/articoli/[id]/soglia/route");
                 };
             };
+            conteggio: typeof import("../src/api/admin/magazzino/conteggio/route");
             movimenti: typeof import("../src/api/admin/magazzino/movimenti/route");
             riserve: typeof import("../src/api/admin/magazzino/riserve/route") & {
                 $id: typeof import("../src/api/admin/magazzino/riserve/[id]/route");
+                scadute: typeof import("../src/api/admin/magazzino/riserve/scadute/route");
             };
             scorteBasse: typeof import("../src/api/admin/magazzino/scorte-basse/route");
             soglie: typeof import("../src/api/admin/magazzino/soglie/route");

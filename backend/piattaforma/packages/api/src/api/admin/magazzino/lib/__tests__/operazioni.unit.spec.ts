@@ -1,4 +1,4 @@
-import { conflittoInConteggio, messaggioConteggio, pianoConteggio, pianoCorrezione, RICARICA } from "../operazioni"
+import { conflittoInConteggio, idMovimentoConteggio, messaggioConteggio, pianoConteggio, pianoCorrezione, RICARICA, righeVerbale } from "../operazioni"
 
 const riga = (articolo: string, giacenza: number, sku = "SKU-1") =>
   ({ articolo_id: articolo, deposito_id: "sloc_1", deposito: "Deposito", azienda_id: "sel_1", azienda: "Azienda", sku, prodotto: "Borsa", giacenza }) as any
@@ -62,5 +62,22 @@ describe("conteggio del Magazzino delle aziende", () => {
   it("messaggio: quante righe sono cambiate e quali, con il valore attuale", () => {
     expect(messaggioConteggio([{ articolo_id: "a", deposito_id: "d", sku: "SKU-1", prodotto: "Borsa", attuale: 10, prima: 11 }]))
       .toBe("Count not recorded: stock changed for 1 item since you started counting (SKU-1 now 10). Check it and record the count again.")
+  })
+})
+
+describe("verbale del conteggio", () => {
+  const contata = { articolo_id: "iitem_00000001", deposito_id: "sloc_0001", prima: 10, contata: 7 }
+  const magazzino = (movimenti: object[]) => [{ articolo_id: "iitem_00000001", deposito_id: "sloc_0001", movimenti }] as any
+  it("la quantità del sistema è quella trovata scrivendo", () => {
+    expect(righeVerbale("cnt-20261223-abc123", [contata], [{ voce: "iitem_00000001", deposito: "sloc_0001", prima: 10 }], magazzino([])))
+      .toEqual([{ articolo_id: "iitem_00000001", deposito_id: "sloc_0001", prima: 10, contata: 7 }])
+  })
+  it("conteggio già registrato e rimandato dopo una risposta persa: la differenza è quella scritta nello storico, non zero", () => {
+    const id = idMovimentoConteggio("cnt-20261223-abc123", contata)
+    expect(id).toBe("cnt-20261223-abc123-10-7-000000010001")
+    expect(righeVerbale("cnt-20261223-abc123", [contata], [{ voce: "iitem_00000001", deposito: "sloc_0001", prima: 7 }], magazzino([{ id, prima: 10, dopo: 7 }]))[0].prima).toBe(10)
+  })
+  it("la stessa riga ricontata dopo un conflitto è un movimento diverso", () => {
+    expect(idMovimentoConteggio("c", { ...contata, prima: 9 })).not.toBe(idMovimentoConteggio("c", contata))
   })
 })

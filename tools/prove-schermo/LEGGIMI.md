@@ -225,3 +225,6 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
 - Piani, ticket 01 (23/12), quadratura. `prova-quadratura.js` in `reale` mostra scheda, reso e cassa con ordini veri presi dalla copia del database; nel
   database del negozio non scrive nulla. Prima `ISHTAR_TIENI_DATI=<file fuori dal progetto> node backend/infra/prova-resi.mjs quadratura`, poi
   `DATI=<file> FOTO=<cartella> node tools/prove-schermo/esegui.mjs reale tools/prove-schermo/prova-quadratura.js`.
+- Piani, ticket 03 (24/12), magazzino. `prova-magazzino.js` in `demo` (conteggio sulle scorte del browser) e in `reale` (movimenti, riserve,
+  conteggio con rifiuto 412 e verbale): le risposte del magazzino sono finte e nessuna scrittura arriva al server. Foto in `outputs/piani-t03/nostro/`.
+  Le scritture vere si provano su una copia del database: `node backend/infra/prova-resi.mjs magazzino`.

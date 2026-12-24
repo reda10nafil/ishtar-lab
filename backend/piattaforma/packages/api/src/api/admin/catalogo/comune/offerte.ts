@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { deleteInventoryItemWorkflow } from "@medusajs/medusa/core-flows"
 import { createOffersWorkflow, createSellerStockLocationsWorkflow, deleteOffersWorkflow, updateOffersWorkflow } from "@mercurjs/core/workflows"
+import { caricoIniziale, livelloIniziale } from "../../../../workflows/catalogo/movimenti"
+import { emailDi } from "../../magazzino/lib/movimenti"
 import { sogliaDi } from "../../magazzino/lib/scorte"
 
 export const VALUTA = "eur"
@@ -163,11 +166,19 @@ export type NuovaOfferta = {
 export const metadatiPrezzi = (o: Pick<NuovaOfferta, "prezzo_cessione" | "prezzo_consigliato">) =>
   Object.fromEntries(Object.entries({ prezzo_cessione: o.prezzo_cessione, prezzo_consigliato: o.prezzo_consigliato }).filter(([, valore]) => valore !== null && valore !== undefined))
 
+/** Metadati del livello con il carico iniziale già nello storico, firmato con l'email di chi crea. Niente se non c'è quantità. */
+export async function caricatore(scope: MedusaContainer, autoreId: string, righe: { quantita?: number | null }[]) {
+  const chi = righe.some((r) => (r.quantita ?? 0) > 0) ? ((await emailDi(scope, autoreId)) ?? "Team") : ""
+  const quando = new Date().toISOString()
+  return (quantita?: number | null) => ((quantita ?? 0) > 0 ? caricoIniziale(quantita!, chi, quando, `ini-${randomUUID()}`) : undefined)
+}
+
 export async function creaOfferte(scope: MedusaContainer, aziendaId: string, creataDa: string, righe: NuovaOfferta[]) {
   if (!righe.length) return
   const profilo = await profiloSpedizione(scope, aziendaId)
   const conQuantita = righe.some((r) => (r.quantita ?? 0) > 0)
   const deposito = conQuantita ? await depositoAzienda(scope, aziendaId) : null
+  const carico = await caricatore(scope, creataDa, righe)
   await createOffersWorkflow(scope).run({
     input: {
       offers: righe.map((r) => ({
@@ -186,7 +197,7 @@ export async function creaOfferte(scope: MedusaContainer, aziendaId: string, cre
           {
             sku: r.sku,
             required_quantity: 1,
-            stock_levels: deposito && (r.quantita ?? 0) > 0 ? [{ location_id: deposito, stocked_quantity: r.quantita ?? 0 }] : [],
+            stock_levels: livelloIniziale(deposito, r.quantita ?? 0, carico(r.quantita)),
           },
         ],
       })),

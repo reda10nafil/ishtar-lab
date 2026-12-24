@@ -745,3 +745,17 @@ Il titolare collegherà Shopify e il sito privato più avanti; richiesta: verifi
 - Prove: 37/37 a schermo in 29 minuti, pannello 437/437, ponte 11 OK, bundle ok. Backend e dati non toccati.
 - Backlog: UX-01 e UX-07 fatte; UX-04 parziale, manca la variante (ticket 08).
 - GitHub: ramo `feat/riferimento-esterno-t26`, PR [#28](https://github.com/reda10nafil/ishtar-lab/pull/28) sopra la #27, aperta e non unita.
+
+## 2026-12-24 (notte) — Piani, ticket 03: magazzino nel pannello
+
+- **Movimenti:** Prodotti › Inventario mostra lo storico delle scorte con prima, dopo, differenza, motivo, data e autore; ricerca, variazioni o conteggi, cinquanta per volta. Dalla riga di un articolo si apre il suo.
+- **Riserve:** merce da parte per ordine o a mano, «Metti da parte» con scadenza facoltativa (fine della giornata scelta), «Libera», «Libera la scaduta», elenco delle liberate con chi, quando e perché. Il server libera da solo le scadute, con un controllo ogni ora; nessuna durata predefinita.
+- **Conteggio:** foglio per SKU senza la quantità del sistema, adatto a un lettore di codici; confronto; approvazione; verbale a schermo e in CSV. La bozza resta nel browser. Se le scorte cambiano mentre si conta non si scrive nulla e quelle righe si ricontano. Nessun azzeramento generale.
+- **Corretto:** lo storico perdeva i movimenti oltre gli ultimi 100 di una voce (ora in archivio); mancava il movimento della scorta iniziale; il messaggio quando si mette da parte più del disponibile era quello tecnico.
+- **Backend:** modulo `archivio-scorte` (una migrazione che aggiunge una tabella), rotte `POST /admin/magazzino/conteggio` e `POST /admin/magazzino/riserve/scadute`, `jobs/rilascia-riserve.ts`; la logica del conteggio è una sola per amministratore e aziende (`admin/magazzino/lib/conteggio.ts`).
+- **Pannello:** `moduli/magazzino.mjs`, `magazzino.js`, `scarica.js`; `finestra` in `board.js` è comune a ordini e magazzino. Bundle non toccati.
+- Prove: `prova-resi.mjs magazzino` e `concorrenza` su una copia temporanea; `prova-magazzino.js` in demo e nei «Dati reali» con un server finto; le quattro viste aperte anche con le risposte vere, in sola lettura (82 articoli, 6 movimenti); 39/39 a schermo in 51 minuti (cinque solo al secondo tentativo, da sole: `catture`, `finestre`, `menu-finestre`, `difetti`, `menu`; intanto un altro progetto compilava), pannello 452/452, ponte 11 OK, bundle ok, typecheck 0, backend 601/601. Backup `backup/20261223-230455` prima e `backup/20261224-003505` dopo la migrazione, verificati.
+- Limiti: un ordine online non pagato tiene ferma la merce senza scadenza (scelta del titolare); lettore di codici provato come tastiera, non con un apparecchio.
+- Visto e non corretto: con memoria e processore occupati da altri progetti le pagine restano ferme anche 30 secondi; il rimedio alle troppe connessioni è nel ticket 07. Sotto carico `catture.mjs` può vedere un numero diverso di visitatori simulati nella Dashboard: è la prova, non il pannello.
+- Backlog: INV-01, INV-02 e INV-05 fatte.
+- GitHub: ramo `feat/riferimento-esterno-t27`, PR [#29](https://github.com/reda10nafil/ishtar-lab/pull/29) sopra la #28, aperta e non unita.

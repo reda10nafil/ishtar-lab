@@ -8,6 +8,7 @@ import { contestoCassa } from "../api/admin/cassa/lib/contesto"
 import { leggiOfferteInVendita } from "../api/admin/cassa/lib/in-vendita"
 import { registraVendita } from "../api/admin/cassa/lib/vendita"
 import { leggiScorte } from "../api/admin/magazzino/lib/scorte"
+import { POST as mettiDaParte } from "../api/admin/magazzino/riserve/route"
 import { confermaBozza, creaBozza } from "../api/admin/ordini/lib/bozze"
 import { annulla } from "../api/admin/ordini/lib/pagamento"
 import { aggiornaProdottoCatalogoWorkflow, esegui } from "../workflows/catalogo/salvataggio-prodotto"
@@ -54,7 +55,7 @@ export default async function ({ container }: ExecArgs) {
       const no = esiti.filter((e): e is PromiseRejectedResult => e.status === "rejected").map((e) => (e.reason as Error).message)
       controlla(`${nome}: uno solo ci riesce`, riusciti === 1, { riusciti, no })
       controlla(`${nome}: disponibili zero, mai sotto`, r.disponibili === 0 && r.giacenza >= 0, { disponibili: r.disponibili, giacenza: r.giacenza })
-      controlla(`${nome}: all'altro si dice che non ce n'è più`, no.every((m) => /left/i.test(m)), no)
+      controlla(`${nome}: all'altro si dice che non ce n'è più`, no.every((m) => /left|^Only \d+ units/i.test(m)), no)
     }
 
     await lascia(1)
@@ -65,6 +66,15 @@ export default async function ({ container }: ExecArgs) {
     await lascia(1)
     const b3 = await bozza()
     await insieme("ultimo pezzo, cassa e online insieme", [vendi, () => confermaBozza(req, b3, {})])
+
+    // Due persone mettono da parte a mano lo stesso ultimo pezzo.
+    await lascia(1)
+    const daParte = async () => {
+      const r = await riga()
+      const res = { status: () => res, json: () => {} }
+      await mettiDaParte({ ...req, body: { articolo_id: r.articolo_id, deposito_id: r.deposito_id, quantita: 1 } } as never, res as never)
+    }
+    await insieme("ultimo pezzo, due riserve a mano", [daParte, daParte])
 
     // Una prenotazione torna libera quando l'ordine si annulla.
     await lascia(3)
