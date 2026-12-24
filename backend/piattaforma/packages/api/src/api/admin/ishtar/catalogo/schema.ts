@@ -6,6 +6,8 @@ import { z } from "@medusajs/framework/zod"
  * - `modifica`: solo i campi cambiati, ciascuno con il valore da cui il pannello è partito (`prima`), più le variazioni
  *   di scorte con un id (un invio ripetuto non conta due volte) e l'eventuale conteggio della scheda o del CSV.
  * - `fields` con `prima`: configurazione dei campi personalizzati, rifiutata se nel frattempo è cambiata altrove.
+ * - `conferma`: verifica di un prodotto dimostrativo, con gli importi che la persona ha visto (412 se intanto sono
+ *   cambiati); chi e quando li scrive il server (catalogo/comune/dimostrativi.ts).
  * Un `product` con id o `fields` senza `prima` arrivano da una finestra del pannello con il codice di prima, che
  * riscriverebbe la scheda intera: vengono rifiutati con l'invito a ricaricare la pagina.
  */
@@ -52,11 +54,13 @@ export const CAMPI_MODIFICABILI = {
   reorder: z.number().int().min(0).max(1_000_000),
 } as const
 
+/** Unità e limiti sono facoltativi e valgono per i numeri (campi.ts); i campi salvati prima non li hanno. */
 export const Field = z.object({
   id: z.string().regex(/^[a-z][a-z0-9_]{0,60}$/), label: z.string().trim().min(1).max(100),
-  type: z.enum(["text", "number", "select", "color", "boolean", "date"]), options: z.array(z.string().max(150)).max(100).default([]),
+  type: z.enum(["text", "number", "select", "color", "boolean", "date", "composition"]), options: z.array(z.string().max(150)).max(100).default([]),
   category: z.string().max(150).default(""), required: z.boolean().default(false),
-})
+  unit: z.string().trim().max(20).optional(), min: z.number().finite().optional(), max: z.number().finite().optional(),
+}).refine((f) => typeof f.min !== "number" || typeof f.max !== "number" || f.min <= f.max, "Il minimo supera il massimo")
 
 /** Valore di partenza così come il pannello l'ha letto (anche un valore vecchio che oggi non passerebbe i controlli). */
 const Letto = z.union([z.string().max(20000), z.number(), z.boolean(), z.null(), z.array(z.string().max(2048)).max(30)])
@@ -73,8 +77,18 @@ export const Modifica = z.object({
 })
 export type Modifica = z.infer<typeof Modifica>
 
+export const Conferma = z.object({
+  id: z.string().min(1).max(100),
+  sku: z.string().trim().min(1).max(80),
+  prezzo: z.number().finite().min(0),
+  /** Assente per chi non vede i margini: allora si conferma solo il prezzo. */
+  costo: z.number().finite().min(0).nullable().optional(),
+})
+export type Conferma = z.infer<typeof Conferma>
+
 export const Body = z.union([
   z.object({ product: Product }),
   z.object({ modifica: Modifica }),
+  z.object({ conferma: Conferma }),
   z.object({ fields: z.array(Field).max(100), prima: z.array(z.record(z.string(), z.unknown())).max(100).optional() }),
 ])

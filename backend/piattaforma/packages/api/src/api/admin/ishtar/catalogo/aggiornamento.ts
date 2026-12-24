@@ -4,11 +4,12 @@ import { aggiornaProdottoCatalogoWorkflow, esegui, type InputModifica } from "..
 import { invalido } from "../../../utili"
 import { chi, inFila } from "../../carte-regalo/comune"
 import { SalvataggioAMeta } from "../../catalogo/comune/creazione"
-import { depositoEsistente, leggiOfferte, prezziAggiornati } from "../../catalogo/comune/offerte"
+import { CHIAVE_CONFERME, confermeDi, dimostrativo, nuoveConferme } from "../../catalogo/comune/dimostrativi"
+import { aggiornaOfferta, depositoEsistente, leggiOfferte, prezziAggiornati } from "../../catalogo/comune/offerte"
 import { vedeMargini } from "../../catalogo/comune/permessi"
 import { destinazioneScorte, messaggioConflitto, preparaModifica, type Conflitto } from "./salvataggio"
-import type { Modifica } from "./schema"
-import { vistaProdotto } from "./vista"
+import type { Conferma, Modifica } from "./schema"
+import { vistaProdotto, type Nomi } from "./vista"
 
 /** Attesa massima dei lucchetti: i salvataggi dello stesso prodotto passano uno alla volta. */
 export const ATTESA_LUCCHETTO = 30
@@ -39,6 +40,14 @@ export class RifiutoScorte extends Error {
 }
 
 const nomiCategorie = (config: Configurazione) => (config.categories ?? []).map((c) => c.name)
+
+/** Email di chi ha confermato gli importi di queste offerte (nelle conferme c'è l'id dell'utente). */
+export async function nomiConferme(req: AuthenticatedMedusaRequest, offerte: { metadata?: Record<string, unknown> | null }[]): Promise<Nomi> {
+  const ids = [...new Set(offerte.flatMap((o) => { const c = confermeDi(o.metadata); return [c.prezzo?.da, c.costo?.da] }).filter((id): id is string => Boolean(id)))]
+  if (!ids.length) return new Map()
+  const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "user", fields: ["id", "email"], filters: { id: ids } })
+  return new Map((data as { id: string; email: string }[]).map((u) => [u.id, u.email]))
+}
 
 async function leggiProdotto(req: AuthenticatedMedusaRequest, config: Configurazione, id: string) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -114,6 +123,43 @@ export async function aggiornaProdotto(req: AuthenticatedMedusaRequest, config: 
     const senzaDeposito = Boolean(destinazione && !destinazione.deposito && !(await depositoEsistente(req.scope, config.seller_id)).deposito)
     await (senzaDeposito ? inFila(req, `deposito:${config.seller_id}`, salva, ATTESA_LUCCHETTO) : salva())
     const dopo = await leggiProdotto(req, config, m.id)
-    return vistaProdotto(dopo.prodotto, dopo.offerta, vedeMargini(req), catalogo)
+    return vistaProdotto(dopo.prodotto, dopo.offerta, vedeMargini(req), catalogo, await nomiConferme(req, [dopo.offerta]))
+  }, ATTESA_LUCCHETTO)
+}
+
+const centesimi = (v: number) => Math.round(v * 100)
+const stessoImporto = (a: number | null | undefined, b: number | null | undefined) =>
+  (a === null || a === undefined) && (b === null || b === undefined) ? true : typeof a === "number" && typeof b === "number" && centesimi(a) === centesimi(b)
+const euro = (v: number | null | undefined) => (typeof v === "number" ? `${v.toFixed(2).replace(".", ",")} €` : "vuoto")
+
+/**
+ * Verifica di un prodotto dimostrativo (CAT-06, FIN-01): si confermano gli importi che la persona ha visto. Sotto il
+ * lucchetto del prodotto, come le modifiche: se intanto prezzo o costo sono cambiati non si conferma niente (412). Il
+ * segno «dati dimostrativi» resta, come origine del dato; la conferma vale finché gli importi restano quelli.
+ */
+export async function confermaImporti(req: AuthenticatedMedusaRequest, config: Configurazione, c: Conferma) {
+  return inFila(req, `ishtar-prodotto:${c.id}`, async () => {
+    const { prodotto, variante, offerta } = await leggiProdotto(req, config, c.id)
+    if (variante.sku !== c.sku) throw invalido("Il codice SKU identifica il prodotto: crearne uno nuovo per un altro articolo")
+    if (!dimostrativo(prodotto.metadata)) throw invalido("Prodotto senza dati dimostrativi: non c'è niente da confermare")
+    if (offerta.prezzo === null) throw invalido("Prodotto senza prezzo: scriverlo prima di confermarlo")
+    const conflitti: Conflitto[] = []
+    if (!stessoImporto(offerta.prezzo, c.prezzo)) conflitti.push({ campo: "price", attuale: offerta.prezzo, tuo: c.prezzo })
+    if (c.costo !== undefined && !stessoImporto(offerta.prezzo_cessione, c.costo)) conflitti.push({ campo: "cost", attuale: offerta.prezzo_cessione, tuo: c.costo })
+    if (conflitti.length) {
+      const [primo] = conflitti
+      const cosa = primo.campo === "price" ? "il prezzo" : "il costo"
+      throw new ConflittoModifica(conflitti, `Conferma non registrata: ${cosa} è stato cambiato altrove (ora ${euro(primo.attuale as number | null)}). Ricontrollarlo prima di confermare.`)
+    }
+    const conferme = nuoveConferme(
+      confermeDi(offerta.metadata),
+      { prezzo: offerta.prezzo, costo: c.costo === undefined ? null : offerta.prezzo_cessione },
+      req.auth_context.actor_id,
+      new Date().toISOString()
+    )
+    // Medusa unisce i metadati dell'offerta al primo livello: si scrive solo la chiave delle conferme.
+    await aggiornaOfferta(req.scope, offerta, { metadata: { [CHIAVE_CONFERME]: conferme } }, req.auth_context.actor_id)
+    const dopo = await leggiProdotto(req, config, c.id)
+    return vistaProdotto(dopo.prodotto, dopo.offerta, vedeMargini(req), nomiCategorie(config), await nomiConferme(req, [dopo.offerta]))
   }, ATTESA_LUCCHETTO)
 }

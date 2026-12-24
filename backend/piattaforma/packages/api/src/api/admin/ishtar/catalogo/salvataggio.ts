@@ -1,5 +1,7 @@
 import type { z } from "@medusajs/framework/zod"
 import { invalido } from "../../../utili"
+import { DA_VERIFICARE, importiVeri } from "../../catalogo/comune/conferme"
+import { controllaValore } from "./campi"
 import { CAMPI_MODIFICABILI, ValoreCampo } from "./schema"
 import { metadatiIshtar } from "./vista"
 
@@ -20,7 +22,7 @@ export function destinazioneScorte(offerta: OffertaScorte): { voce: string; depo
   return { voce, deposito: null }
 }
 
-type Campo = { id: string; label: string; type: string; category?: string; options?: string[]; required?: boolean }
+type Campo = { id: string; label: string; type: string; category?: string; options?: string[]; required?: boolean; unit?: string; min?: number; max?: number }
 type Valori = Record<string, unknown>
 
 const presente = (valore: unknown) => valore !== undefined && valore !== null && valore !== ""
@@ -28,7 +30,8 @@ const presente = (valore: unknown) => valore !== undefined && valore !== null &&
 /**
  * Controllo dei campi personalizzati. Un campo obbligatorio aggiunto dopo non deve bloccare scorte, prezzo e stato dei
  * prodotti che ancora non lo hanno: si richiede alla creazione, quando il prodotto entra nella categoria del campo o
- * quando si svuota un valore che c'era. Tipo e scelte si controllano solo sui valori nuovi o cambiati.
+ * quando si svuota un valore che c'era. Tipo, scelte, date, colori, intervalli e composizione (campi.ts) si controllano
+ * solo sui valori nuovi o cambiati: un valore vecchio che oggi non passerebbe non blocca il resto della scheda.
  * Restituisce il primo errore o null.
  */
 export function controllaCampi({ campi, categoria, custom, precedente }: {
@@ -46,14 +49,16 @@ export function controllaCampi({ campi, categoria, custom, precedente }: {
     const entra = !precedente || (Boolean(f.category) && precedente.categoria !== categoria)
     if (f.required && !presente(valore) && (entra || presente(prima))) return `Compilare ${f.label}`
     if (!presente(valore) || (!entra && JSON.stringify(valore) === JSON.stringify(prima))) continue
-    if (f.type === "number" && typeof valore !== "number") return `${f.label}: indicare un numero`
-    if (f.type === "boolean" && typeof valore !== "boolean") return `${f.label}: indicare sì/no`
-    if (f.type === "select" && !(f.options ?? []).includes(valore as string)) return `${f.label}: valore non valido`
+    const errore = controllaValore(f, valore)
+    if (errore) return errore
   }
   return null
 }
 
 type OffertaAttuale = { prezzo: number | null; prezzo_cessione: number | null; metadata: Record<string, unknown> }
+
+/** Il segno «dati dimostrativi» si mette ma non si toglie: un prodotto diventa vero con la conferma degli importi. */
+export const DEMO_RESTA = "Il segno «dati dimostrativi» resta: per rendere vero il prodotto confermarne il prezzo"
 
 /**
  * Cosa cambia nell'offerta: null se prezzo e costo sono quelli salvati. Un prezzo o un costo assenti valgono come lo 0
@@ -225,6 +230,8 @@ export function preparaModifica(
   }
   const { scrivere, conflitti } = confrontaCampi(attuale, controllati)
   if (tolti.length || conflitti.length) return { conflitti: [...tolti, ...conflitti] }
+  // Origine del dato (CAT-06): togliere il segno dal pannello o da un CSV aggirerebbe la verifica.
+  if (attuale.demo === true && "demo" in scrivere && scrivere.demo !== true) throw invalido(DEMO_RESTA)
   const nuova = applicaCampi(attuale, scrivere)
   const cambiati = new Set(Object.keys(scrivere).map((k) => (k.startsWith("custom.") ? "custom" : k)))
   // La categoria si controlla solo se cambia: una categoria messa dalla console fuori dal catalogo Ishtar non blocca
@@ -242,6 +249,10 @@ export function preparaModifica(
     precedente: { categoria: attuale.category, custom: attuale.custom ?? {} },
   })
   if (errore) throw invalido(errore)
+  // Pubblicazione (CAT-06, FIN-01): un dimostrativo passa ad attivo solo con il prezzo confermato, e con il prezzo che
+  // avrà dopo questa modifica (un prezzo cambiato insieme allo stato torna da confermare). Chi è già attivo resta.
+  const offertaDopo = { ...offerta, prezzo: nuova.price, prezzo_cessione: nuova.cost }
+  if (cambiati.has("status") && nuova.status === "active" && attuale.status !== "active" && nuova.demo === true && !importiVeri(true, offertaDopo).prezzo) throw invalido(DA_VERIFICARE)
   return {
     conflitti: [] as Conflitto[],
     nuova,
@@ -252,8 +263,9 @@ export function preparaModifica(
   }
 }
 
+// Unità e limiti compresi: altrimenti un cambio del solo intervallo risulterebbe «già salvato» e andrebbe perso.
 const campoNormale = (f: Record<string, unknown>) =>
-  JSON.stringify([f.id, f.label, f.type, f.options ?? [], f.category ?? "", f.required ?? false])
+  JSON.stringify([f.id, f.label, f.type, f.options ?? [], f.category ?? "", f.required ?? false, f.unit ?? "", f.min ?? null, f.max ?? null])
 
 /** La configurazione dei campi da cui il pannello è partito è ancora quella salvata? (ordine compreso) */
 export function stessiCampi(salvati: Record<string, unknown>[], prima: Record<string, unknown>[]) {

@@ -589,6 +589,7 @@ export const EN = {
   '{n} prodotti': '{n} products',
   'Valore al costo': 'Stock at cost',
   '{importo} al prezzo di vendita': '{importo} at retail',
+  '{n} da confermare': '{n} to confirm',
   'Quasi finiti': 'Running low',
   'Al punto di riordino o sotto': 'At or below the reorder point',
   'Esauriti': 'Sold out',

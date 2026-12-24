@@ -1,10 +1,11 @@
 // Prove dal vivo dentro Medusa: i resi (cassa e online, rimessi in vendita o scartati) oppure, con l'argomento
 // `bozze-chat`, le bozze eliminate e l'ultimo messaggio delle chat (ticket 24); `quadratura`, i conti del pannello contro i
 // soldi del database; `concorrenza`, due vendite insieme e un salvataggio che si interrompe (piani, ticket 01); `magazzino`,
-// storico, riserve con scadenza e conteggio (piani, ticket 03). Girano su una COPIA temporanea del
+// storico, riserve con scadenza e conteggio (piani, ticket 03); `dimostrativi`, pubblicazione bloccata senza verifica, conferma
+// degli importi e controlli per tipo dei campi (piani, ticket 04). Girano su una COPIA temporanea del
 // database e con un Redis temporaneo: un reso ricevuto non si annulla e gli ordini non si cancellano, quindi nel database
 // vero resterebbero per sempre. Alla fine copia e Redis spariscono; il database vero si legge soltanto (pg_dump).
-// Uso, dalla radice: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino]. Servono i servizi accesi. Da rifare dopo un aggiornamento di Medusa.
+// Uso, dalla radice: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi]. Servono i servizi accesi. Da rifare dopo un aggiornamento di Medusa.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +25,7 @@ const pulisci = () => {
 };
 
 const quale = process.argv[2] ?? 'resi';
-if (!['resi', 'bozze-chat', 'quadratura', 'concorrenza', 'magazzino'].includes(quale)) throw new Error('Uso: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino]');
+if (!['resi', 'bozze-chat', 'quadratura', 'concorrenza', 'magazzino', 'dimostrativi'].includes(quale)) throw new Error('Uso: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi]');
 const cartella = mkdtempSync(path.join(tmpdir(), 'ishtar-prova-')), uscita = path.join(cartella, 'dati.json');
 const env = verificaIsolamento();
 let esito = 1;

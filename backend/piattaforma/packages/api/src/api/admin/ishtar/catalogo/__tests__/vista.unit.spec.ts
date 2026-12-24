@@ -25,7 +25,14 @@ describe("catalogo Ishtar: costo d'acquisto e metadati", () => {
   })
 
   it("prezzo, scorte, nome, foto e SKU vengono dalle loro fonti, il resto dalla scheda", () => {
-    expect(vistaProdotto(prodotto, offerta, true)).toEqual({ ...scheda, price: 420, stock: 4, cost: 180, stock_locked: false })
+    // Dimostrativo senza conferme: prezzo e costo non contano come veri (piani, ticket 04).
+    expect(vistaProdotto(prodotto, offerta, true)).toEqual({ ...scheda, price: 420, stock: 4, cost: 180, stock_locked: false,
+      verifica: { prezzo: { vero: false, da: null, quando: null }, costo: { vero: false, da: null, quando: null } } })
+  })
+
+  it("dimostrativo senza costo: il costo vuoto non resta da confermare per sempre (ticket 04)", () => {
+    const senzaCosto = { ...offerta, prezzo_cessione: null }
+    expect(vistaProdotto(prodotto, senzaCosto as never, true).verifica).toEqual({ prezzo: { vero: false, da: null, quando: null }, costo: { vero: true, da: null, quando: null } })
   })
 
   it("nei metadati si salvano solo i campi senza un'altra fonte: mai costo, prezzo o scorte", () => {

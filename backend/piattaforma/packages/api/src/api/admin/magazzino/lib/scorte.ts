@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { z } from "@medusajs/framework/zod"
 import { interroga } from "../../../utili"
+import { confermeDi, dimostrativo, valeConferma } from "../../catalogo/comune/conferme"
 import { assente } from "./assente"
 import { presenti } from "./presenti"
 
@@ -168,7 +169,7 @@ function costruisciRiga(articolo: Articolo, locazione: Locazione, azienda: Azien
   const riservate = Number(livello?.reserved_quantity ?? 0)
   const disponibili = giacenza - riservate
   const { soglia, origine } = sogliaDi(articolo.metadata, azienda.metadata)
-  const costo = costoDi(
+  const scritto = costoDi(
     offerta?.metadata,
     offerta?.product_variant?.metadata,
     variante?.metadata,
@@ -176,6 +177,9 @@ function costruisciRiga(articolo: Articolo, locazione: Locazione, azienda: Azien
     variante?.product?.metadata,
     articolo.metadata
   )
+  // Costo di un prodotto dimostrativo: solo se confermato con il valore attuale (FIN-01), altrimenti come mancante.
+  const demo = dimostrativo(offerta?.product?.metadata ?? variante?.product?.metadata)
+  const costo = scritto !== null && demo && !valeConferma(confermeDi(offerta?.metadata).costo, scritto) ? null : scritto
   const metadataLivello = (livello?.metadata ?? {}) as Record<string, unknown>
   return {
     id: `${articolo.id}@${locazione.id}`,

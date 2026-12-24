@@ -9,7 +9,8 @@ import {inDemo} from '../moduli/modalita.mjs';
 import {tieniTasti} from '../moduli/finestre.js';
 import {dalServer} from '../lingua/server.mjs';
 import '../branding-ui.mjs';
-import {t,soldi} from '../lingua/lingua.mjs';
+import {t,soldi,data,lingua,dizionari} from '../lingua/lingua.mjs';
+import {controllaValore,conUnitaNellEtichetta,campiDaModello} from './campi.mjs';
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>soldi(v??0);
 const placeholder='/brand/segnaposto-prodotto.svg';
@@ -21,6 +22,22 @@ const nuovoId=()=>crypto.randomUUID().replaceAll('-','');
 const options=(items,selected,nome=v=>v)=>items.map(v=>`<option value="${h(v)}" ${v===selected?'selected':''}>${h(nome(v))}</option>`).join('');
 const genere=v=>v==='Uomo'?t('Uomo'):v==='Donna'?t('Donna'):v;
 const siNo=v=>v==='Sì'?t('Sì'):v==='No'?t('No'):v;
+// Etichette e scelte dei campi personalizzati: si salvano come sono scritte; quelle dei modelli per categoria hanno la
+// traduzione nel dizionario del catalogo. Le altre (scritte dal titolare o arrivate da un CSV) restano com'erano.
+const nomeCampo=s=>lingua()==='en'?(dizionari.EN.get(s)??s):s;
+// Ticket 04 dei piani (FIN-01): un prodotto con dati dimostrativi ha prezzo e costo da confermare prima di pubblicarlo.
+// verifica arriva dal server: {prezzo:{vero,da,quando},costo?} (il costo solo a chi vede i margini).
+const daConfermare=v=>!!v&&(v.prezzo?.vero===false||v.costo?.vero===false);
+function statoVerifica(v,stato){
+  if(!v)return '';
+  if(!daConfermare(v))return v.prezzo?.da?t('Prezzo confermato da {chi} il {quando}.',{chi:v.prezzo.da,quando:data(v.prezzo.quando)}):'';
+  // Prezzo già confermato (per esempio un costo cambiato dopo): la pubblicazione non dipende dal costo, le analisi sì.
+  if(v.prezzo?.vero!==false)return t('Costo da confermare: finché non lo confermi non conta nelle analisi.');
+  // Un prodotto pubblicato prima di questa regola resta com'è (nessuna modifica automatica): conta solo per le analisi.
+  if(stato==='active')return v.costo?.vero===false?t('Prezzo e costo da confermare: il prodotto è già pubblicato, ma finché non li confermi non conta nelle analisi.'):t('Prezzo da confermare: il prodotto è già pubblicato, ma finché non lo confermi non conta nelle analisi.');
+  return v.costo?.vero===false?t('Prezzo e costo da confermare: finché non li confermi il prodotto non si pubblica e non conta nelle analisi.'):t('Prezzo da confermare: finché non lo confermi il prodotto non si pubblica e non conta nelle analisi.');
+}
+const etichettaConferma=v=>v.prezzo?.vero!==false?t('Conferma costo'):v.costo?.vero===false?t('Conferma prezzo e costo'):t('Conferma prezzo');
 // In «Dati demo» niente parte verso il database: le modifiche rapide restano nel browser (demo.mjs), il resto si fa coi dati reali.
 const soloReali=()=>t('In «Dati demo» il catalogo vero non si tocca: per creare, importare o modificare la scheda di un prodotto passa a «Dati reali».');
 const fermoInDemo=()=>{if(!inDemo())return false;nativeToast(soloReali(),{warn:true});return true;};
@@ -64,6 +81,7 @@ class Catalogo extends HTMLElement {
     <section data-panel="1" hidden><div class="il-form-grid">${this.field(t('Taglia'),'size',p.size)}<label class="il-field"><span>${t('Colore')}</span><input name="color" value="${h(p.color)}" list="il-colors"><datalist id="il-colors">${options(['Nero','Avorio','Blu notte','Verde smeraldo','Rosso rubino','Bordeaux','Rosa cipria','Lilla','Cioccolato'])}</datalist></label>${this.field(t('Prezzo vendita (€)'),'price',p.price,'number','min="0" step="0.01" required')}${this.field(t('Costo acquisto (€)'),'cost',p.cost,'number','min="0" step="0.01" required')}${this.field(t('Quantità disponibile'),'stock',p.stock,'number',`min="${Math.min(0,Number(p.stock)||0)}" step="1" required ${p.stock_locked?'readonly':''}`)}</div><p class="il-help">${t('Ogni SKU è un articolo vendibile. Taglia, colore, prezzo e giacenza vengono salvati nel database.')} ${p.stock_locked?t('Questo articolo ha scorte in più depositi: la quantità si cambia dal Magazzino.'):t('La quantità scritta qui è un conteggio: se nel frattempo le scorte sono cambiate (per esempio per un ordine) il salvataggio lo segnala.')}</p></section>
     <section data-panel="2" hidden><p>${t('Carica più foto, scegli la copertina o aggiungi un URL.')}</p><label class="il-upload">＋ ${t('Carica foto')}<input type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="${h(t('Carica foto prodotto'))}"></label><div class="il-photo-add"><input type="url" data-url-foto aria-label="${h(t('URL foto'))}" placeholder="https://…"><button type="button" data-add-url>${t('Aggiungi URL')}</button></div><div class="il-gallery"></div></section>
     <section data-panel="3" hidden><div class="il-form-grid" id="il-custom"></div><p class="il-help">${t('Aggiungi altri campi da “Personalizza campi” nella pagina Prodotti.')}</p></section>
+    ${original?.demo?`<p class="il-help" data-verifica><span role="status">${h(statoVerifica(original.verifica,original.status))}</span> ${daConfermare(original.verifica)?`<button type="button" data-conferma>${etichettaConferma(original.verifica)}</button>`:''}</p>`:''}
     <p class="il-form-error" role="alert"></p><footer><span>${p.demo?t('Dati dimostrativi')+' · ':''}${t('Salvataggio nel database Ishtar Lab')}</span><button class="il-primary" type="submit">${t('Salva prodotto')}</button></footer></form>`);
     const form=dialog.querySelector('form');
     // Stesso conteggio, stesso id: se la risposta si perde, un nuovo «Salva» con la stessa quantità non conta due volte.
@@ -77,9 +95,11 @@ class Catalogo extends HTMLElement {
         const v=p.custom[f.id]??'';const name='custom_'+f.id;
         // Un valore salvato che il controllo non sa mostrare (scelta tolta dall'elenco, colore non #rrggbb, numero non
         // valido) resta com'è invece di essere cancellato o sostituito al salvataggio della scheda.
-        if(f.type==='select'||f.type==='boolean')return `<label class="il-field"><span>${h(f.label)}</span><select name="${h(name)}" ${richiesto(f)?'required':''}>${f.type==='boolean'?`<option value="">—</option>${options(['Sì','No'],v===true||v==='Sì'?'Sì':v===false||v==='No'?'No':'',siNo)}`:`<option value="">—</option>${options(v!==''&&!f.options.includes(v)?[...f.options,v]:f.options,v)}`}</select></label>`;
+        const etichetta=conUnitaNellEtichetta(f,nomeCampo(f.label));
+        if(f.type==='select'||f.type==='boolean')return `<label class="il-field"><span>${h(etichetta)}</span><select name="${h(name)}" ${richiesto(f)?'required':''}>${f.type==='boolean'?`<option value="">—</option>${options(['Sì','No'],v===true||v==='Sì'?'Sì':v===false||v==='No'?'No':'',siNo)}`:`<option value="">—</option>${options(v!==''&&!f.options.includes(v)?[...f.options,v]:f.options,v,nomeCampo)}`}</select></label>`;
         const tipo=f.type==='number'?(v===''||Number.isFinite(Number(v))?'number':'text'):f.type==='date'?'date':f.type==='color'?(v===''||/^#[0-9a-f]{6}$/i.test(v)?'color':'text'):'text';
-        return this.field(f.label,name,v,tipo,`${tipo==='number'?'step="any"':''} ${richiesto(f)?'required':''}`);
+        const limiti=tipo==='number'?`step="any" ${typeof f.min==='number'?`min="${f.min}"`:''} ${typeof f.max==='number'?`max="${f.max}"`:''}`:f.type==='composition'?`placeholder="${h(t('80% Lana, 20% Cashmere'))}" maxlength="500"`:'';
+        return this.field(etichetta,name,v,tipo,`${limiti} ${richiesto(f)?'required':''}`);
       }).join('')||`<p>${t('Nessun campo per questa categoria.')}</p>`;
       dialog.querySelectorAll('#il-custom input[type=color]').forEach(i=>i.addEventListener('input',()=>{i.dataset.toccato='1';}));};
     renderCustom();form.elements.category.onchange=renderCustom;
@@ -87,6 +107,21 @@ class Catalogo extends HTMLElement {
     dialog.querySelector('[data-add-url]').onclick=()=>{const input=dialog.querySelector('[data-url-foto]');try{const u=new URL(input.value);if(!['http:','https:'].includes(u.protocol))throw Error();p.photos.push(u.href);input.value='';gallery();}catch{dialog.querySelector('.il-form-error').textContent=t('Inserire un URL http/https valido');}};
     dialog.querySelector('input[type=file]').onchange=async e=>{if(!e.target.files.length)return;const error=dialog.querySelector('.il-form-error');this.busy=true;form.querySelector('[type=submit]').disabled=true;
       try{const fd=new FormData();for(const f of e.target.files){if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10*1024*1024)throw Error(t('Usare PNG, JPG o WEBP fino a 10 MB'));fd.append('files',f);}error.textContent=t('Caricamento foto…');const d=await api('/api/foto',fd);p.photos.push(...d.files.map(f=>f.url));gallery();error.textContent=t('Foto caricate nell’archivio Ishtar Lab');}catch(e){error.textContent=e.message;}finally{this.busy=false;form.querySelector('[type=submit]').disabled=false;}};
+    // Conferma del prezzo e del costo di un prodotto dimostrativo: vale per i valori mostrati nella scheda. Prima si salvano
+    // le modifiche rapide in coda; se nella scheda c'è un prezzo o un costo scritto e non salvato si chiede di salvarlo prima.
+    // Se nel frattempo sono cambiati altrove il server risponde 412 e il catalogo si ricarica, come al salvataggio.
+    dialog.querySelector('[data-conferma]')?.addEventListener('click',async e=>{const error=dialog.querySelector('.il-form-error'),b=e.currentTarget;
+      // Il costo si conferma solo se è da confermare: un costo vuoto (0 nella scheda) non ha niente da confermare.
+      const conCosto=original.verifica.costo?.vero===false;
+      if(Number(form.elements.price.value)!==Number(original.price)||(conCosto&&Number(form.elements.cost.value)!==Number(original.cost))){error.textContent=t('Prima salva il prezzo e il costo scritti nella scheda, poi riapri la scheda per confermarli.');return;}
+      this.busy=true;b.disabled=true;error.textContent=t('Conferma in corso…');
+      try{await this.flush();if(this.pendingWrites?.has(original.id))throw Error(t('Ci sono modifiche rapide di questo prodotto non ancora salvate perché il server non risponde: riprovare quando scompare l\'avviso «in attesa di salvataggio».'));
+        const d=await api('/api/catalogo',{conferma:{id:original.id,sku:original.sku,prezzo:Number(original.price),...(conCosto?{costo:Number(original.cost)}:{})}});
+        this.riallinea(original.id,d.product);original.verifica=d.product?.verifica;
+        const riga=dialog.querySelector('[data-verifica]');riga.querySelector('[role=status]').textContent=statoVerifica(original.verifica,original.status);if(!daConfermare(original.verifica))b.remove();
+        error.textContent='';this.notice(t('Prezzo confermato: il prodotto ora si può pubblicare'));}
+      catch(err){if(err.stato===412){this.busy=false;dialog.close();await this.load();nativeToast(`${frase(err.message)} ${t('Catalogo ricaricato con i valori attuali: riaprire la scheda per rifare la modifica.')}`,{warn:true});return;}error.textContent=err.message;}
+      finally{this.busy=false;if(b.isConnected)b.disabled=false;}});
     // Prima si completano le modifiche rapide in coda (scorte, prezzi…), poi si salvano i soli campi cambiati nella scheda,
     // con il valore da cui la scheda è partita: se nel frattempo qualcuno li ha cambiati altrove il server risponde 412,
     // il pannello lo dice e ricarica il catalogo invece di riscriverli.
@@ -96,7 +131,10 @@ class Catalogo extends HTMLElement {
         // Un colore mai scelto non diventa nero (#000000 è il valore che il browser mette in un campo colore vuoto);
         // un numero salvato non valido resta com'era invece di diventare NaN.
         if(f.type==='color'&&v==='#000000'&&!form.elements[`custom_${f.id}`]?.dataset.toccato&&[undefined,null,''].includes(original?.custom?.[f.id]))v='';
-        product.custom[f.id]=f.type==='boolean'?(v==='Sì'?true:v==='No'?false:''):f.type==='number'&&v!==''&&Number.isFinite(Number(v))?Number(v):v;}
+        product.custom[f.id]=f.type==='boolean'?(v==='Sì'?true:v==='No'?false:''):f.type==='number'&&v!==''&&Number.isFinite(Number(v))?Number(v):v;
+        // Solo i valori nuovi o cambiati, come il server: un valore vecchio che oggi non passerebbe resta com'è.
+        const nuovo=product.custom[f.id];if(nuovo===''||JSON.stringify(nuovo)===JSON.stringify(original?.custom?.[f.id]))continue;
+        const problema=controllaValore(f,nuovo);if(problema){error.textContent=dalServer(problema);dialog.querySelector('[data-tab="3"]').click();return;}}
       this.busy=true;form.querySelector('[type=submit]').disabled=true;error.textContent=t('Salvataggio…');try{await this.flush();
         if(product.id){
           if(this.pendingWrites?.has(product.id))throw Error(t('Ci sono modifiche rapide di questo prodotto non ancora salvate perché il server non risponde: riprovare quando scompare l\'avviso «in attesa di salvataggio».'));
@@ -108,9 +146,17 @@ class Catalogo extends HTMLElement {
       finally{this.busy=false;form.querySelector('[type=submit]').disabled=false;}};
     form.addEventListener('invalid',e=>{const panel=e.target.closest('[data-panel]');if(panel)dialog.querySelector(`[data-tab="${panel.dataset.panel}"]`).click();},true);
   }
-  fields(){if(fermoInDemo())return;let fields=structuredClone(this.data.fields);const prima=structuredClone(this.data.fields);const tipi={text:t('Testo'),number:t('Numero'),select:t('Scelta da elenco'),color:t('Colore'),boolean:t('Sì / No'),date:t('Data')};const dialog=this.modal(t('Personalizza campi'),`<p>${t('Questi campi verranno salvati nel database e compariranno nelle schede prodotto e nell’importazione CSV.')}</p><div class="il-field-list"></div><form id="il-new-field"><div class="il-form-grid">${this.field(t('Nome del campo'),'label','', 'text','required maxlength="100"')}<label class="il-field"><span>${t('Tipo')}</span><select name="type">${Object.entries(tipi).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="il-field"><span>${t('Categoria')}</span><select name="category"><option value="">${t('Tutte')}</option>${options(this.data.categories.map(c=>c.name))}</select></label>${this.field(t('Scelte separate da virgola'),'options','')}<label><input type="checkbox" name="required"> ${t('Obbligatorio')}</label><button type="submit">＋ ${t('Aggiungi campo')}</button></div></form><p class="il-form-error" role="alert"></p><footer><button class="il-primary" data-save>${t('Salva configurazione')}</button></footer>`);
-    const render=()=>{dialog.querySelector('.il-field-list').innerHTML=fields.map((f,i)=>`<div><input aria-label="${h(t('Nome campo {n}',{n:i+1}))}" value="${h(f.label)}" data-label="${i}"><span>${h(tipi[f.type]||f.type)} · ${h(f.category||t('Tutte'))}</span><button data-up="${i}" ${i===0?'disabled':''} aria-label="${h(t('Sposta su {campo}',{campo:f.label}))}">↑</button><button data-remove="${i}" aria-label="${h(t('Rimuovi campo {campo}',{campo:f.label}))}">×</button></div>`).join('');dialog.querySelectorAll('[data-label]').forEach(x=>x.oninput=()=>{fields[+x.dataset.label].label=x.value;});dialog.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[fields[i-1],fields[i]]=[fields[i],fields[i-1]];render();});dialog.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{fields.splice(+b.dataset.remove,1);render();});};render();
-    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(d.type==='select'&&!d.options.trim()){dialog.querySelector('.il-form-error').textContent=t('Inserire almeno una scelta');return;}fields.push({id:'campo_'+crypto.randomUUID().replaceAll('-','').slice(0,16),label:d.label,type:d.type,category:d.category,options:d.options.split(',').map(s=>s.trim()).filter(Boolean),required:d.required==='on'});e.target.reset();render();};
+  fields(){if(fermoInDemo())return;let fields=structuredClone(this.data.fields);const prima=structuredClone(this.data.fields);const tipi={text:t('Testo'),number:t('Numero'),select:t('Scelta da elenco'),color:t('Colore'),boolean:t('Sì / No'),date:t('Data'),composition:t('Composizione (%)')};
+    // Modelli per categoria (ticket 04): li manda il server; si aggiungono solo con il pulsante e si salvano con la configurazione.
+    const modelli=(this.data.modelli||[]).filter(m=>this.data.categories.some(c=>c.name===m.categoria));const dialog=this.modal(t('Personalizza campi'),`<p>${t('Questi campi verranno salvati nel database e compariranno nelle schede prodotto e nell’importazione CSV.')}</p><div class="il-field-list"></div><form id="il-new-field"><div class="il-form-grid">${this.field(t('Nome del campo'),'label','', 'text','required maxlength="100"')}<label class="il-field"><span>${t('Tipo')}</span><select name="type">${Object.entries(tipi).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="il-field"><span>${t('Categoria')}</span><select name="category"><option value="">${t('Tutte')}</option>${options(this.data.categories.map(c=>c.name))}</select></label>${this.field(t('Scelte separate da virgola'),'options','')}${this.field(t('Unità (solo numeri)'),'unit','','text','maxlength="20" placeholder="cm"')}${this.field(t('Minimo (solo numeri)'),'min','','number','step="any"')}${this.field(t('Massimo (solo numeri)'),'max','','number','step="any"')}<label><input type="checkbox" name="required"> ${t('Obbligatorio')}</label><button type="submit">＋ ${t('Aggiungi campo')}</button></div></form>${modelli.length?`<div class="il-form-grid"><label class="il-field"><span>${t('Modello per categoria')}</span><select data-modello>${options(modelli.map(m=>m.categoria))}</select></label><button type="button" data-aggiungi-modello>＋ ${t('Aggiungi i campi del modello')}</button></div><p class="il-help" role="status" data-esito-modello>${t('Misure, composizione, cura, stagione e condizione adatte alla categoria, tutte facoltative. I campi che ci sono già restano come sono.')}</p>`:''}<p class="il-form-error" role="alert"></p><footer><button class="il-primary" data-save>${t('Salva configurazione')}</button></footer>`);
+    const render=()=>{dialog.querySelector('.il-field-list').innerHTML=fields.map((f,i)=>`<div><input aria-label="${h(t('Nome campo {n}',{n:i+1}))}" value="${h(f.label)}" data-label="${i}"><span>${h(tipi[f.type]||f.type)} · ${h(f.category||t('Tutte'))}${f.unit?` · ${h(f.unit)}`:''}${typeof f.min==='number'||typeof f.max==='number'?` · ${h(f.min??'…')}–${h(f.max??'…')}`:''}</span><button data-up="${i}" ${i===0?'disabled':''} aria-label="${h(t('Sposta su {campo}',{campo:f.label}))}">↑</button><button data-remove="${i}" aria-label="${h(t('Rimuovi campo {campo}',{campo:f.label}))}">×</button></div>`).join('');dialog.querySelectorAll('[data-label]').forEach(x=>x.oninput=()=>{fields[+x.dataset.label].label=x.value;});dialog.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[fields[i-1],fields[i]]=[fields[i],fields[i-1]];render();});dialog.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{fields.splice(+b.dataset.remove,1);render();});};render();
+    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),errore=dialog.querySelector('.il-form-error');if(d.type==='select'&&!d.options.trim()){errore.textContent=t('Inserire almeno una scelta');return;}
+      // Unità e limiti valgono solo per i numeri: per gli altri tipi non si salvano.
+      const numeri=d.type==='number'?{...(d.unit.trim()?{unit:d.unit.trim()}:{}),...(d.min!==''?{min:Number(d.min)}:{}),...(d.max!==''?{max:Number(d.max)}:{})}:{};
+      if(typeof numeri.min==='number'&&typeof numeri.max==='number'&&numeri.min>numeri.max){errore.textContent=dalServer('Il minimo supera il massimo');return;}
+      errore.textContent='';fields.push({id:'campo_'+crypto.randomUUID().replaceAll('-','').slice(0,16),label:d.label,type:d.type,category:d.category,options:d.type==='select'?d.options.split(',').map(s=>s.trim()).filter(Boolean):[],required:d.required==='on',...numeri});e.target.reset();render();};
+    dialog.querySelector('[data-aggiungi-modello]')?.addEventListener('click',()=>{const m=modelli.find(x=>x.categoria===dialog.querySelector('[data-modello]').value),nuovi=campiDaModello(m,fields);
+      fields.push(...nuovi);render();dialog.querySelector('[data-esito-modello]').textContent=nuovi.length?t('{n} campi aggiunti per {categoria}: salva la configurazione per tenerli.',{n:nuovi.length,categoria:m.categoria}):t('I campi del modello {categoria} ci sono già.',{categoria:m.categoria});});
     // Con la configurazione di partenza: se un'altra finestra l'ha cambiata nel frattempo il server risponde 412.
     dialog.querySelector('[data-save]').onclick=async e=>{e.target.disabled=true;try{await api('/api/catalogo',{fields,prima});dialog.close();await this.load();this.notice(t('Campi personalizzati salvati'));}
       catch(err){if(err.stato===412){dialog.close();await this.load();nativeToast(`${frase(err.message)} ${t('Catalogo ricaricato: riaprire «Personalizza campi» per rifare la modifica.')}`,{warn:true});return;}dialog.querySelector('.il-form-error').textContent=err.message;}finally{e.target.disabled=false;}};
@@ -148,6 +194,10 @@ class Catalogo extends HTMLElement {
         if(seen.has(p.sku))throw Error(t('SKU duplicato nel file'));seen.add(p.sku);
         // Più depositi: la quantità si cambia dal Magazzino; gli altri campi della riga si importano.
         if(old?.stock_locked&&p.stock!==old.stock){avvisi.push(t('{sku}: quantità ignorata (scorte in più depositi, cambiarle dal Magazzino)',{sku:p.sku}));p.stock=old.stock;}
+        // Il segno «dati dimostrativi» non si toglie da un file (ticket 04): il prodotto diventa vero confermandone il prezzo.
+        if(old?.demo===true&&p.demo===false){avvisi.push(t('{sku}: resta fra i dati dimostrativi finché non ne confermi il prezzo nella scheda',{sku:p.sku}));p.demo=true;}
+        // Pubblicare un prodotto dimostrativo chiede il prezzo confermato (il server rifiuterebbe la riga): resta com'era.
+        if(p.demo&&p.status==='active'&&old?.status!=='active'&&(!old||daConfermare(old.verifica)||Number(p.price)!==Number(old.price))){avvisi.push(t('{sku}: non pubblicato, ha dati dimostrativi: confermane il prezzo nella scheda',{sku:p.sku}));p.status=old?.status??'draft';}
         if(old)changes.set(p.sku,campiCambiati(old,p));normalized.push(p);
       }catch(e){errors.push(t('Riga {n}: {errore}',{n:i+2,errore:e.message}));}});
       const matching=normalized.filter(p=>p.id).length;
@@ -194,7 +244,7 @@ Catalogo.prototype.render=function(){
   const prezzoAperto=aperto?esistenti.get(decodeURIComponent(aperto))?.price:undefined;
   mutateLegacy(()=>{
     legacy.products=this.data.products.map((p,i)=>Object.assign(esistenti.get(p.id)??{},{id:p.id,name:p.name,kind:p.category,sku:p.sku,size:p.size||'Unica',notes:p.description||'',family:p.material||'',
-      tint:i%6+1,stock:p.stock,price:p.price,cost:p.cost,status:p.status||'draft',reorder:p.reorder??5,incoming:p.incoming??0,photo:p.photos?.[0]&&!p.photos[0].includes('segnaposto-prodotto')?p.photos[0]:null,color:p.color}));
+      tint:i%6+1,stock:p.stock,price:p.price,cost:p.cost,status:p.status||'draft',reorder:p.reorder??5,incoming:p.incoming??0,photo:p.photos?.[0]&&!p.photos[0].includes('segnaposto-prodotto')?p.photos[0]:null,color:p.color,verifica:p.verifica}));
     legacy.settings.currency='EUR';
     window.IshtarRepairRefs?.(legacy);
   });

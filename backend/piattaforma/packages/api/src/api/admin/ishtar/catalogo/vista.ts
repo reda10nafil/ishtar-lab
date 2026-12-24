@@ -1,3 +1,4 @@
+import { confermeDi, importiVeri, valeConferma, type Conferma } from "../../catalogo/comune/conferme"
 import { SOGLIA_PREDEFINITA } from "../../magazzino/lib/scorte"
 
 /**
@@ -35,7 +36,31 @@ type Offerta = {
   in_arrivo?: number | null
   soglia?: number | null
   livelli?: unknown[]
+  metadata?: Record<string, unknown> | null
 } | undefined
+
+/** Chi ha confermato: email dell'utente se esiste ancora. */
+export type Nomi = Map<string, string>
+const ACCOUNT_RIMOSSO = "account rimosso"
+
+/**
+ * Verifica degli importi (FIN-01): per prezzo e costo se contano come veri e, per un prodotto dimostrativo, chi li ha
+ * confermati e quando. Il costo solo verso chi vede i margini. Nessun importo nella risposta: vale quello attuale.
+ */
+function verificaImporti(demo: boolean, offerta: Offerta, conMargini: boolean, nomi: Nomi) {
+  const veri = importiVeri(demo, offerta ? { prezzo: offerta.prezzo ?? null, prezzo_cessione: offerta.prezzo_cessione ?? null, metadata: offerta.metadata } : undefined)
+  const conferme = confermeDi(offerta?.metadata)
+  const voce = (vero: boolean, c: Conferma | undefined, attuale: number | null | undefined) => {
+    const valida = demo && c !== undefined && valeConferma(c, attuale)
+    return { vero, da: valida ? nomi.get(c!.da) ?? ACCOUNT_RIMOSSO : null, quando: valida ? c!.quando : null }
+  }
+  // Un costo vuoto non è un importo inventato: non c'è niente da confermare (nelle analisi resta un costo mancante).
+  const senzaCosto = offerta?.prezzo_cessione === null || offerta?.prezzo_cessione === undefined
+  return {
+    prezzo: voce(veri.prezzo, conferme.prezzo, offerta?.prezzo),
+    ...(conMargini ? { costo: voce(veri.costo || senzaCosto, conferme.costo, offerta?.prezzo_cessione) } : {}),
+  }
+}
 
 /**
  * Stato, categoria, materiale e genere vengono dai campi del prodotto, che modifica anche la console: letti dalla scheda
@@ -59,7 +84,7 @@ function fontiNative(prodotto: Prodotto, scheda: Scheda, categorie: string[]) {
  * Scheda per il pannello. Il costo d'acquisto esce solo verso chi ha il permesso sui margini, come nel resto del
  * catalogo (`vedeMargini`), e arriva sempre dall'offerta: un costo rimasto nei metadati di un prodotto vecchio non esce.
  */
-export function vistaProdotto(prodotto: Prodotto, offerta: Offerta, conMargini: boolean, categorie: string[] = []) {
+export function vistaProdotto(prodotto: Prodotto, offerta: Offerta, conMargini: boolean, categorie: string[] = [], nomi: Nomi = new Map()) {
   const scheda = oggetto(prodotto.metadata?.ishtar_v1) ? prodotto.metadata.ishtar_v1 : {}
   const vista: Scheda = {
     ...metadatiIshtar(scheda, prodotto.id),
@@ -74,6 +99,7 @@ export function vistaProdotto(prodotto: Prodotto, offerta: Offerta, conMargini: 
     reorder: offerta?.soglia ?? SOGLIA_PREDEFINITA,
     // Con più depositi il pannello mostra il totale e non sa dove registrare una variazione: si cambia dal Magazzino.
     stock_locked: (offerta?.livelli?.length ?? 0) > 1,
+    verifica: verificaImporti(scheda.demo === true, offerta, conMargini, nomi),
   }
   if (conMargini) vista.cost = offerta?.prezzo_cessione ?? 0
   return vista
@@ -84,12 +110,12 @@ export function vistaProdotto(prodotto: Prodotto, offerta: Offerta, conMargini: 
  * per azienda). Un prodotto di un'altra azienda con una chiave `ishtar_v1` nei metadati, che un fornitore può impostare,
  * non entra nel catalogo; una scheda malformata non blocca l'intero elenco.
  */
-export function catalogoIshtar(prodotti: Prodotto[], offerte: NonNullable<Offerta>[], conMargini: boolean, categorie: string[] = []) {
+export function catalogoIshtar(prodotti: Prodotto[], offerte: NonNullable<Offerta>[], conMargini: boolean, categorie: string[] = [], nomi: Nomi = new Map()) {
   const perProdotto = new Map<string, NonNullable<Offerta>>()
   for (const o of offerte) if (o.prodotto_id && !perProdotto.has(o.prodotto_id)) perProdotto.set(o.prodotto_id, o)
   return prodotti.flatMap((p) => {
     const offerta = perProdotto.get(p.id)
-    return offerta && oggetto(p.metadata?.ishtar_v1) ? [vistaProdotto(p, offerta, conMargini, categorie)] : []
+    return offerta && oggetto(p.metadata?.ishtar_v1) ? [vistaProdotto(p, offerta, conMargini, categorie, nomi)] : []
   })
 }
 

@@ -282,6 +282,19 @@ test('costo del venduto: stima dal catalogo, resi rimborsati tolti, costo 0 e pr
   assert.deepEqual(costoVenduto(COSTI, periodo('mese', quando(10, 15))), { totale: 0, articoli: 0, conCosto: 0 }, 'a novembre Z è tutto reso');
 });
 
+test('costo del venduto: il costo dimostrativo non confermato vale come mancante (ticket 04)', () => {
+  const conDemo = { ...COSTI, products: COSTI.products.map(x => (x.id === 'r' ? { ...x, verifica: { prezzo: { vero: true }, costo: { vero: false } } } : x.id === 'p' ? { ...x, verifica: { prezzo: { vero: false }, costo: { vero: true } } } : x)) };
+  // r (3 pezzi) esce dal costo; p resta, il suo costo è confermato anche se il prezzo no.
+  assert.deepEqual(costoVenduto(conDemo, periodo('mese', quando(11, 21))), { totale: 16, articoli: 7, conCosto: 2 });
+  const tuttiDemo = { ...COSTI, products: COSTI.products.map(x => ({ ...x, verifica: { prezzo: { vero: false }, costo: { vero: false } } })) };
+  const nessuno = costoVenduto(tuttiDemo, periodo('mese', quando(11, 21)));
+  assert.deepEqual(nessuno, { totale: 0, articoli: 7, conCosto: 0 });
+  const c = contoEconomico(STATO, periodo('mese', quando(11, 21)));
+  assert.equal(righeEstratto(c, nessuno).at(-1).ignoto, true, 'nessun costo noto: la riga dice «—», non 0 €');
+  assert.equal(righeEstratto(c, costoVenduto(COSTI, periodo('mese', quando(11, 21)))).at(-1).ignoto, undefined);
+  assert.match(csvEstratto(righeEstratto(c, nessuno), ';', ','), /Costo dei prodotti venduti[^\n]*;\s*$/m);
+});
+
 test('estratto: le righe danno le stesse cifre degli indicatori e si tengono fra loro', () => {
   const p = periodo('mese', quando(11, 21));
   const c = contoEconomico(STATO, p);

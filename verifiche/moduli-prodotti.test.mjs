@@ -72,8 +72,25 @@ test('copertura: esaurito, senza vendite, giorni interi per difetto', () => {
 
 test('riquadri: bassi ed esauriti come il kit, giacenza negativa vale zero, costo mancante non diventa NaN', () => {
   const r = riquadriScorte([p('a', { stock: 2, price: 10, cost: 4 }), p('b', { stock: -3 }), p('c', { stock: 9, cost: null, price: 1, incoming: 6 }), p('d')], livello, venduti(['d', 1]));
-  assert.deepEqual(r, { prodotti: 4, pezzi: 11, costo: 8, vendita: 29, inArrivo: 6, bassi: 1, esauriti: ['b', 'd'] });
+  assert.deepEqual(r, { prodotti: 4, pezzi: 11, costo: 8, vendita: 29, daConfermare: 0, inArrivo: 6, bassi: 1, esauriti: ['b', 'd'] });
   assert.equal(r.bassi + r.esauriti.length, 3);
+});
+
+test('riquadri con dati reali: prezzi e costi dimostrativi da confermare fuori dai valori, mai uno zero inventato', () => {
+  const da = (prezzo, costo) => ({ prezzo: { vero: prezzo }, costo: { vero: costo } });
+  const elenco = [
+    p('vero', { stock: 2, price: 10, cost: 4 }),
+    p('demo', { stock: 3, price: 100, cost: 50, verifica: da(false, false) }),
+    p('prezzo-ok', { stock: 1, price: 20, cost: 7, verifica: da(true, false) }),
+    p('finito', { stock: 0, price: 9, cost: 9, verifica: da(false, false) }),
+  ];
+  const reale = riquadriScorte(elenco, livello, venduti(), { soloVeri: true });
+  assert.deepEqual([reale.costo, reale.vendita, reale.daConfermare, reale.pezzi], [8, 40, 2, 6], 'senza scorte non conta fra i da confermare');
+  const demo = riquadriScorte(elenco, livello, venduti());
+  assert.deepEqual([demo.costo, demo.vendita, demo.daConfermare], [165, 340, 0], 'in «Dati demo» tutto conta come prima');
+  const tutti = riquadriScorte([elenco[1]], livello, venduti(), { soloVeri: true });
+  assert.deepEqual([tutti.costo, tutti.vendita, tutti.daConfermare], [null, null, 1]);
+  assert.equal(TESTI.daConfermare(2), '2 da confermare');
 });
 
 test('nomi in breve, riordino scritto a mano, quantità da riordinare', () => {

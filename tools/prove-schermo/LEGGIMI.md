@@ -228,3 +228,6 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
 - Piani, ticket 03 (24/12), magazzino. `prova-magazzino.js` in `demo` (conteggio sulle scorte del browser) e in `reale` (movimenti, riserve,
   conteggio con rifiuto 412 e verbale): le risposte del magazzino sono finte e nessuna scrittura arriva al server. Foto in `outputs/piani-t03/nostro/`.
   Le scritture vere si provano su una copia del database: `node backend/infra/prova-resi.mjs magazzino`.
+- Piani, ticket 04 (24/12), dati dimostrativi e campi. `prova-dimostrativi.js` in `reale` con un catalogo finto: «Prezzo da confermare» e conferma
+  (anche senza costo), limiti e composizione nella scheda, modelli per categoria in Personalizza campi, riquadro «da confermare» dell'Inventario.
+  Nessuna scrittura arriva al server. Le scritture vere: `node backend/infra/prova-resi.mjs dimostrativi`.

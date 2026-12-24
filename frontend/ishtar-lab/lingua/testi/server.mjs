@@ -451,9 +451,31 @@ export const EN = {
   'Salvataggio non riuscito': 'Saving failed',
   'Il valore deve essere maggiore di zero': 'The value must be more than zero',
   'Dati mancanti': 'Missing data',
+  // Ticket 04 dei piani: dati dimostrativi e campi del catalogo.
+  'Prodotto con dati dimostrativi: confermare il prezzo prima di pubblicarlo': 'This product has demo data: confirm its price before publishing it',
+  'Il segno «dati dimostrativi» resta: per rendere vero il prodotto confermarne il prezzo': 'The “demo data” mark stays: to make the product real, confirm its price',
+  "Prodotto senza dati dimostrativi: non c'è niente da confermare": 'This product has no demo data: there’s nothing to confirm',
+  'Prodotto senza prezzo: scriverlo prima di confermarlo': 'This product has no price: write it before confirming it',
+  'Il minimo supera il massimo': 'The minimum is higher than the maximum',
 };
 export const REGOLE_EN = [
   [/^Campo non modificabile dal pannello: (.+)$/, 'This field can’t be changed from the panel: $1'],
   [/^Le scorte sono state cambiate altrove: ora sono (.+)$/, 'Stock was changed somewhere else: it’s now $1'],
   [/^Le unità in arrivo sono state cambiate altrove: ora sono (.+)$/, 'Incoming units were changed somewhere else: now $1'],
+  [/^Conferma non registrata: il (prezzo|costo) è stato cambiato altrove \(ora (.+)\)\. Ricontrollarlo prima di confermare\.$/, m => `Confirmation not recorded: the ${m[1] === 'prezzo' ? 'price' : 'cost'} was changed somewhere else (now ${m[2]}). Check it again before confirming.`],
+  // Controlli dei campi personalizzati: «Etichetta: problema».
+  [/^(.+?): almeno (.+)$/, '$1: at least $2'],
+  [/^(.+?): al massimo (.+)$/, '$1: at most $2'],
+  [/^(.+?): indicare un numero$/, '$1: enter a number'],
+  [/^(.+?): indicare un testo$/, '$1: enter some text'],
+  [/^(.+?): indicare sì\/no$/, '$1: choose yes or no'],
+  [/^(.+?): valore non valido$/, '$1: invalid value'],
+  [/^(.+?): data non valida \(AAAA-MM-GG\)$/, '$1: invalid date (YYYY-MM-DD)'],
+  [/^(.+?): colore non valido \(#rrggbb\)$/, '$1: invalid colour (#rrggbb)'],
+  [/^(.+?): indicare la composizione, per esempio «80% Lana, 20% Cashmere»$/, '$1: enter the composition, for example “80% Wool, 20% Cashmere”'],
+  [/^(.+?): indicare almeno un materiale$/, '$1: enter at least one material'],
+  [/^(.+?): le percentuali fanno (.+)%, non 100%$/, '$1: the percentages add up to $2%, not 100%'],
+  [/^(.+?): «(.+)» non è nella forma «80% Lana»$/, '$1: “$2” isn’t in the form “80% Wool”'],
+  [/^(.+?): percentuale non valida per (.+)$/, '$1: invalid percentage for $2'],
+  [/^(.+?): (.+) è ripetuto$/, '$1: $2 is listed twice'],
 ];

@@ -6,7 +6,9 @@ import { inFila } from "../../carte-regalo/comune"
 import { creaProdotto, SalvataggioAMeta } from "../../catalogo/comune/creazione"
 import { leggiOfferte } from "../../catalogo/comune/offerte"
 import { vedeMargini } from "../../catalogo/comune/permessi"
-import { aggiornaProdotto, ATTESA_LUCCHETTO, CAMPI_PRODOTTO, ConflittoModifica, RifiutoScorte } from "./aggiornamento"
+import { aggiornaProdotto, ATTESA_LUCCHETTO, CAMPI_PRODOTTO, confermaImporti, ConflittoModifica, nomiConferme, RifiutoScorte } from "./aggiornamento"
+import { MODELLI } from "./modelli"
+import { DA_VERIFICARE } from "../../catalogo/comune/dimostrativi"
 import { controllaCampi, stessiCampi } from "./salvataggio"
 import { Body, RICARICA } from "./schema"
 import { catalogoIshtar, metadatiIshtar } from "./vista"
@@ -24,8 +26,9 @@ export async function GET(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
   const offers = await leggiOfferte(req.scope,{seller_id:config.seller_id})
   // Solo i prodotti con un'offerta di Ishtar Lab; stato, categoria, materiale e genere dai campi nativi (li cambia anche la
   // console); il costo d'acquisto solo verso chi ha il permesso sui margini (vista.ts).
-  const products = catalogoIshtar(data as any[], offers, vedeMargini(req), (config.categories??[]).map((c:any)=>c.name))
-  res.json({products,fields:config.fields??[],categories:config.categories??[]})
+  const products = catalogoIshtar(data as any[], offers, vedeMargini(req), (config.categories??[]).map((c:any)=>c.name), await nomiConferme(req, offers))
+  // Modelli di campi per categoria (CAT-02): costanti del codice, si aggiungono alla configurazione solo con un clic.
+  res.json({products,fields:config.fields??[],categories:config.categories??[],modelli:MODELLI})
 }
 export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
   const input=valida(Body,req.body); const {config}=await context(req)
@@ -46,6 +49,11 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     res.json({ok:true});return
   }
   try {
+    if("conferma" in input) {
+      // Verifica di un prodotto dimostrativo: importi visti dalla persona, firmati dal server (aggiornamento.ts).
+      const product=await confermaImporti(req,config,input.conferma)
+      res.json({ok:true,id:input.conferma.id,product});return
+    }
     if("modifica" in input) {
       // Modifica: solo i campi cambiati, con il valore di partenza; scorte come variazioni o conteggio (aggiornamento.ts).
       const product=await aggiornaProdotto(req,config,input.modifica)
@@ -56,6 +64,8 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     if(p.id) throw invalido(RICARICA)
     const cat=config.categories.find((c:any)=>c.name===p.category)
     if(!cat) throw invalido("Scegliere una categoria del catalogo")
+    // Un prodotto dimostrativo nuovo non ha ancora un prezzo confermato: nasce come bozza (CAT-06).
+    if(p.demo&&p.status==="active") throw invalido(DA_VERIFICARE)
     // Creazione: un solo workflow (prodotto, varianti, deposito, offerta) con la scheda Ishtar già nei metadati.
     const errore=controllaCampi({campi:config.fields??[],categoria:p.category,custom:p.custom,precedente:null})
     if(errore) throw invalido(errore)
