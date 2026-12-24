@@ -60,6 +60,19 @@ async function leggiProdotto(req: AuthenticatedMedusaRequest, config: Configuraz
   return { prodotto, variante, offerta: offerte[0] }
 }
 
+/**
+ * Scheda di un prodotto del catalogo così come il server la legge ora, con il costo (serve a chi ha già il permesso sui
+ * margini: lotti CSV, annullamento); null se il prodotto non c'è più.
+ */
+export async function schedaAttuale(req: AuthenticatedMedusaRequest, config: Configurazione, id: string) {
+  try {
+    const { prodotto, offerta } = await leggiProdotto(req, config, id)
+    return vistaProdotto(prodotto, offerta, true, nomiCategorie(config))
+  } catch {
+    return null
+  }
+}
+
 /** L'errore esce dal workflow serializzato (serializeError di Medusa): si riconosce dal nome. */
 function tradotto(errore: any, config: Configurazione) {
   if (errore?.name === "ConflittoScorte") {

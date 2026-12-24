@@ -6,13 +6,18 @@ import { leggiOfferte } from "./offerte"
 // Letture dal database per le regole di conferme.ts (dati dimostrativi e importi confermati, piani ticket 04).
 export * from "./conferme"
 
-/** Prodotti fra `ids` che non possono passare a pubblicato, con il motivo. Gli id che non esistono si ignorano. */
-export async function bloccatiDaPubblicare(scope: MedusaContainer, ids: string[]): Promise<Map<string, string>> {
+/**
+ * Prodotti fra `ids` che non possono passare a pubblicato, con il motivo. Gli id che non esistono si ignorano.
+ * `diventaDemo`: prodotti che la stessa richiesta segna come dimostrativi (ticket 05), giudicati come lo saranno dopo.
+ */
+export async function bloccatiDaPubblicare(scope: MedusaContainer, ids: string[], diventaDemo: Set<string> = new Set()): Promise<Map<string, string>> {
   const unici = [...new Set(ids.filter(Boolean))]
   if (!unici.length) return new Map()
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "product", fields: ["id", "status", "metadata"], filters: { id: unici } })
-  const candidati = (data as { id: string; status: string; metadata: Metadati }[]).filter((p) => p.status !== "published" && dimostrativo(p.metadata))
+  const candidati = (data as { id: string; status: string; metadata: Metadati }[])
+    .map((p) => (diventaDemo.has(p.id) ? { ...p, metadata: { ...(p.metadata ?? {}), ishtar_v1: { ...((p.metadata?.ishtar_v1 as object) ?? {}), demo: true } } } : p))
+    .filter((p) => p.status !== "published" && dimostrativo(p.metadata))
   if (!candidati.length) return new Map()
   const offerte = await leggiOfferte(scope, { product_id: candidati.map((p) => p.id) })
   const bloccati = new Map<string, string>()

@@ -30,6 +30,7 @@ ishtar-catalog .il-upload input{display:block;margin-top:10px;font:inherit}
 ishtar-catalog .il-photo-add{display:flex;gap:10px;align-items:center}
 ishtar-catalog .il-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
 ishtar-catalog .il-gallery img{width:100%;height:130px;object-fit:cover;border-radius:var(--r-md)}
+ishtar-catalog .il-miniatura{display:block;width:56px;height:56px;object-fit:cover;border-radius:var(--r-md)}
 ishtar-catalog .il-gallery button{font-size:var(--fs-xs);padding:6px;margin-top:4px}
 ishtar-catalog .il-field-list{margin-bottom:22px}
 ishtar-catalog .il-field-list>div{display:flex;align-items:center;gap:8px;margin-bottom:8px}

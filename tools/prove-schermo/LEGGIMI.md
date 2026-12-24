@@ -231,3 +231,11 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
 - Piani, ticket 04 (24/12), dati dimostrativi e campi. `prova-dimostrativi.js` in `reale` con un catalogo finto: «Prezzo da confermare» e conferma
   (anche senza costo), limiti e composizione nella scheda, modelli per categoria in Personalizza campi, riquadro «da confermare» dell'Inventario.
   Nessuna scrittura arriva al server. Le scritture vere: `node backend/infra/prova-resi.mjs dimostrativi`.
+- Piani, ticket 05 (24/12), importazione ed esportazione. `prova-catalogo-gesti.js` (`catalogo`, in `reale` con catalogo, lotti, profili, foto
+  ed esportazione finti) prova anche: lotto del file con ripresa e annullamento, resoconto scaricato, profili dei fornitori, foto dal computer
+  abbinate per SKU (una richiesta JSON per foto), foto senza prodotto tolte solo su conferma, esportazione CSV e XLSX, il CSV esportato
+  reimportato senza differenze e con una cella cambiata, la finestra ferma in «Dati demo». `prova-importa-esporta-reale.js`
+  (`importa-esporta-reale`) apre la finestra con il server vero: elenchi letti dal server, CSV degli 82 prodotti veri reimportato fino
+  all'anteprima («0 con modifiche»); ogni richiesta che non è GET si ferma nella prova, l'esportazione riceve le schede del GET del catalogo.
+  Le scritture vere, su una copia del database: `node backend/infra/prova-resi.mjs importa-console|lotti|foto|esporta` (le foto create
+  nell'archivio condiviso si tolgono alla fine).

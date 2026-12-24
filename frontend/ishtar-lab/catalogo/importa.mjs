@@ -15,11 +15,15 @@ const ALIAS={sku:'sku','codice articolo':'sku',nome:'name','nome prodotto':'name
   stock:'stock',scorte:'stock',giacenza:'stock',categoria:'category',category:'category','taglia/variante':'size',taglia:'size',
   size:'size',genere:'gender',destinazione:'gender',gender:'gender',colore:'color',color:'color',materiale:'material',
   material:'material',composizione:'material','link foto':'photos',foto:'photos',immagine:'photos',immagini:'photos',
-  images:'photos','tipo dati':'demo','dati dimostrativi':'demo',stato:'skip',status:'skip','campi fittizi':'custom','codice a barre':'custom'};
+  images:'photos','tipo dati':'demo','dati dimostrativi':'demo','demo data':'demo',stato:'skip',status:'skip','campi fittizi':'custom','codice a barre':'custom',
+  // Colonne dell'esportazione del catalogo (IMP-09) che non si importano: le varianti in più si cambiano dalla console.
+  'variante di':'skip','variant of':'skip'};
 export const DESTINAZIONI={skip:t('Non importare'),sku:'SKU',name:t('Nome'),description:t('Descrizione'),category:t('Categoria'),gender:t('Uomo / Donna / Unisex'),
   size:t('Taglia'),color:t('Colore'),material:t('Materiale'),price:t('Prezzo (€)'),cost:t('Costo (€)'),stock:t('Quantità'),photos:t('Foto (URL)'),
   demo:t('Dati dimostrativi'),status:t('Stato (bozza / attivo / archiviato)'),custom:t('Crea campo personalizzato')};
 export const destinazione=intestazione=>ALIAS[normalizza(intestazione)]||'custom';
+/** Campo personalizzato di una colonna «custom»: il primo con quell'etichetta, o con quell'id. Lo usa anche l'esportazione. */
+export const campoDaIntestazione=(intestazione,campi)=>campi.find(f=>normalizza(f.label)===normalizza(intestazione)||f.id===normalizza(intestazione).replace(/ /g,'_'))||null;
 
 // Una cella piena che dopo la pulizia resta vuota («-», «—», «?») è un errore da mostrare in anteprima, non un valore assente.
 const vuotaDopoPulizia=(v,n)=>!n&&String(v??'').trim()!=='';
@@ -62,19 +66,25 @@ export function convenzioneColonna(celle){
 // Valori che senza convenzione di colonna potrebbero essere sia migliaia sia decimali (1.200, 1,000): da segnalare.
 export const ambigui=celle=>celle.map(c=>String(c??'').trim()).filter(s=>/^\d{1,3}[.,]\d{3}$/.test(s));
 
-const segnaposto=url=>String(url).includes('segnaposto-prodotto');
+// «Non disponibile» scritto in una cella numerica non è né zero né vuoto (IMP-04): un prodotto già presente tiene il valore
+// salvato e la riga lo segnala in `note`; un prodotto nuovo chiede il valore nel file. Lo stesso per una cella vuota di una
+// colonna associata: per un prodotto nuovo non diventa 0 da sola. Solo una colonna assente lascia lo 0 iniziale.
+const ND=new Set(['n/d','nd','n d','n/a','na','n a','non disponibile','not available']);
+export const nonDisponibile=v=>ND.has(normalizza(v));
+export const NUMERICI=['price','cost','stock'];
+export const segnaposto=url=>String(url).includes('segnaposto-prodotto');
 const presente=v=>v!==undefined&&v!==null&&v!=='';
 const NUOVO={name:'',sku:'',description:'',category:'',gender:'Unisex',size:'',color:'',material:'',price:0,cost:0,stock:0,photos:[],custom:{},demo:false};
 
-export function prodottoDaRiga(riga,{mappatura,campi=[],categorie=[],campiExtra={},esistente=null,convenzioni={}}){
+export function prodottoDaRiga(riga,{mappatura,campi=[],categorie=[],campiExtra={},esistente=null,convenzioni={},note=null}){
   const p=esistente?structuredClone(esistente):structuredClone(NUOVO);
   p.custom={...(p.custom||{})};p.photos=[...(p.photos||[])];
-  const dallaRiga=new Map();
+  const dallaRiga=new Map(),scritti=new Set(),nd=new Set();
   riga.forEach((cella,j)=>{
     const v=String(cella??'').trim();const chiave=mappatura[j];
     if(!v||!chiave||chiave==='skip')return;
     if(chiave==='custom'){const id=campiExtra[j];if(id){p.custom[id]=v;dallaRiga.set(id,j);}return;}
-    if(['price','cost','stock'].includes(chiave)){p[chiave]=numberCSV(v,convenzioni[j]??null);return;}
+    if(NUMERICI.includes(chiave)){if(nonDisponibile(v)){nd.add(chiave);return;}p[chiave]=numberCSV(v,convenzioni[j]??null);scritti.add(chiave);return;}
     if(chiave==='demo'){p.demo=valoreDemo(v);return;}
     if(chiave==='status'){p.status=valoreStato(v);return;}
     if(chiave==='gender'){p.gender=valoreGenere(v);return;}
@@ -92,11 +102,21 @@ export function prodottoDaRiga(riga,{mappatura,campi=[],categorie=[],campiExtra=
   });
   if(!p.name||!p.sku)throw Error(t('Nome e SKU obbligatori'));
   if(p.sku.length>80||/^https?:/.test(p.sku))throw Error(t('SKU non valido: usare il CSV demo normalizzato'));
+  for(const k of NUMERICI){
+    if(nd.has(k))note?.push({campo:k,stato:'nd'});
+    if(esistente||!mappatura.includes(k)||scritti.has(k))continue;
+    const campo={price:t('Prezzo'),cost:t('Costo'),stock:t('Quantità')}[k];
+    throw Error(nd.has(k)?t('{campo} «non disponibile» per un prodotto nuovo: indicarlo nel file (0 se è zero)',{campo}):t('{campo} vuoto per un prodotto nuovo: indicarlo nel file (0 se è zero)',{campo}));
+  }
   const categoria=categorie.find(c=>c.name.toLowerCase()===String(p.category).toLowerCase());
   if(!categoria)throw Error(t('Categoria non riconosciuta'));p.category=categoria.name;
   if(!Number.isInteger(p.stock))throw Error(t('La quantità deve essere intera'));
   for(const f of campi){
     if(f.category&&f.category!==p.category)continue;
+    if(dallaRiga.has(f.id)&&f.type==='number'&&nonDisponibile(p.custom[f.id])){
+      if(esistente?.custom&&f.id in esistente.custom)p.custom[f.id]=esistente.custom[f.id];else delete p.custom[f.id];
+      dallaRiga.delete(f.id);note?.push({campo:f.id,etichetta:f.label,stato:'nd'});
+    }
     // Si convertono solo i valori arrivati da questa riga: quelli già salvati, anche vuoti, restano com'erano.
     if(dallaRiga.has(f.id)){
       const v=p.custom[f.id];

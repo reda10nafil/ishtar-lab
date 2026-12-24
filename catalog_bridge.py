@@ -17,7 +17,8 @@ _lock = threading.Lock()
 _token = ""
 _until = 0
 
-CATALOGO = {"/api/catalogo": "/admin/ishtar/catalogo", "/api/foto": "/admin/uploads"}
+# Ticket 05 dei piani (IMP-06): una foto per richiesta, in JSON, controllata e registrata dal server; non più /admin/uploads.
+CATALOGO = {"/api/catalogo": "/admin/ishtar/catalogo", "/api/foto": "/admin/ishtar/foto"}
 _ID = "[0-9A-Za-z]{8,64}"
 # Casella dei clienti (pagina Chats): metodi, percorso del pannello, destinazione nell'API, parametri ammessi.
 # Gli id si riconoscono dal prefisso: un percorso con «..», caratteri codificati o un id di un altro tipo non passa.
@@ -31,6 +32,7 @@ CASELLA = [
     ({"GET"}, re.compile(rf"/api/clienti/(cus_{_ID})"), "/admin/clienti/{0}", set()),
 ]
 LIMITE_CATALOGO = 25 * 1024 * 1024
+LIMITE_FOTO = 15 * 1024 * 1024
 LIMITE_CASELLA = 64 * 1024
 LIMITE_MODULI = 1024 * 1024
 NON_RICONOSCIUTO = "Indirizzo del ponte non riconosciuto"
@@ -48,7 +50,7 @@ def instrada(metodo, indirizzo):
     if parti.path in CATALOGO:
         if parti.query or metodo not in ("GET", "POST") or (parti.path == "/api/foto" and metodo != "POST"):
             raise Rifiuto(404, NON_RICONOSCIUTO)
-        return CATALOGO[parti.path], LIMITE_CATALOGO
+        return CATALOGO[parti.path], LIMITE_FOTO if parti.path == "/api/foto" else LIMITE_CATALOGO
     for metodi, modello, destinazione, ammessi in CASELLA:
         trovato = modello.fullmatch(parti.path)
         if not trovato:
@@ -132,7 +134,8 @@ def inoltra(metodo, destinazione, corpo, tipo):
 # esistenti nei soli gruppi qui sotto e dai metodi che esportano: nessun percorso inventato, nessun proxy generico.
 GRUPPI_MODULI = ("clienti", "sconti", "carte-regalo", "ingrosso", "team", "impostazioni", "avvisi", "registro",
                  "assistenza", "magazzino", "ordini", "cassa", "analisi", "marketing", "negozio-online", "evasioni",
-                 "catalogo/collezioni", "permessi/me", "recensioni", "spese", "fatture")
+                 "catalogo/collezioni", "permessi/me", "recensioni", "spese", "fatture",
+                 "ishtar/lotti", "ishtar/profili", "ishtar/foto", "ishtar/catalogo/esporta")
 PARAMETRI_MODULI = {"q", "limit", "offset", "stato", "canale", "tipo", "azienda", "segmento", "periodo", "da", "a",
                     "fase", "ordine", "ordina", "citta", "gruppo", "tutte", "cliente", "giorni", "mese", "anno", "pagina", "filtro", "vista"}
 _ROTTE_MODULI = None
@@ -181,9 +184,9 @@ def destinazione_connettori(path, method, con_query):
 
 
 def limite_richiesta(path):
-    """Byte ammessi nel corpo: 1 MB, tranne le foto dei prodotti e il file della ricevuta di una spesa (10 MB in base64)."""
+    """Byte ammessi nel corpo: 1 MB, tranne una foto di un prodotto e il file della ricevuta di una spesa (10 MB in base64)."""
     if path == "/api/foto":
-        return 25 * 1024 * 1024
+        return LIMITE_FOTO
     if re.fullmatch(r"/api/m/spese/[A-Za-z0-9_-]{1,80}/ricevuta", path):
         return 15 * 1024 * 1024
     return 1024 * 1024
@@ -251,11 +254,11 @@ def handle(handler):
     try:
         length = int(handler.headers.get("Content-Length", "0"))
         if length < 0 or length > limite:
-            errore(handler, 413, "Il caricamento supera 25 MB" if limite == LIMITE_CATALOGO else "Richiesta troppo grande per il ponte")
+            errore(handler, 413, "Il caricamento supera 25 MB" if limite == LIMITE_CATALOGO else "Il caricamento supera 15 MB" if limite == LIMITE_FOTO else "Richiesta troppo grande per il ponte")
             return
         body = handler.rfile.read(length) if handler.command == "POST" else None
         content_type = handler.headers.get("Content-Type", "application/json")
-        if handler.command == "POST" and destinazione != CATALOGO["/api/foto"] and not content_type.startswith("application/json"):
+        if handler.command == "POST" and not content_type.startswith("application/json"):
             errore(handler, 415, "Il catalogo accetta solo dati JSON" if destinazione == CATALOGO["/api/catalogo"]
                    else "La casella accetta solo dati JSON" if limite == LIMITE_CASELLA else "Il ponte accetta solo dati JSON")
             return

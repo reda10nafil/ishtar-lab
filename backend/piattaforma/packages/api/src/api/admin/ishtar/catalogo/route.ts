@@ -6,7 +6,9 @@ import { inFila } from "../../carte-regalo/comune"
 import { creaProdotto, SalvataggioAMeta } from "../../catalogo/comune/creazione"
 import { leggiOfferte } from "../../catalogo/comune/offerte"
 import { vedeMargini } from "../../catalogo/comune/permessi"
-import { aggiornaProdotto, ATTESA_LUCCHETTO, CAMPI_PRODOTTO, confermaImporti, ConflittoModifica, nomiConferme, RifiutoScorte } from "./aggiornamento"
+import { aggiornaProdotto, ATTESA_LUCCHETTO, CAMPI_PRODOTTO, confermaImporti, ConflittoModifica, nomiConferme, RifiutoScorte, schedaAttuale } from "./aggiornamento"
+import { controllaAperto, registraRiga } from "../lotti/lib"
+import { ridotta, valoriAggiornamento } from "../lotti/regole"
 import { MODELLI } from "./modelli"
 import { DA_VERIFICARE } from "../../catalogo/comune/dimostrativi"
 import { controllaCampi, stessiCampi } from "./salvataggio"
@@ -48,6 +50,15 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     if(!salvata){res.status(412).json({message:"Modifica non salvata: i campi personalizzati sono stati cambiati altrove.",code:"conflitto",conflitti:[]});return}
     res.json({ok:true});return
   }
+  // Riga di un'importazione CSV: solo con il lotto aperto; l'esito (anche un rifiuto) resta nel lotto (lotti/lib.ts).
+  const rif="lotto" in input?input.lotto:undefined
+  const sku="modifica" in input?input.modifica.sku:"product" in input?input.product.sku:""
+  if(rif) await controllaAperto(req.scope,rif)
+  const registra=async(esito:"creato"|"aggiornato"|"errore"|"conflitto",prodotto_id:string|null,valori:unknown,motivo?:string)=>{
+    if(!rif) return
+    try{await registraRiga(req.scope,rif.id,{riga:rif.riga,sku,esito,motivo:[rif.nota,motivo].filter(Boolean).join(" · ")||null,prodotto_id,valori},true)}
+    catch(e){req.scope.resolve(ContainerRegistrationKeys.LOGGER).error(`Esito della riga ${rif.riga} non registrato: ${(e as Error).message}`)}
+  }
   try {
     if("conferma" in input) {
       // Verifica di un prodotto dimostrativo: importi visti dalla persona, firmati dal server (aggiornamento.ts).
@@ -57,6 +68,7 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     if("modifica" in input) {
       // Modifica: solo i campi cambiati, con il valore di partenza; scorte come variazioni o conteggio (aggiornamento.ts).
       const product=await aggiornaProdotto(req,config,input.modifica)
+      await registra("aggiornato",input.modifica.id,valoriAggiornamento(input.modifica,product))
       res.json({ok:true,id:input.modifica.id,product});return
     }
     const p=input.product
@@ -72,8 +84,10 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     const id=await creaProdotto(req.scope,{scheda:{titolo:p.name,descrizione:p.description,categoria_id:cat.id,foto:p.photos.map(url=>({url})),genere:p.gender,composizione:p.material,prezzo_cessione:p.cost},
       varianti:[{titolo:[p.size,p.color].filter(Boolean).join(" · ")||"Unica",sku:p.sku,quantita:p.stock}],stato:p.status==="active"?"published":"draft",aziendaId:config.seller_id,
       autore:req.auth_context.actor_id,firma:req.auth_context.actor_id,prezzoVendita:p.price,legaSubito:true,metadatiExtra:{ishtar_v1:metadatiIshtar(p),genere:p.gender}})
+    if(rif){const scheda=await schedaAttuale(req,config,id);await registra("creato",id,scheda?ridotta(scheda):null)}
     res.json({ok:true,id})
   } catch(errore) {
+    await registra(errore instanceof ConflittoModifica?"conflitto":"errore","modifica" in input?input.modifica.id:null,null,(errore as Error)?.message)
     if(errore instanceof ConflittoModifica){res.status(412).json({message:errore.message,code:"conflitto",conflitti:errore.conflitti});return}
     if(errore instanceof RifiutoScorte){res.status(400).json({message:errore.message,code:"scorte"});return}
     if(!(errore instanceof SalvataggioAMeta)) throw errore

@@ -38,9 +38,17 @@ test('foto: il segnaposto non sostituisce né si aggiunge alle foto vere',()=>{
 });
 
 test('nuovo prodotto: valori predefiniti come prima',()=>{
-  const p=prodottoDaRiga(['ISH-9','Stola','Pellicce','','',''],{mappatura:['sku','name','category','price','stock','photos'],campi:[],categorie,campiExtra:{}});
+  // Dal ticket 05 dei piani (IMP-04) i predefiniti valgono per le colonne assenti dal file: una cella vuota non è zero.
+  const p=prodottoDaRiga(['ISH-9','Stola','Pellicce',''],{mappatura:['sku','name','category','photos'],campi:[],categorie,campiExtra:{}});
   assert.equal(p.id,undefined);assert.equal(p.category,'Pellicce');assert.equal(p.price,0);assert.equal(p.stock,0);
   assert.deepEqual(p.photos,[]);assert.equal(p.demo,false);assert.equal(p.gender,'Unisex');
+});
+
+test('nuovo prodotto: prezzo o quantità vuoti si chiedono nel file, lo zero scritto vale',()=>{
+  const m={mappatura:['sku','name','category','price','stock'],campi:[],categorie,campiExtra:{}};
+  assert.throws(()=>prodottoDaRiga(['ISH-9','Stola','Pellicce','','0'],m),/Prezzo vuoto per un prodotto nuovo/);
+  assert.throws(()=>prodottoDaRiga(['ISH-9','Stola','Pellicce','0',''],m),/vuoto per un prodotto nuovo/);
+  const p=prodottoDaRiga(['ISH-9','Stola','Pellicce','0','0'],m);assert.equal(p.price,0);assert.equal(p.stock,0);
 });
 
 test('nuovo prodotto: nome, SKU e categoria obbligatori',()=>{

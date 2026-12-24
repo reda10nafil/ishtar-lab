@@ -1,5 +1,5 @@
 import { confermeDi, costoNeiConti, DA_VERIFICARE, importiVeri, motivoBlocco, nuoveConferme, valeConferma } from "../../../catalogo/comune/conferme"
-import { daControllare } from "../../../../rotte/pubblicazione"
+import { daControllare, letturaInAttesa, righeDelPezzo, segnoNellaModifica } from "../../../../rotte/pubblicazione"
 import { controllaValore, dataValida, leggiComposizione } from "../campi"
 import { MODELLI } from "../modelli"
 import { controllaCampi, DEMO_RESTA, preparaModifica, stessiCampi } from "../salvataggio"
@@ -65,16 +65,48 @@ describe("pubblicazione di un prodotto dimostrativo", () => {
 
 describe("rotte native: che cosa controllare", () => {
   it("modifica e conferma di un prodotto: solo il passaggio a published", () => {
-    expect(daControllare({ tipo: "per-id", id: "prod_1", corpo: { status: "published" } })).toEqual({ ids: ["prod_1"], nuovoDimostrativo: false })
-    expect(daControllare({ tipo: "per-id", id: "prod_1", corpo: { title: "Nuovo nome" } })).toEqual({ ids: [], nuovoDimostrativo: false })
-    expect(daControllare({ tipo: "conferma", id: "prod_1", corpo: {} })).toEqual({ ids: ["prod_1"], nuovoDimostrativo: false })
+    expect(daControllare({ tipo: "per-id", id: "prod_1", corpo: { status: "published" } })).toEqual({ ids: ["prod_1"], nuovoDimostrativo: false, diventaDemo: [], toglieDemo: [] })
+    expect(daControllare({ tipo: "per-id", id: "prod_1", corpo: { title: "Nuovo nome" } })).toEqual({ ids: [], nuovoDimostrativo: false, diventaDemo: [], toglieDemo: [] })
+    expect(daControllare({ tipo: "conferma", id: "prod_1", corpo: {} })).toEqual({ ids: ["prod_1"], nuovoDimostrativo: false, diventaDemo: [], toglieDemo: [] })
   })
   it("creazione già pubblicata di un dimostrativo e lotti", () => {
     expect(daControllare({ tipo: "creazione", corpo: { status: "published", metadata: { ishtar_v1: { demo: true } } } }).nuovoDimostrativo).toBe(true)
     expect(daControllare({ tipo: "creazione", corpo: { status: "draft", metadata: { ishtar_v1: { demo: true } } } }).nuovoDimostrativo).toBe(false)
     expect(daControllare({ tipo: "lotto", corpo: { update: [{ id: "a", status: "published" }, { id: "b", title: "x" }, "rotto"], create: [{ status: "published" }] } }))
-      .toEqual({ ids: ["a"], nuovoDimostrativo: false })
-    expect(daControllare({ tipo: "lotto", corpo: null })).toEqual({ ids: [], nuovoDimostrativo: false })
+      .toEqual({ ids: ["a"], nuovoDimostrativo: false, diventaDemo: [], toglieDemo: [] })
+    expect(daControllare({ tipo: "lotto", corpo: null })).toEqual({ ids: [], nuovoDimostrativo: false, diventaDemo: [], toglieDemo: [] })
+  })
+  it("metadati: Medusa unisce per chiave, quindi ishtar_v1 riscritto senza demo toglie il segno (ticket 05)", () => {
+    expect(segnoNellaModifica({ ishtar_v1: "" })).toBe("toglie")
+    expect(segnoNellaModifica({ ishtar_v1: { demo: false } })).toBe("toglie")
+    expect(segnoNellaModifica({ ishtar_v1: { categoria: "Borse" } })).toBe("toglie")
+    expect(segnoNellaModifica({ ishtar_v1: { demo: true } })).toBe("mette")
+    expect(segnoNellaModifica({ altro: 1 })).toBeNull()
+    expect(segnoNellaModifica(undefined)).toBeNull()
+    expect(daControllare({ tipo: "per-id", id: "p", corpo: { metadata: { ishtar_v1: "" } } })).toEqual({ ids: [], nuovoDimostrativo: false, diventaDemo: [], toglieDemo: ["p"] })
+    expect(daControllare({ tipo: "lotto", corpo: { update: [{ id: "a", status: "published", metadata: { ishtar_v1: { demo: true } } }, { id: "b", metadata: { ishtar_v1: {} } }] } }))
+      .toEqual({ ids: ["a"], nuovoDimostrativo: false, diventaDemo: ["a"], toglieDemo: ["b"] })
+  })
+})
+
+describe("import CSV della console: righe in attesa (ticket 05)", () => {
+  const esecuzione = (passo: string, output: unknown) => ({ context: { data: { invoke: { [passo]: { output: { output, compensateInput: output } } } } } })
+  it("flusso vecchio: le righe sono nell'uscita del passo di lettura", () => {
+    const righe = { create: [], update: [{ id: "prod_1", status: "published" }] }
+    expect(letturaInAttesa(esecuzione("normalize-product-csv", righe), "vecchio")).toEqual({ righe })
+    expect(letturaInAttesa(esecuzione("normalize-product-csv", righe), "pezzi")).toBeNull()
+  })
+  it("flusso a pezzi: gli id dei pezzi, poi il loro contenuto", () => {
+    expect(letturaInAttesa(esecuzione("normalize-product-csv-to-chunks", { chunks: [{ id: "f-1.json", toCreate: 0, toUpdate: 1 }] }), "pezzi")).toEqual({ pezzi: ["f-1.json"] })
+    expect(letturaInAttesa(esecuzione("normalize-product-csv-to-chunks", { chunks: [{ toCreate: 0 }] }), "pezzi")).toBeNull()
+    expect(righeDelPezzo('{"create":[],"update":[{"id":"p"}]}')).toEqual({ create: [], update: [{ id: "p" }] })
+    expect(righeDelPezzo("non è json")).toBeNull()
+    expect(righeDelPezzo('{"create":[]}')).toBeNull()
+  })
+  it("esecuzione assente o di forma diversa: null, e la conferma si rifiuta", () => {
+    expect(letturaInAttesa(undefined, "vecchio")).toBeNull()
+    expect(letturaInAttesa({ context: {} }, "pezzi")).toBeNull()
+    expect(letturaInAttesa(esecuzione("normalize-product-csv", { create: "x", update: [] }), "vecchio")).toBeNull()
   })
 })
 
