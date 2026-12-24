@@ -1,6 +1,7 @@
 import { defineMiddlewares } from "@medusajs/framework/http"
 import { registraModifiche } from "./registro"
 import { rotteCatalogo } from "./rotte/catalogo"
+import { rotteDimostrativi } from "./rotte/dimostrativi"
 import { rotteMagazzino } from "./rotte/magazzino"
 import { rotteClienti } from "./rotte/clienti"
 import { rotteOutfit } from "./rotte/outfit"
@@ -42,6 +43,7 @@ export default defineMiddlewares({
     { matcher: "/admin/registro", middlewares: [permesso("registro", "view")] },
 
     ...rotteCatalogo,
+    ...rotteDimostrativi,
     ...rotteMagazzino,
     ...rotteClienti,
     ...rotteOutfit,

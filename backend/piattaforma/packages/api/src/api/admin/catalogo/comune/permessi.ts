@@ -19,6 +19,7 @@ export const vedeMargini = (req: AuthenticatedMedusaRequest) => puo(req, "margin
 
 /**
  * L'offerta è il legame fra azienda e variante: cessione e consigliato stanno nei suoi metadati
- * perché appartengono a una sola azienda. `rotte/catalogo.ts` li toglie dalle rotte native.
+ * perché appartengono a una sola azienda. `rotte/catalogo.ts` li toglie dalle rotte native. Anche le conferme degli
+ * importi (`conferme_importi`, dimostrativi.ts): portano il costo confermato e l'id di chi ha confermato.
  */
-export const CHIAVI_RISERVATE = ["prezzo_cessione", "prezzo_consigliato", "proposta_prezzi"]
+export const CHIAVI_RISERVATE = ["prezzo_cessione", "prezzo_consigliato", "proposta_prezzi", "conferme_importi"]

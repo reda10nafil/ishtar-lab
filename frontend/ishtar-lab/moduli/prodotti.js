@@ -86,7 +86,7 @@ export function creaProdotti(k) {
   const Riquadro = ({ icona, tono, nome, valore, formato, sotto }) => js('div', { className: 'ostat glass', children: [
     j('span', { className: `ostat__ico tone--${tono}`, children: j(k.Icona, { name: icona }) }),
     js('span', { className: 'il-prod__riquadro', children: [
-      j(k.Numero, { value: valore, format: formato, className: 'ostat__v' }), j('small', { children: nome }),
+      valore === null ? j('span', { className: 'ostat__v', children: '—' }) : j(k.Numero, { value: valore, format: formato, className: 'ostat__v' }), j('small', { children: nome }),
       j('small', { className: 'il-prod__sotto', translate: 'no', title: sotto, children: sotto }),
     ] }),
   ] });
@@ -102,16 +102,16 @@ export function creaProdotti(k) {
     return js(R.Fragment, { children: [
       j('div', { className: 'toolbar il-mag__viste', children: j(k.Seg, { label: TM.vista, value: vista, onChange: v => { scrivi(''); vai(v); }, options: TM.viste(contati) }) }),
       vista === 'movimenti' ? j(mag.Movimenti, { modo, cerca, scrivi }) : vista === 'riserve' ? j(mag.Riserve, { modo })
-        : vista === 'conteggio' ? j(mag.Conteggio, { modo, bozza, metti }) : j(Scaffali, { storia: modo === 'reale' ? storia : null }),
+        : vista === 'conteggio' ? j(mag.Conteggio, { modo, bozza, metti }) : j(Scaffali, { storia: modo === 'reale' ? storia : null, reale: modo === 'reale' }),
     ] });
   }
 
-  function Scaffali({ storia }) {
+  function Scaffali({ storia, reale }) {
     const rif = L.useRef(null);
     const [scelto, scegli] = L.useState('all');
     const c = conti();
     const elenco = k.stato().products.filter(p => nelFiltro(p, 'correnti'));
-    const r = riquadriScorte(elenco, k.livello, c.mappa);
+    const r = riquadriScorte(elenco, k.livello, c.mappa, { soloVeri: reale });
     const inArrivo = elenco.filter(p => p.incoming > 0).length;
     const filtro = scelto === 'arrivo' && !inArrivo ? 'all' : scelto; // ricevuta tutta la merce, il filtro sparisce
     const righe = perUrgenza(elenco.filter(p => filtro === 'all' || (filtro === 'arrivo' ? p.incoming > 0 : k.livello(p) === filtro)), c.mappa);
@@ -121,7 +121,8 @@ export function creaProdotti(k) {
     return js('div', { ref: rif, children: [
       js('div', { className: 'ostats', children: [
         j(Riquadro, { icona: 'box', tono: 'info', nome: T.sugliScaffali, valore: r.pezzi, formato: fmt.num, sotto: T.suProdotti(r.prodotti, r.inArrivo) }),
-        j(Riquadro, { icona: 'coins', tono: 'accent', nome: T.alCosto, valore: r.costo, formato: fmt.soldi, sotto: T.allaVendita(fmt.soldi(r.vendita)) }),
+        j(Riquadro, { icona: 'coins', tono: 'accent', nome: T.alCosto, valore: r.costo, formato: fmt.soldi,
+          sotto: [r.vendita === null ? null : T.allaVendita(fmt.soldi(r.vendita)), r.daConfermare ? T.daConfermare(r.daConfermare) : null].filter(Boolean).join(' · ') }),
         j(Riquadro, { icona: 'alert', tono: 'warn', nome: T.quasiFiniti, valore: r.bassi, formato: fmt.num, sotto: T.soglia }),
         j(Riquadro, { icona: 'close', tono: 'bad', nome: T.esauriti, valore: r.esauriti.length, formato: fmt.num, sotto: nomiInBreve(r.esauriti) || T.nessunEsaurito }),
       ] }),

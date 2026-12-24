@@ -157,10 +157,11 @@ export const variazione = (ora, prima) => (Number(prima) > 0 ? (Number(ora) - Nu
 /**
  * Costo dei prodotti venduti nel periodo, stimato dal costo d'acquisto scritto nel catalogo (stato.products[].cost).
  * Solo informativo: il saldo è di cassa e la merce comprata è già fra le spese. Le unità dei resi rimborsati si tolgono;
- * un costo 0 (il valore dei prodotti nuovi) o un prodotto sconosciuto vale come mancante: {totale, articoli, conCosto}.
+ * un costo 0 (il valore dei prodotti nuovi), un costo dimostrativo non confermato (ticket 04, verifica dal server) o un
+ * prodotto sconosciuto vale come mancante: {totale, articoli, conCosto}.
  */
 export function costoVenduto(stato = {}, p) {
-  const costi = new Map((stato?.products || []).map(x => [String(x.id), cent(x.cost)]));
+  const costi = new Map((stato?.products || []).map(x => [String(x.id), x.verifica?.costo?.vero === false ? 0 : cent(x.cost)]));
   const ordini = (stato?.orders || []).filter(o => dentro(o.t, p));
   const unita = new Map(); // "ordine|prodotto" → unità vendute
   for (const o of ordini) {
@@ -203,7 +204,8 @@ export function righeEstratto(c, costo = null) {
     ...(costo ? [{
       voce: t('Costo dei prodotti venduti (stima dal catalogo, fuori dal saldo)'),
       nota: costo.articoli ? t('costo noto per {n} articoli su {totale}', { n: costo.conCosto, totale: costo.articoli }) : t('nessun articolo venduto'),
-      importo: costo.totale, tipo: 'info', chiave: 'costo',
+      // Nessun costo noto (per esempio tutti dimostrativi da confermare): «—», non uno 0 che sembra un costo.
+      importo: costo.totale, tipo: 'info', chiave: 'costo', ...(costo.articoli && !costo.conCosto ? { ignoto: true } : {}),
     }] : []),
   ];
 }
@@ -218,7 +220,7 @@ export function csvEstratto(righe, { titolo = '', intestazione = ['', '', ''], s
   const linee = [
     ...(titolo ? [[titolo]] : []),
     intestazione,
-    ...righe.map(r => [r.voce, r.nota, importo(r.importo)]),
+    ...righe.map(r => [r.voce, r.nota, r.ignoto ? '' : importo(r.importo)]),
   ];
   return `﻿${linee.map(l => l.map(cellaCsv).join(separatore)).join('\r\n')}\r\n`;
 }

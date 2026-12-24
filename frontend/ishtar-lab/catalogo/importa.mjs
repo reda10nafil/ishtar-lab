@@ -3,6 +3,8 @@
 // stato, foto, campi personalizzati e valori assenti dal file restano quelli salvati, senza essere riconvertiti.
 import {numberCSV} from './csv.mjs';
 import {t} from '../lingua/lingua.mjs';
+import {dalServer} from '../lingua/server.mjs';
+import {controllaValore} from './campi.mjs';
 
 export const normalizza=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()
   .replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9/]+/g,' ').trim();
@@ -102,6 +104,9 @@ export function prodottoDaRiga(riga,{mappatura,campi=[],categorie=[],campiExtra=
       else if(f.type==='boolean'){const n=normalizza(v);if(SI.includes(n))p.custom[f.id]=true;else if(NO.includes(n))p.custom[f.id]=false;else throw Error(t('{campo}: usare sì o no («{valore}»)',{campo:f.label,valore:v}));}
       else if(f.type==='select'){const o=(f.options||[]).find(o=>normalizza(o)===normalizza(v));if(!o)throw Error(t('{campo}: valore non valido «{valore}»',{campo:f.label,valore:v}));p.custom[f.id]=o;}
       else if(f.type==='date')p.custom[f.id]=valoreData(v,f.label);
+      // Gli stessi controlli del server (limiti dei numeri, colore #rrggbb, composizione al 100%), per i valori nuovi o cambiati.
+      const nuovo=p.custom[f.id];
+      if(presente(nuovo)&&JSON.stringify(nuovo)!==JSON.stringify(esistente?.custom?.[f.id])){const problema=controllaValore(f,nuovo);if(problema)throw Error(dalServer(problema));}
     }
     // Obbligatorio per i prodotti nuovi e per chi entra nella categoria del campo: un campo aggiunto dopo non blocca
     // l'aggiornamento degli altri valori di un prodotto che ancora non lo ha (il CSV non svuota mai un valore salvato).

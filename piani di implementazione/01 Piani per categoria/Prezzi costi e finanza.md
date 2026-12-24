@@ -18,11 +18,11 @@ Evidenze: API admin/ishtar/catalogo e catalogo/comune/offerte; provenienza-demo.
 La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
 
 <!-- backlog: inizio, scritto da tools/backlog.py -->
-7 voci: 0 fatte, 2 parziali, 5 da fare. Delle 7 aperte dipendono da: questo PC 4, titolare 2, account esterno 1.
+7 voci: 1 fatte, 2 parziali, 4 da fare. Delle 6 aperte dipendono da: questo PC 3, titolare 2, account esterno 1.
 
 | ID | Priorità | Intervento | Stato | Prova e cosa manca |
 |---|---|---|---|---|
-| FIN-01 | P1 | Separare valori demo e prezzi confermati | Da fare | Il segno «dati dimostrativi» esiste sui prodotti. **Manca (questo PC):** Prezzi confermati, chi li ha confermati, ed esclusione dai conti reali. |
+| FIN-01 | P1 | Separare valori demo e prezzi confermati | Fatto | Prezzo e costo di un prodotto dimostrativo contano solo se confermati, con chi e quando (nei metadati dell'offerta, nascosti a negozio e aziende). Finché non sono confermati restano fuori da pubblicazione (CAT-06), margini delle analisi e degli outfit, valore del magazzino, riquadro «Valore al costo» dell'Inventario in «Dati reali» (dice quanti sono da confermare) e costo del venduto in Finanze («—» se nessun costo è noto). Un costo vuoto non resta da confermare. Prove: `prova-resi.mjs dimostrativi`, `moduli-prodotti.test.mjs`, `moduli-finanza.test.mjs`, `prova-dimostrativi.js`. |
 | FIN-02 | P1 | Valute, imposte e arrotondamenti | Parziale | Euro, regione Italia con IVA 22%, sconti giusti con e senza IVA (T23). **Manca (titolare):** Aliquota e regola dell’ordine minimo, da confermare. |
 | FIN-03 | P2 | Margine completo per ordine e prodotto | Parziale | Margine per prodotto; costo del venduto informativo nelle Finanze. **Manca (questo PC):** Trasporto, commissioni e resi nel margine; costo per ordine. |
 | FIN-04 | P2 | Listini e storico prezzi | Da fare | **Manca (questo PC):** Listini e storico dei prezzi. |

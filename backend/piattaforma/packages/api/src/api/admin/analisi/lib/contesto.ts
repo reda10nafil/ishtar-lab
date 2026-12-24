@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { importiVeri, prodottiDimostrativi } from "../../catalogo/comune/dimostrativi"
 import { leggiOfferte } from "../../catalogo/comune/offerte"
 import { impostazioniDi, leggiStore } from "../../impostazioni/lettura"
 import { istante, obiettivoDelGiorno, partiNelFuso } from "./periodi"
@@ -24,10 +25,16 @@ export function inizioStorico(adesso: Date, fuso: string) {
   return istante(anno - 2, mese, 1, 0, fuso)
 }
 
-/** Prezzo di cessione per offerta, come in Products: letto solo per chi ha il permesso `margini`. */
+/**
+ * Prezzo di cessione per offerta, come in Products: letto solo per chi ha il permesso `margini`. Il costo di un prodotto
+ * dimostrativo entra solo se confermato con il valore attuale (FIN-01): una riga senza costo resta senza margine, come
+ * quando il costo manca, invece di un margine calcolato su un numero inventato.
+ */
 export async function costiDi(scope: MedusaContainer, ordini: Ordine[]) {
   const ids = [...new Set(ordini.flatMap((o) => o.righe.map((r) => r.offerta_id)).filter((id): id is string => Boolean(id)))]
   if (!ids.length) return new Map<string, number>()
   const offerte = await leggiOfferte(scope, { id: ids })
-  return new Map(offerte.filter((o) => o.prezzo_cessione !== null).map((o) => [o.id, o.prezzo_cessione as number]))
+  const demo = await prodottiDimostrativi(scope, offerte.map((o) => o.prodotto_id).filter((id): id is string => Boolean(id)))
+  const vero = (o: (typeof offerte)[number]) => !o.prodotto_id || !demo.has(o.prodotto_id) || importiVeri(true, o).costo
+  return new Map(offerte.filter((o) => o.prezzo_cessione !== null && vero(o)).map((o) => [o.id, o.prezzo_cessione as number]))
 }

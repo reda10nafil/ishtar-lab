@@ -4,6 +4,7 @@ import { arrotonda, calcolaOutfit, valutaScheda, type Riga, type Scheda, type Va
 import type OutfitModuleService from "../../../modules/outfit/service"
 import type { CaricoSconto, ModalitaPrezzo, StatoOutfit } from "../../../modules/outfit/service"
 import { MedusaError } from "@medusajs/framework/utils"
+import { costoNeiConti } from "../catalogo/comune/conferme"
 import { interroga } from "../../utili"
 
 type Query = ReturnType<typeof interroga>
@@ -155,7 +156,8 @@ function varianteDa(offerta: OffertaLetta, variante: VarianteLetta, prodotto: Pr
     titolo: variante.title ?? "One size",
     sku: variante.sku,
     prezzo,
-    costo: costoDi(offerta.metadata, variante.metadata, prodotto.metadata),
+    // Il costo dimostrativo non confermato manca (FIN-01): il margine dell'outfit non si calcola su un numero inventato.
+    costo: costoNeiConti(costoDi(offerta.metadata, variante.metadata, prodotto.metadata), prodotto.metadata, offerta.metadata),
     quantita,
     disponibile: prezzo !== null && (quantita === null || quantita > 0 || offerta.allow_backorder === true),
   }

@@ -20,7 +20,8 @@ async (page) => {
   await page.waitForTimeout(3000);
   const prodotti = await page.evaluate(async () => {
     const k = await import('/ishtar-lab/assets/kit-BLRx7j0_.js');
-    return k.wt.products.filter(p => p.price > 0 && p.sku).slice(0, 2).map(p => ({ sku: p.sku, nome: p.name, prezzo: p.price, costo: p.cost }));
+    // Dal ticket 04 il costo di un prodotto dimostrativo conta solo se confermato (verifica.costo.vero).
+    return k.wt.products.filter(p => p.price > 0 && p.sku).slice(0, 2).map(p => ({ sku: p.sku, nome: p.name, prezzo: p.price, costo: p.cost, vero: p.verifica?.costo?.vero !== false }));
   });
   const [p1, p2 = p1] = prodotti;
   const oggi = new Date();
@@ -79,8 +80,9 @@ async (page) => {
     await page.waitForTimeout(3500);
     await page.evaluate(() => { location.hash = '#/finances/overview'; });
     await page.waitForTimeout(3000);
-    esito.prodotti = prodotti.map(p => ({ prezzo: p.prezzo, costo: p.costo }));
-    esito.atteso = { costo: 2 * p1.costo + p2.costo, articoli: 3 };
+    esito.prodotti = prodotti.map(p => ({ prezzo: p.prezzo, costo: p.costo, vero: p.vero }));
+    // p1 è venduto due volte, p2 una: un costo da confermare resta fuori dal totale e dalla copertura.
+    esito.atteso = { costo: (p1.vero ? 2 * p1.costo : 0) + (p2.vero ? p2.costo : 0), conCosto: (p1.vero ? 2 : 0) + (p2.vero ? 1 : 0), articoli: 3 };
     esito.mese = await leggi();
     await page.screenshot({ path: `${USCITA}/finances-conto-1440.png`, fullPage: true });
     await page.click('[data-periodo="3mesi"]');

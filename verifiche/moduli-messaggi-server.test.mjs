@@ -47,6 +47,10 @@ test('messaggi con nomi e numeri, sconosciuti e vuoti', () => {
   assert.equal(it(' Draft not found '), 'Bozza non trovata');
   assert.equal(en('Draft not found'), 'Draft not found');
   assert.equal(en('Le scorte sono state cambiate altrove: ora sono 4'), 'Stock was changed somewhere else: it’s now 4');
+  assert.equal(en('Lunghezza (cm): almeno 10 cm'), 'Lunghezza (cm): at least 10 cm');
+  assert.equal(en('Composizione: le percentuali fanno 90%, non 100%'), 'Composizione: the percentages add up to 90%, not 100%');
+  assert.equal(en('Composizione: lana è ripetuto'), 'Composizione: lana is listed twice');
+  assert.equal(en('Conferma non registrata: il costo è stato cambiato altrove (ora 12,00 €). Ricontrollarlo prima di confermare.'), 'Confirmation not recorded: the cost was changed somewhere else (now 12,00 €). Check it again before confirming.');
   assert.equal(it('Something new from the server'), 'Something new from the server');
   assert.deepEqual([undefined, null, ''].map(it), [undefined, null, '']);
 });

@@ -194,7 +194,7 @@ function htmlDove(c, p) {
 // Estratto (D5): il conto del periodo, riga per riga; «Esporta CSV» scarica le stesse righe (righeEstratto).
 function htmlEstratto(c, righe, reale) {
   const cella = r => {
-    const valore = r.chiave === 'saldo' ? `<span class="${c.saldo < 0 ? 'il-fin__negativo' : 'il-fin__positivo'}">${eur(r.importo)}</span>` : eur(r.importo);
+    const valore = r.chiave === 'saldo' ? `<span class="${c.saldo < 0 ? 'il-fin__negativo' : 'il-fin__positivo'}">${eur(r.importo)}</span>` : r.ignoto ? '—' : eur(r.importo);
     const voce = r.tipo === 'categoria'
       ? `<span class="il-fin__rientro"><i class="il-fin__pallino" style="background:${coloreCategoria(r.categoria)}"></i>${h(r.voce)}</span>`
       : r.tipo === 'totale' ? `<b>${h(r.voce)}</b>` : h(r.voce);

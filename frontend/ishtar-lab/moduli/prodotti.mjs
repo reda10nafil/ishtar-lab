@@ -45,14 +45,29 @@ export function copertura(p, pezzi, giorni = GIORNI) {
   return { tipo: 'giorni', giorni: Math.floor(num(p.stock) / (pezzi / giorni)) };
 }
 
-/** Riquadri dell'inventario: pezzi, prodotti, valore al costo e al prezzo di vendita, merce in arrivo, bassi, esauriti (dal più urgente). */
-export function riquadriScorte(elenco, livello, venduti) {
+/** Un importo che conta come vero: con `soloVeri` (dati reali) non il prezzo o il costo dimostrativo non confermato (ticket 04). */
+const importoVero = (p, voce, soloVeri) => !soloVeri || p?.verifica?.[voce]?.vero !== false;
+
+/**
+ * Riquadri dell'inventario: pezzi, prodotti, valore al costo e al prezzo di vendita, merce in arrivo, bassi, esauriti (dal
+ * più urgente). Con `soloVeri` i valori lasciano fuori gli importi dimostrativi da confermare: `daConfermare` conta i
+ * prodotti sugli scaffali che ne hanno, e un valore fatto solo di importi da confermare è null («—», mai 0).
+ */
+export function riquadriScorte(elenco, livello, venduti, { soloVeri = false } = {}) {
   const somma = f => elenco.reduce((s, p) => s + f(p), 0);
+  const sugli = elenco.filter(p => scaffale(p) > 0);
+  const daConfermare = soloVeri ? sugli.filter(p => !importoVero(p, 'prezzo', true) || !importoVero(p, 'costo', true)).length : 0;
+  const valore = voce => {
+    const contati = sugli.filter(p => importoVero(p, voce === 'price' ? 'prezzo' : 'costo', soloVeri));
+    if (daConfermare && !contati.length) return null;
+    return Math.round(contati.reduce((s, p) => s + scaffale(p) * num(p[voce]), 0) * 100) / 100;
+  };
   return {
     prodotti: elenco.length,
     pezzi: somma(scaffale),
-    costo: Math.round(somma(p => scaffale(p) * num(p.cost)) * 100) / 100,
-    vendita: Math.round(somma(p => scaffale(p) * num(p.price)) * 100) / 100,
+    costo: valore('cost'),
+    vendita: valore('price'),
+    daConfermare,
     inArrivo: somma(p => num(p.incoming)),
     bassi: elenco.filter(p => livello(p) === 'low').length,
     esauriti: perUrgenza(elenco.filter(p => livello(p) === 'out'), venduti).map(p => p.name),
@@ -110,6 +125,7 @@ export const TESTI = {
   },
   alCosto: t('Valore al costo'),
   allaVendita: importo => t('{importo} al prezzo di vendita', { importo }),
+  daConfermare: n => t('{n} da confermare', { n }),
   quasiFiniti: t('Quasi finiti'),
   soglia: t('Al punto di riordino o sotto'),
   esauriti: t('Esauriti'),
