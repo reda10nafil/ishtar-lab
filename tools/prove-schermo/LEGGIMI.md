@@ -239,3 +239,16 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   all'anteprima («0 con modifiche»); ogni richiesta che non è GET si ferma nella prova, l'esportazione riceve le schede del GET del catalogo.
   Le scritture vere, su una copia del database: `node backend/infra/prova-resi.mjs importa-console|lotti|foto|esporta` (le foto create
   nell'archivio condiviso si tolgono alla fine).
+- Piani, ticket 06 (25/12), modifiche in blocco. `prova-blocco.js` (`blocco`, in `reale` con un catalogo e i lotti finti nel browser):
+  filtro «Prezzi da confermare», spunte della vista a elenco (in testa: tutti i mostrati) e segno sulle tessere, barra con i prodotti scelti
+  non mostrati; anteprima completa prima di «Applica» (stato con il dimostrativo da confermare lasciato com'era, prezzo −10% ai centesimi con
+  la conferma che decade, campo personalizzato valido per tutti i prodotti scelti), un rifiuto 412 su una riga con le altre che vanno avanti e
+  il resoconto da scaricare, conferma in blocco dei prezzi dimostrativi (il costo solo dove è da confermare), storico in «Importa ed esporta»
+  con l'annullamento, «Interrompi dopo il prodotto corrente» (una risposta tenuta ferma: finito quel prodotto, gli altri restano com'erano;
+  intanto la finestra non si chiude), in «Dati demo» nessuna finestra e nessuna scrittura, inglese, larghezze da 1100 a 390. `prova-blocco-reale.js` (`blocco-reale`) fa lo stesso giro con il catalogo vero fino
+  alle anteprime (conferma degli 82 prezzi, stato, prezzo) e legge lo storico dal server; ogni richiesta che non è GET si ferma nella prova.
+  Le scritture vere, su una copia del database: `node backend/infra/prova-resi.mjs blocco`.
+- Nota del 25/12 (ticket 06): `menu-finestre` apre undici pagine insieme. Una pagina fa 179 richieste (146 file, 33 al server) e si apre in
+  circa 3 secondi; undici insieme passano dalle 6 connessioni che il browser apre verso il pannello (HTTP/1.0, una richiesta per connessione)
+  e, col PC occupato da altri programmi, ci mettono 17-35 secondi, oltre i 20 dell'attesa della prova. Col PC libero passa da sola (70 s).
+  Il rimedio è il server del pannello in HTTP/1.1 (piani, ticket 07), non un'attesa più lunga nella prova.

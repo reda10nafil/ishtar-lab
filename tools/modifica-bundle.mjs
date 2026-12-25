@@ -27,12 +27,13 @@ import { MODIFICHE_T24 } from './bundle-t24.mjs';
 import { MODIFICHE_P01 } from './bundle-p01.mjs';
 import { MODIFICHE_P02 } from './bundle-p02.mjs';
 import { MODIFICHE_P05 } from './bundle-p05.mjs';
+import { MODIFICHE_P06 } from './bundle-p06.mjs';
 
 // Fase 1 (navigazione), fase 2 (lingue), fase 4 (clienti), ticket 11 (ordini), ticket 08 (layout), ticket 05 (bozze) e
-// ticket 13 (grafici), ticket 16 (Dashboard), ticket 17 (Prodotti), ticket 18 (menu), ticket 19 (Sconti), ticket 21 (Impostazioni e Aiuto), ticket 23 (resi), ticket 24 (difetti generali), piani 01 (quadratura), 02 (prove a schermo) e 05 (importazione) insieme, nell'ordine: per ogni file prima le coppie della fase 1, poi della
-// 2, poi della 4, poi dei ticket 11, 08, 05, 13, 16, 17, 18, 19, 21, 23 e 24, poi dei piani 01, 02 e 05.
+// ticket 13 (grafici), ticket 16 (Dashboard), ticket 17 (Prodotti), ticket 18 (menu), ticket 19 (Sconti), ticket 21 (Impostazioni e Aiuto), ticket 23 (resi), ticket 24 (difetti generali), piani 01 (quadratura), 02 (prove a schermo), 05 (importazione) e 06 (modifiche in blocco) insieme, nell'ordine: per ogni file prima le coppie della fase 1, poi della
+// 2, poi della 4, poi dei ticket 11, 08, 05, 13, 16, 17, 18, 19, 21, 23 e 24, poi dei piani 01, 02, 05 e 06.
 const MODIFICHE = {};
-for (const fonte of [MODIFICHE_FASE1, MODIFICHE_FASE2, MODIFICHE_FASE4, MODIFICHE_T11, MODIFICHE_T08, MODIFICHE_T05, MODIFICHE_T13, MODIFICHE_T16, MODIFICHE_T17, MODIFICHE_T18, MODIFICHE_T19, MODIFICHE_T21, MODIFICHE_T23, MODIFICHE_T24, MODIFICHE_P01, MODIFICHE_P02, MODIFICHE_P05]) {
+for (const fonte of [MODIFICHE_FASE1, MODIFICHE_FASE2, MODIFICHE_FASE4, MODIFICHE_T11, MODIFICHE_T08, MODIFICHE_T05, MODIFICHE_T13, MODIFICHE_T16, MODIFICHE_T17, MODIFICHE_T18, MODIFICHE_T19, MODIFICHE_T21, MODIFICHE_T23, MODIFICHE_T24, MODIFICHE_P01, MODIFICHE_P02, MODIFICHE_P05, MODIFICHE_P06]) {
   for (const [nome, coppie] of Object.entries(fonte)) MODIFICHE[nome] = [...(MODIFICHE[nome] || []), ...coppie];
 }
 

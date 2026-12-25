@@ -1,5 +1,5 @@
-import { esitoInverse, intatto, inverse, perVista, ridotta, stabile, valoriAggiornamento } from "../regole"
-import { ApriLotto, AzioneLotto, RifLotto } from "../schema"
+import { diConferma, esitoInverse, intatto, inverse, motivoRitiro, perVista, ridotta, stabile, valoriAggiornamento } from "../regole"
+import { ApriBlocco, ApriLotto, AzioneLotto, RifLotto } from "../schema"
 
 const scheda = {
   id: "prod_1", name: "Borsa", sku: "BOR-1", description: "", category: "Borse", gender: "Donna", size: "", color: "Nero", material: "Pelle",
@@ -82,5 +82,47 @@ describe("corpi delle rotte", () => {
     expect(AzioneLotto.safeParse({ righe: [{ riga: 2, sku: "A", esito: "saltato" }] }).success).toBe(true)
     expect(AzioneLotto.safeParse({ righe: [{ riga: 2, sku: "A", esito: "creato" }] }).success).toBe(false)
     expect(RifLotto.safeParse({ id: "lcsv_01ABC", riga: 1 }).success).toBe(false)
+  })
+})
+
+describe("modifiche in blocco (ticket 06)", () => {
+  const prima = { prezzo: { valore: 90, da: "user_vecchio", quando: "2026-12-01T10:00:00Z" } }
+  const dopo = { prezzo: { valore: 120, da: "user_1", quando: "2026-12-25T10:00:00Z" }, costo: { valore: 40, da: "user_1", quando: "2026-12-25T10:00:00Z" } }
+  const valori = { conferma: { prima, dopo, stato: "draft" } }
+
+  it("una riga di conferma si riconosce dai valori, una di aggiornamento no", () => {
+    expect(diConferma(valori)).toBe(true)
+    expect(diConferma({ campi: { price: { prima: 1, dopo: 2 } } })).toBe(false)
+    expect(diConferma(null)).toBe(false)
+  })
+
+  it("la conferma si ritira solo se è ancora quella del lotto e il prodotto non è stato pubblicato dopo", () => {
+    expect(motivoRitiro(structuredClone(dopo), valori, "draft")).toBeNull()
+    // Stesse conferme con le chiavi in un altro ordine: sono le stesse.
+    expect(motivoRitiro({ costo: dopo.costo, prezzo: dopo.prezzo }, valori, "draft")).toBeNull()
+    expect(motivoRitiro({ ...dopo, prezzo: { ...dopo.prezzo, quando: "2026-12-26T09:00:00Z" } }, valori, "draft")).toBe("confermato")
+    expect(motivoRitiro({ prezzo: dopo.prezzo }, valori, "draft")).toBe("confermato")
+    expect(motivoRitiro(structuredClone(dopo), valori, "published")).toBe("pubblicato")
+    // Già pubblicato quando è stato confermato: la conferma si ritira come prima.
+    expect(motivoRitiro(structuredClone(dopo), { conferma: { ...valori.conferma, stato: "published" } }, "published")).toBeNull()
+  })
+
+  it("il costo confermato non esce verso chi non vede i margini", () => {
+    const riga = { riga: 2, valori }
+    expect(JSON.stringify(perVista(riga, false))).not.toContain("costo")
+    expect(perVista(riga, false).valori.conferma.dopo.prezzo).toEqual(dopo.prezzo)
+    expect(perVista(riga, true)).toBe(riga)
+  })
+
+  it("apertura: id dell'operazione da 64 cifre esadecimali e azione fra quelle previste", () => {
+    const apri = { tipo: "blocco", operazione: "b".repeat(64), righe_totali: 3, azione: { tipo: "prezzo", modo: "aumenta", valore: 10 } }
+    expect(ApriBlocco.safeParse(apri).success).toBe(true)
+    expect(ApriBlocco.safeParse({ ...apri, azione: { tipo: "stato", valore: "active" } }).success).toBe(true)
+    expect(ApriBlocco.safeParse({ ...apri, azione: { tipo: "attributo", campo: "custom.vita", valore: 70 } }).success).toBe(true)
+    expect(ApriBlocco.safeParse({ ...apri, azione: { tipo: "conferma" } }).success).toBe(true)
+    expect(ApriBlocco.safeParse({ ...apri, operazione: "xyz" }).success).toBe(false)
+    expect(ApriBlocco.safeParse({ ...apri, azione: { tipo: "stato", valore: "published" } }).success).toBe(false)
+    expect(ApriBlocco.safeParse({ ...apri, azione: { tipo: "cancella" } }).success).toBe(false)
+    expect(ApriBlocco.safeParse({ ...apri, righe_totali: 1001 }).success).toBe(false)
   })
 })

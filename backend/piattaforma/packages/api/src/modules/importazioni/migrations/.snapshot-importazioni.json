@@ -602,6 +602,25 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "origine": {
+          "name": "origine",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'csv'",
+          "comment": null,
+          "enumItems": [
+            "csv",
+            "blocco"
+          ],
+          "mappedType": "enum"
+        },
         "stato": {
           "name": "stato",
           "type": "text",
@@ -764,6 +783,15 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_lotto_csv_stato\" ON \"lotto_csv\" (\"stato\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_lotto_csv_origine",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_lotto_csv_origine\" ON \"lotto_csv\" (\"origine\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "lotto_csv_pkey",

@@ -1,5 +1,5 @@
 // Finestra «Importa ed esporta» della pagina Prodotti (piani, ticket 05): importazioni precedenti con resoconto da
-// scaricare e annullamento (IMP-02, IMP-04, IMP-10). Usa la finestra del catalogo (this.modal) e le sue classi; la logica
+// scaricare e annullamento (IMP-02, IMP-04, IMP-10); dal ticket 06 anche lo storico delle modifiche in blocco (CAT-05). Usa la finestra del catalogo (this.modal) e le sue classi; la logica
 // senza DOM sta in lotti.mjs. Si apre dal comando della pagina (window.IshtarCatalog.strumenti).
 import {t,data,ora} from '../lingua/lingua.mjs';
 import {dalServer} from '../lingua/server.mjs';
@@ -10,6 +10,7 @@ import {improntaFile} from './lotti.mjs';
 import {abbina,aggiungiFoto} from './foto.mjs';
 import {catalogoCsv,nomeFileCatalogo,tabellaCatalogo} from './esporta.mjs';
 import {xlsx} from './xlsx.mjs';
+import {descriviAzione,riepilogoBlocco} from './blocco.mjs';
 
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statoLotto=l=>l.stato==='aperto'?t('interrotta: ricaricare lo stesso file per riprenderla'):l.stato==='annullato'?(annullabile(l)?t('annullamento a metà'):t('annullata')):t('conclusa');
@@ -23,7 +24,7 @@ export async function caricaFoto(api,file){
 /** Etichette dei campi nei resoconti: quelli del catalogo con il loro nome, i personalizzati con l'etichetta salvata. */
 export function etichettaCampo(campi=[]){
   const nomi={name:t('nome'),description:t('descrizione'),category:t('categoria'),gender:t('destinazione'),size:t('taglia'),color:t('colore'),material:t('materiale'),
-    price:t('prezzo'),cost:t('costo'),stock:t('scorte'),status:t('stato'),demo:t('demo'),photos:t('foto'),reorder:t('punto di riordino')};
+    price:t('prezzo'),cost:t('costo'),stock:t('scorte'),status:t('stato'),demo:t('demo'),photos:t('foto'),reorder:t('punto di riordino'),conferma:t('conferma del prezzo')};
   return k=>k.startsWith('custom.')?(campi.find(f=>f.id===k.slice(7))?.label??k.slice(7)):(nomi[k]??k);
 }
 
@@ -39,10 +40,21 @@ function rigaLotto(l){
   return `<tr><td>${h(data(l.created_at))} ${h(ora(l.created_at))}</td><td><b>${h(l.nome_file)}</b><br><span class="il-help">${h(pesoLeggibile(l.peso))} · ${h(l.codifica)} · ${t('impronta')} <code title="${h(l.impronta)}">${h(String(l.impronta).slice(0,10))}…</code></span></td><td>${l.righe_totali}</td><td>${h(riepilogoLotto(l.conteggi))}</td><td>${h(statoLotto(l))}</td><td>${azioni.join(' ')}</td></tr>`;
 }
 
+// Modifiche in blocco (ticket 06): l'azione al posto del file; un lotto aperto è una modifica fermata a metà (la
+// finestra lo chiude sempre, anche interrotta: succede solo se il server non ha risposto alla chiusura).
+const statoBlocco=l=>l.stato==='aperto'?t('interrotta'):l.stato==='annullato'?(annullabile(l)?t('annullamento a metà'):t('annullata')):t('conclusa');
+function rigaBlocco(l,campi){
+  const azione=descriviAzione(l.mappatura?.azione,campi),azioni=[`<button type="button" class="btn il-secondary" data-esito="${h(l.id)}">${t('Scarica esito')}</button>`];
+  if(annullabile(l))azioni.push(`<button type="button" class="btn il-secondary" data-annulla="${h(l.id)}" data-blocco data-nome="${h(azione)}">${l.stato==='annullato'?t('Completa l’annullamento'):t('Annulla modifica')}</button>`);
+  return `<tr><td>${h(data(l.created_at))} ${h(ora(l.created_at))}</td><td><b>${h(azione)}</b></td><td>${l.righe_totali}</td><td>${h(riepilogoBlocco(l))}</td><td>${h(statoBlocco(l))}</td><td>${azioni.join(' ')}</td></tr>`;
+}
+
 /** Finestra degli strumenti: importazioni precedenti; le sezioni dei ticket successivi si aggiungono qui. */
 export async function apriStrumenti(ctrl,api){
-  const dialog=ctrl.modal(t('Importa ed esporta'),`<section data-lotti><h3>${t('Importazioni CSV')}</h3><p class="il-help">${t('Ogni importazione tiene il file d’origine (nome, peso, impronta), l’esito di ogni riga e i valori scritti. L’annullamento riporta ai valori di prima solo ciò che nessuno ha cambiato dopo.')}</p><div class="il-progress" role="status" aria-live="polite">${t('Lettura delle importazioni…')}</div><div class="il-table" data-elenco></div><div data-conferma></div><p class="il-form-error" role="alert"></p></section><section data-profili><h3>${t('Profili dei fornitori')}</h3><div class="il-table" data-elenco-profili><p class="il-help">${t('Lettura dei profili…')}</p></div></section>${sezioniFoto()}<section data-esporta><h3>${t('Esporta il catalogo')}</h3><p class="il-help">${t('Tutti i prodotti letti adesso dal database, con i campi personalizzati e una riga per variante. Il CSV si reimporta così com’è: senza modifiche non cambia nulla. L’XLSX serve per leggerlo e condividerlo.')}</p><button type="button" class="btn il-secondary" data-esporta-csv>${t('Esporta CSV')}</button> <button type="button" class="btn il-secondary" data-esporta-xlsx>${t('Esporta XLSX')}</button><p class="il-progress" role="status" aria-live="polite" data-esporta-stato></p></section><footer><button type="button" class="il-primary" data-scegli-csv>${t('Importa CSV')}</button></footer>`,true);
+  const dialog=ctrl.modal(t('Importa ed esporta'),`<section data-lotti><h3>${t('Importazioni CSV')}</h3><p class="il-help">${t('Ogni importazione tiene il file d’origine (nome, peso, impronta), l’esito di ogni riga e i valori scritti. L’annullamento riporta ai valori di prima solo ciò che nessuno ha cambiato dopo.')}</p><div class="il-progress" role="status" aria-live="polite">${t('Lettura delle importazioni…')}</div><div class="il-table" data-elenco></div><div data-conferma></div><p class="il-form-error" role="alert"></p></section><section data-blocchi><h3>${t('Modifiche in blocco')}</h3><p class="il-help">${t('Ogni modifica in blocco tiene l’azione, l’esito di ogni prodotto e i valori di prima. L’annullamento riporta ai valori di prima solo ciò che nessuno ha cambiato dopo; una conferma dei prezzi si ritira solo se nessuno ha pubblicato il prodotto o confermato di nuovo.')}</p><div class="il-progress" role="status" aria-live="polite">${t('Lettura delle modifiche in blocco…')}</div><div class="il-table" data-elenco-blocchi></div><div data-conferma></div><p class="il-form-error" role="alert"></p></section><section data-profili><h3>${t('Profili dei fornitori')}</h3><div class="il-table" data-elenco-profili><p class="il-help">${t('Lettura dei profili…')}</p></div></section>${sezioniFoto()}<section data-esporta><h3>${t('Esporta il catalogo')}</h3><p class="il-help">${t('Tutti i prodotti letti adesso dal database, con i campi personalizzati e una riga per variante. Il CSV si reimporta così com’è: senza modifiche non cambia nulla. L’XLSX serve per leggerlo e condividerlo.')}</p><button type="button" class="btn il-secondary" data-esporta-csv>${t('Esporta CSV')}</button> <button type="button" class="btn il-secondary" data-esporta-xlsx>${t('Esporta XLSX')}</button><p class="il-progress" role="status" aria-live="polite" data-esporta-stato></p></section><footer><button type="button" class="il-primary" data-scegli-csv>${t('Importa CSV')}</button></footer>`,true);
   const stato=dialog.querySelector('[data-lotti] .il-progress'),errore=dialog.querySelector('[data-lotti] .il-form-error');
+  // Ogni sezione con un elenco di lotti (importazioni CSV e modifiche in blocco) ha il suo stato, errore e riquadro di conferma.
+  const sezione=el=>{const s=el.closest('[data-blocchi]')??dialog.querySelector('[data-lotti]');return {box:s.querySelector('[data-conferma]'),stato:s.querySelector('.il-progress'),errore:s.querySelector('.il-form-error')};};
   dialog.querySelector('[data-scegli-csv]').onclick=()=>{dialog.close();ctrl.importChoose?.();};
   const carica=async()=>{
     try{
@@ -51,13 +63,23 @@ export async function apriStrumenti(ctrl,api){
       stato.textContent=lotti.length?'':t('Nessuna importazione registrata finora.');
     }catch(e){stato.textContent='';errore.textContent=e.message;}
   };
+  const blocchi=dialog.querySelector('[data-blocchi]'),statoBlocchi=blocchi.querySelector('.il-progress');
+  const caricaBlocchi=async()=>{
+    try{
+      const {lotti}=await api('/api/m/ishtar/lotti?tipo=blocco'),campi=ctrl.data?.fields;
+      blocchi.querySelector('[data-elenco-blocchi]').innerHTML=lotti.length?`<table><thead><tr><th>${t('Quando')}</th><th>${t('Modifica')}</th><th>${t('Prodotti')}</th><th>${t('Esito')}</th><th>${t('Stato')}</th><th></th></tr></thead><tbody>${lotti.map(l=>rigaBlocco(l,campi)).join('')}</tbody></table>`:'';
+      statoBlocchi.textContent=lotti.length?'':t('Nessuna modifica in blocco registrata finora.');
+    }catch(e){statoBlocchi.textContent='';blocchi.querySelector('.il-form-error').textContent=e.message;}
+  };
   dialog.addEventListener('click',async e=>{
     const esito=e.target.closest('[data-esito]'),annulla=e.target.closest('[data-annulla]');
-    if(esito){esito.disabled=true;errore.textContent='';try{await scaricaEsito(ctrl,api,esito.dataset.esito);}catch(err){errore.textContent=err.message;}finally{esito.disabled=false;}return;}
+    if(esito){const {errore}=sezione(esito);esito.disabled=true;errore.textContent='';try{await scaricaEsito(ctrl,api,esito.dataset.esito);}catch(err){errore.textContent=err.message;}finally{esito.disabled=false;}return;}
     if(!annulla)return;
     // Conferma nella stessa finestra: cosa succede e cosa resta, prima di scrivere.
-    const id=annulla.dataset.annulla,box=dialog.querySelector('[data-conferma]');
-    box.innerHTML=`<p><b>${t('Annullare l’importazione di «{file}»?',{file:h(annulla.dataset.nome)})}</b> ${t('I valori scritti tornano a quelli di prima dove nessuno li ha cambiati dopo; i prodotti creati e rimasti intatti, senza vendite né riserve, vengono tolti. Il resto resta ed è indicato nel resoconto.')}</p><footer><button type="button" class="btn il-secondary" data-no>${t('Non annullare')}</button><button type="button" class="btn btn--primary il-primary" data-si>${t('Annulla importazione')}</button></footer>`;
+    const id=annulla.dataset.annulla,blocco=annulla.hasAttribute('data-blocco'),{box,stato,errore}=sezione(annulla);
+    const domanda=blocco?`<b>${t('Annullare la modifica in blocco «{azione}»?',{azione:h(annulla.dataset.nome)})}</b> ${t('I valori scritti tornano a quelli di prima dove nessuno li ha cambiati dopo; una conferma dei prezzi si ritira se nessuno ha pubblicato il prodotto o confermato di nuovo. Il resto resta ed è indicato nel resoconto.')}`
+      :`<b>${t('Annullare l’importazione di «{file}»?',{file:h(annulla.dataset.nome)})}</b> ${t('I valori scritti tornano a quelli di prima dove nessuno li ha cambiati dopo; i prodotti creati e rimasti intatti, senza vendite né riserve, vengono tolti. Il resto resta ed è indicato nel resoconto.')}`;
+    box.innerHTML=`<p>${domanda}</p><footer><button type="button" class="btn il-secondary" data-no>${t('Non annullare')}</button><button type="button" class="btn btn--primary il-primary" data-si>${blocco?t('Annulla modifica'):t('Annulla importazione')}</button></footer>`;
     box.querySelector('[data-no]').onclick=()=>{box.innerHTML='';};
     box.querySelector('[data-si]').onclick=async ev=>{
       ev.target.disabled=true;ctrl.busy=true;errore.textContent='';const fatte=[];
@@ -65,9 +87,11 @@ export async function apriStrumenti(ctrl,api){
         let giro;do{giro=await api(`/api/m/ishtar/lotti/${encodeURIComponent(id)}`,{annulla:true});fatte.push(...giro.fatte);stato.textContent=t('Annullamento: {n} righe ripercorse, {restano} da fare…',{n:fatte.length,restano:giro.restano});}while(giro.restano>0);
         const tolti=fatte.filter(f=>f.annullamento.esito==='rimosso').length,lasciate=fatte.filter(f=>f.annullamento.esito!=='ripristinata'&&f.annullamento.esito!=='rimosso');
         const etichetta=etichettaCampo(ctrl.data?.fields);
-        box.innerHTML=`<p>${t('Importazione annullata: {n} righe ripercorse, {tolti} prodotti tolti, {lasciate} righe lasciate in tutto o in parte.',{n:fatte.length,tolti,lasciate:lasciate.length})}</p>${lasciate.length?`<pre>${h(lasciate.slice(0,20).map(f=>`${f.sku}: ${testoAnnullamento(f.annullamento,etichetta)}`).join('\n'))}</pre>`:''}`;
-        stato.textContent='';await ctrl.leggi().catch(()=>{});await carica();
-      }catch(err){errore.textContent=dalServer(err.message)||err.message;await carica();}
+        const fatto=blocco?t('Modifica annullata. Prodotti ripercorsi: {n}; lasciati in tutto o in parte: {lasciate}.',{n:fatte.length,lasciate:lasciate.length})
+          :t('Importazione annullata: {n} righe ripercorse, {tolti} prodotti tolti, {lasciate} righe lasciate in tutto o in parte.',{n:fatte.length,tolti,lasciate:lasciate.length});
+        box.innerHTML=`<p>${fatto}</p>${lasciate.length?`<pre>${h(lasciate.slice(0,20).map(f=>`${f.sku}: ${testoAnnullamento(f.annullamento,etichetta)}`).join('\n'))}</pre>`:''}`;
+        stato.textContent='';await ctrl.leggi().catch(()=>{});await (blocco?caricaBlocchi():carica());
+      }catch(err){errore.textContent=dalServer(err.message)||err.message;await (blocco?caricaBlocchi():carica());}
       finally{ctrl.busy=false;}
     };
   });
@@ -77,7 +101,7 @@ export async function apriStrumenti(ctrl,api){
     dialog.querySelector('[data-elenco-profili]').innerHTML=ultimi.length?`<table><thead><tr><th>${t('Fornitore')}</th><th>${t('Versione')}</th><th>${t('Colonne')}</th><th>${t('Salvato')}</th></tr></thead><tbody>${ultimi.map(p=>`<tr><td><b>${h(p.fornitore)}</b></td><td>v${p.versione}${quante(p.chiave)>1?` <span class="il-help">${t('({n} versioni salvate)',{n:quante(p.chiave)})}</span>`:''}</td><td>${p.colonne.length}</td><td>${h(data(p.created_at))}</td></tr>`).join('')}</tbody></table>`:`<p class="il-help">${t('Nessun profilo: si salva dalla finestra di importazione, con «Salva come profilo».')}</p>`;
   }).catch(e=>{dialog.querySelector('[data-elenco-profili]').innerHTML=`<p class="il-form-error">${h(e.message)}</p>`;});
   fotoDalComputer(ctrl,api,dialog);fotoSenzaProdotto(ctrl,api,dialog);esportaCatalogo(api,dialog);
-  await carica();
+  await Promise.all([carica(),caricaBlocchi()]);
   return dialog;
 }
 

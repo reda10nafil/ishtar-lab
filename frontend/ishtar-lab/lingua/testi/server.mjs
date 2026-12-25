@@ -468,6 +468,9 @@ export const EN = {
   'Nome del fornitore non valido': 'Invalid supplier name',
   'Manca il nome del fornitore': 'The supplier name is missing',
   'Intestazioni ripetute nel profilo': 'Repeated headers in the profile',
+  // Ticket 06 dei piani: modifiche in blocco.
+  'Operazione non valida': 'Invalid operation',
+  'Modifica in blocco già conclusa o annullata: ripartire dall’anteprima': 'Bulk edit already finished or undone: start again from the preview',
   // Ticket 05, IMP-06: foto dei prodotti.
   'Foto troppo grande: al massimo 10 MB': 'Photo too large: 10 MB at most',
   'Il file non si legge come immagine': 'The file can’t be read as an image',

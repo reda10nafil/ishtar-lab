@@ -50,9 +50,9 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     if(!salvata){res.status(412).json({message:"Modifica non salvata: i campi personalizzati sono stati cambiati altrove.",code:"conflitto",conflitti:[]});return}
     res.json({ok:true});return
   }
-  // Riga di un'importazione CSV: solo con il lotto aperto; l'esito (anche un rifiuto) resta nel lotto (lotti/lib.ts).
+  // Riga di un'importazione CSV o di una modifica in blocco: solo con il lotto aperto; l'esito (anche un rifiuto) resta nel lotto (lotti/lib.ts).
   const rif="lotto" in input?input.lotto:undefined
-  const sku="modifica" in input?input.modifica.sku:"product" in input?input.product.sku:""
+  const sku="modifica" in input?input.modifica.sku:"product" in input?input.product.sku:"conferma" in input?input.conferma.sku:""
   if(rif) await controllaAperto(req.scope,rif)
   const registra=async(esito:"creato"|"aggiornato"|"errore"|"conflitto",prodotto_id:string|null,valori:unknown,motivo?:string)=>{
     if(!rif) return
@@ -61,9 +61,11 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
   }
   try {
     if("conferma" in input) {
-      // Verifica di un prodotto dimostrativo: importi visti dalla persona, firmati dal server (aggiornamento.ts).
-      const product=await confermaImporti(req,config,input.conferma)
-      res.json({ok:true,id:input.conferma.id,product});return
+      // Verifica di un prodotto dimostrativo: importi visti dalla persona, firmati dal server (aggiornamento.ts). In una
+      // conferma in blocco (ticket 06) il lotto tiene le conferme di prima e di dopo, che l'annullamento può ritirare.
+      const esito=await confermaImporti(req,config,input.conferma)
+      await registra("aggiornato",input.conferma.id,{conferma:{prima:esito.prima,dopo:esito.dopo,stato:esito.stato}})
+      res.json({ok:true,id:input.conferma.id,product:esito.product});return
     }
     if("modifica" in input) {
       // Modifica: solo i campi cambiati, con il valore di partenza; scorte come variazioni o conteggio (aggiornamento.ts).
@@ -87,7 +89,7 @@ export async function POST(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
     if(rif){const scheda=await schedaAttuale(req,config,id);await registra("creato",id,scheda?ridotta(scheda):null)}
     res.json({ok:true,id})
   } catch(errore) {
-    await registra(errore instanceof ConflittoModifica?"conflitto":"errore","modifica" in input?input.modifica.id:null,null,(errore as Error)?.message)
+    await registra(errore instanceof ConflittoModifica?"conflitto":"errore","modifica" in input?input.modifica.id:"conferma" in input?input.conferma.id:null,null,(errore as Error)?.message)
     if(errore instanceof ConflittoModifica){res.status(412).json({message:errore.message,code:"conflitto",conflitti:errore.conflitti});return}
     if(errore instanceof RifiutoScorte){res.status(400).json({message:errore.message,code:"scorte"});return}
     if(!(errore instanceof SalvataggioAMeta)) throw errore
