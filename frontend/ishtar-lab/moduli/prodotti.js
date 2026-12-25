@@ -17,13 +17,15 @@ import {
 import { quandoRecensione } from './recensioni.mjs';
 import { creaMagazzino, modalita } from './magazzino.js';
 import { TESTI as TM } from './magazzino.mjs';
+import { cambiaSelezione, svuotaSelezione, ascoltaSelezione, presenti } from './selezione.mjs';
 
 const RECENSIONI_IN_SCHEDA = 3;
 
 /**
  * k: { R (runtime jsx del kit), L (React), stato () => stato del kit, ora () => orologio del pannello, livello (p → out|low|ok),
  *      muta, registra, avvisa (stato, registro attività e avvisi del kit), usaEntrata, entraSchede, entraRighe, trova (animazioni),
- *      Icona, Numero, Seg, Passo, Barra, Miniatura, Vuoto, fmt: {soldi (senza decimali), decimali, perc, num} }
+ *      Icona, Numero, Seg, Passo, Barra, Miniatura, Vuoto, Spunta (casella del kit: label, checked, onChange),
+ *      fmt: {soldi (senza decimali), decimali, perc, num} }
  */
 export function creaProdotti(k) {
   const { R, L, fmt } = k;
@@ -81,6 +83,38 @@ export function creaProdotti(k) {
   ] });
 
   const sottoSku = (p, stato) => (stato === 'correnti' && p.status === 'draft' ? `${p.sku} · ${T.bozza}` : p.sku);
+
+  // ─── Modifiche in blocco (ticket 06 dei piani, CAT-05): spunte nella vista a elenco, come nella pagina Ordini ───
+  // Le tessere della griglia sono collegamenti alla scheda: non hanno una casella dentro, mostrano solo che sono scelte.
+  // La finestra con anteprima, scrittura e storico è catalogo/blocco.js (window.IshtarCatalog.blocco).
+  function usaSelezione() {
+    const [, ridisegna] = L.useReducer(n => n + 1, 0);
+    L.useEffect(() => ascoltaSelezione(ridisegna), []);
+    return presenti(k.stato().products);
+  }
+
+  const SpuntaTutti = ({ mostrati, sel }) => j('th', { style: { width: 40 }, children: j(k.Spunta, { label: T.selezionaMostrati,
+    checked: mostrati.length > 0 && mostrati.every(p => sel.has(p.id)),
+    onChange: v => cambiaSelezione(s => { for (const p of mostrati) v ? s.add(p.id) : s.delete(p.id); }) }) });
+
+  const SpuntaRiga = ({ p, sel }) => j('td', { className: 'hide-sm', onClick: e => e.stopPropagation(), children: j(k.Spunta, {
+    label: T.seleziona(p.name), checked: sel.has(p.id), onChange: v => cambiaSelezione(s => { v ? s.add(p.id) : s.delete(p.id); }) }) });
+
+  // Barra sopra l'elenco, solo con almeno un prodotto scelto. Dice anche quanti scelti non si vedono con i filtri di adesso.
+  function Blocco({ mostrati, sel }) {
+    if (!sel.size) return null;
+    const visti = new Set(mostrati.map(p => p.id)), fuori = [...sel].filter(id => !visti.has(id)).length;
+    const scelti = k.stato().products.filter(p => sel.has(p.id)), daConfermare = scelti.filter(p => nelFiltro(p, 'da-confermare'));
+    const apri = (elenco, opzioni) => window.IshtarCatalog?.blocco?.(elenco.map(p => p.id), opzioni);
+    return js('div', { className: 'bulk il-blocco', role: 'region', 'aria-label': T.prodottiSelezionati, children: [
+      j('b', { children: T.selezionati(sel.size) }),
+      fuori ? j('span', { className: 'muted', children: T.nonMostrati(fuori) }) : null,
+      js('button', { type: 'button', className: 'btn btn--sm btn--primary', onClick: () => apri(scelti), children: [j(k.Icona, { name: 'edit' }), T.modificaInBlocco] }),
+      daConfermare.length ? js('button', { type: 'button', className: 'btn btn--sm', onClick: () => apri(daConfermare, { azione: { tipo: 'conferma' } }),
+        children: [j(k.Icona, { name: 'check' }), T.confermaPrezzi(daConfermare.length)] }) : null,
+      j('button', { type: 'button', className: 'btn btn--sm btn--ghost', onClick: svuotaSelezione, children: T.annullaSelezione }),
+    ] });
+  }
 
   // ─── Inventario ───
   const Riquadro = ({ icona, tono, nome, valore, formato, sotto }) => js('div', { className: 'ostat glass', children: [
@@ -214,6 +248,9 @@ export function creaProdotti(k) {
 
   return {
     testi: T, conti, Ordina, Venduti, Scorte, Rifornimento, DaSempre, Recensioni, nelFiltro, sottoSku, durata,
+    usaSelezione, SpuntaTutti, SpuntaRiga, Blocco,
+    // Scelta «Prezzi da confermare» nel filtro di stato: solo se serve, o se è quella scelta adesso.
+    statoDaConfermare: (prodotti, stato) => (stato === 'da-confermare' || prodotti.some(p => nelFiltro(p, 'da-confermare')) ? [{ id: 'da-confermare', label: T.prezziDaConfermare }] : []),
     ordina: (elenco, criterio, c) => ordinaProdotti(elenco, criterio, c.mappa),
     ultimi14: id => pezziAlGiorno(k.stato(), k.ora(), id, 14),
     // Il livello si legge anche nel testo, non solo dal colore dell'etichetta.

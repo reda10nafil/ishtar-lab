@@ -17,8 +17,13 @@ const scaffale = p => Math.max(0, num(p?.stock));
 const collatore = () => new Intl.Collator(locale(), { sensitivity: 'base', numeric: true });
 const pezziDi = (venduti, p) => venduti?.get(p.id)?.pezzi ?? 0;
 
-/** Filtro per stato: «correnti» sono gli attivi e le bozze, cioè tutto tranne gli archiviati. */
-export const nelFiltro = (p, stato) => (stato === 'correnti' ? p.status !== 'archived' : p.status === stato);
+/**
+ * Filtro per stato: «correnti» sono gli attivi e le bozze, cioè tutto tranne gli archiviati. «da-confermare» (ticket 06
+ * dei piani): i prodotti dimostrativi con prezzo o costo ancora da confermare, in qualunque stato.
+ */
+export const nelFiltro = (p, stato) => (stato === 'correnti' ? p.status !== 'archived'
+  : stato === 'da-confermare' ? p.verifica?.prezzo?.vero === false || p.verifica?.costo?.vero === false
+  : p.status === stato);
 
 /** Elenco ordinato: 'venduti' (pezzi negli ultimi 30 giorni), 'prezzo' (dal più alto) o 'nome'. A parità resta l'ordine di partenza. */
 export function ordinaProdotti(elenco, criterio, venduti) {
@@ -110,6 +115,16 @@ export const TESTI = {
   sottotitolo: (articoli, inVendita) => (articoli === 1 ? t('1 articolo · {v} in vendita · catalogo Ishtar Lab', { v: inVendita }) : t('{n} articoli · {v} in vendita · catalogo Ishtar Lab', { n: articoli, v: inVendita })),
   // Catalogo
   attiviEBozze: t('Attivi e bozze'),
+  prezziDaConfermare: t('Prezzi da confermare'),
+  // Selezione per le modifiche in blocco (ticket 06 dei piani)
+  selezionati: n => (n === 1 ? t('1 selezionato') : t('{n} selezionati', { n })),
+  nonMostrati: n => (n === 1 ? t('1 non mostrato con questi filtri') : t('{n} non mostrati con questi filtri', { n })),
+  modificaInBlocco: t('Modifica in blocco'),
+  confermaPrezzi: n => t('Conferma prezzi ({n})', { n }),
+  annullaSelezione: t('Annulla selezione'),
+  selezionaMostrati: t('Seleziona tutti i prodotti mostrati'),
+  seleziona: nome => t('Seleziona {nome}', { nome }),
+  prodottiSelezionati: t('Prodotti selezionati'),
   ordina: t('Ordina'),
   criteri: [['venduti', t('Più venduti')], ['prezzo', t('Prezzo, dal più alto')], ['nome', t('Nome')]],
   venduti30: n => (n === 1 ? t('1 venduto · 30 g') : t('{n} venduti · 30 g', { n })),

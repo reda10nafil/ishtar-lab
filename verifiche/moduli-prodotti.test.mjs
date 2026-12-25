@@ -10,6 +10,8 @@ import { vendutiPerProdotto, pezziAlGiorno, piuRedditizi } from '../frontend/ish
 import { registraModifica, conModificheInAttesa } from '../frontend/ishtar-lab/catalogo/collegamento.mjs';
 import { dizionari, traduciDaInglese } from '../frontend/ishtar-lab/lingua/lingua.mjs';
 import { MODIFICHE_T17 } from '../tools/bundle-t17.mjs';
+import { MODIFICHE_P06 } from '../tools/bundle-p06.mjs';
+import { superata } from './aiuto-bundle.mjs';
 
 const ORA = new Date(2026, 9, 30, 10, 24).getTime(), G = 86400000;
 const p = (id, x = {}) => ({ id, name: id, kind: 'Borse', status: 'draft', stock: 0, reorder: 5, incoming: 0, price: 10, cost: 4, ...x });
@@ -154,13 +156,19 @@ const BUNDLE = 'products-DkARKCT7.js';
 const testo = readFileSync(new URL(`../frontend/ishtar-lab/assets/${BUNDLE}`, import.meta.url), 'utf8');
 
 test('bundle servito: modifiche del ticket presenti una volta, tabella vecchia e parole della cereria tolte', () => {
-  for (const [, a] of MODIFICHE_T17[BUNDLE]) if (a) assert.equal(testo.split(a).length - 1, 1, a.slice(0, 80));
+  for (const [, a] of MODIFICHE_T17[BUNDLE]) if (a && !superata(BUNDLE, a, MODIFICHE_P06)) assert.equal(testo.split(a).length - 1, 1, a.slice(0, 80));
   for (const via of ['function ee(', 'Pour', 'workshop list', 'in pounds', '` products`', 'items · Ishtar']) assert.ok(!testo.includes(via), via);
 });
 
 test('argomenti di creaProdotti(): ogni nome locale è il componente atteso del kit', () => {
   const m = testo.match(/import\{([^}]*)\}from"\.\/kit-BLRx7j0_\.js"/);
   const kit = Object.fromEntries(m[1].split(',').map(x => x.split(' as ')).map(([esp, loc]) => [loc ?? esp, esp]));
-  const attesi = { H: 'wt', T: 'gt', h: 'Tt', O: 'it', S: 'dt', i: 'F', I: 'q', D: 'i', E: 'h', z: 'v', A: 'l', n: 'C', P: 'o', a: 'H', g: 'V', v: 'W', e: 'B' };
+  const attesi = { H: 'wt', T: 'gt', h: 'Tt', O: 'it', S: 'dt', i: 'F', I: 'q', D: 'i', E: 'h', z: 'v', A: 'l', n: 'C', P: 'o', a: 'H', g: 'V', v: 'W', e: 'B', L: 'r' };
   for (const [loc, esp] of Object.entries(attesi)) assert.equal(kit[loc], esp, loc);
+});
+
+// Ticket 06 dei piani (CAT-05): spunte, barra e filtro «Prezzi da confermare» nel bundle; la casella è la Check del kit (`r`).
+test('bundle servito: selezione per le modifiche in blocco presente una volta', () => {
+  for (const [, a] of MODIFICHE_P06[BUNDLE]) assert.equal(testo.split(a).length - 1, 1, a.slice(0, 80));
+  assert.ok(testo.includes('Spunta:L,'), 'casella del kit passata a creaProdotti');
 });

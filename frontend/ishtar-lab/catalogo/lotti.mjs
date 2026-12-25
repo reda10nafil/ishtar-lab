@@ -11,13 +11,18 @@ export async function improntaFile(byte){
 
 export const nomeEsito=k=>({creato:t('creato'),aggiornato:t('aggiornato'),invariato:t('invariato'),saltato:t('saltato'),errore:t('errore'),conflitto:t('conflitto')}[k]??k);
 const motivoAnnullamento=k=>({cambiato:t('cambiato dopo l’importazione'),'senza-prima':t('nessun valore di prima'),scorte:t('scorte da cambiare dal Magazzino'),
-  assente:t('prodotto non più presente'),modificato:t('modificato dopo l’importazione'),venduto:t('venduto o riservato'),errore:t('errore')}[k]??k);
+  assente:t('prodotto non più presente'),modificato:t('modificato dopo l’importazione'),venduto:t('venduto o riservato'),errore:t('errore'),
+  // Modifiche in blocco (ticket 06): conferma ritirata solo se è ancora quella del lotto; stato che riporterebbe in vendita un dimostrativo.
+  pubblicato:t('pubblicato dopo la conferma'),confermato:t('confermato di nuovo dopo'),'da-verificare':t('prezzo dimostrativo da confermare')}[k]??k);
 
 const valore=v=>v===null||v===undefined||v===''?t('vuoto'):Array.isArray(v)?v.join(' '):typeof v==='object'?JSON.stringify(v):String(v);
 
 /** Valori scritti da una riga aggiornata: «prezzo: 100 → 120; scorte: 5 → 8». */
 export function valoriRiga(r,etichetta=k=>k){
   if(r.esito!=='aggiornato'||!r.valori)return '';
+  // Conferma in blocco (ticket 06): gli importi confermati; il costo c'è solo per chi vede i margini (lo toglie il server).
+  if(r.valori.conferma){const d=r.valori.conferma.dopo||{},parti=[];
+    if(d.prezzo)parti.push(t('prezzo confermato: {valore}',{valore:d.prezzo.valore}));if(d.costo)parti.push(t('costo confermato: {valore}',{valore:d.costo.valore}));return parti.join('; ');}
   const parti=Object.entries(r.valori.campi||{}).map(([k,c])=>`${etichetta(k)}: ${valore(c.prima)} → ${valore(c.dopo)}`);
   if(r.valori.scorte)parti.push(`${etichetta('stock')}: ${r.valori.scorte.prima} → ${r.valori.scorte.dopo}`);
   return parti.join('; ');

@@ -6,20 +6,23 @@ import { IMPORTAZIONI_MODULE } from "../../../../modules/importazioni"
 import type ImportazioniModuleService from "../../../../modules/importazioni/service"
 import { invalido } from "../../../utili"
 import { inFila } from "../../carte-regalo/comune"
-import { leggiOfferte, rimuoviOfferte } from "../../catalogo/comune/offerte"
-import { aggiornaProdotto, ATTESA_LUCCHETTO, ConflittoModifica, RifiutoScorte, schedaAttuale } from "../catalogo/aggiornamento"
+import { CHIAVE_CONFERME, confermeDi, DA_VERIFICARE } from "../../catalogo/comune/conferme"
+import { aggiornaOfferta, leggiOfferte, rimuoviOfferte } from "../../catalogo/comune/offerte"
+import { aggiornaProdotto, ATTESA_LUCCHETTO, ConflittoModifica, leggiProdotto, RifiutoScorte, schedaAttuale } from "../catalogo/aggiornamento"
 import type { Modifica } from "../catalogo/schema"
-import { esitoInverse, FATTE, intatto, inverse, perVista, type Annullamento, type Esito, type ValoriAggiornamento } from "./regole"
-import type { ApriLotto, RifLotto } from "./schema"
+import { diConferma, esitoInverse, FATTE, intatto, inverse, motivoRitiro, perVista, type Annullamento, type Esito, type ValoriAggiornamento, type ValoriConferma } from "./regole"
+import type { ApriBlocco, ApriLotto, RifLotto } from "./schema"
 
 export const LOTTO_CHIUSO = "Importazione già conclusa o annullata: ricaricare il file per importarlo di nuovo"
 export const LOTTO_ASSENTE = "Importazione non trovata"
+export const BLOCCO_CHIUSO = "Modifica in blocco già conclusa o annullata: ripartire dall’anteprima"
 export const GIA_ANNULLATO = "Importazione già annullata"
 /** Righe annullate per richiesta: il pannello ripete finché non ne restano (un lotto lungo non tiene ferma una sola richiesta). */
 export const PER_RICHIESTA = 50
 
 type Configurazione = { seller_id: string; categories: { id: string; name: string }[]; fields?: any[] }
-export type Lotto = { id: string; stato: "aperto" | "concluso" | "annullato"; impronta: string; created_at: Date | string; [k: string]: unknown }
+export type Origine = "csv" | "blocco"
+export type Lotto = { id: string; stato: "aperto" | "concluso" | "annullato"; impronta: string; origine?: Origine; created_at: Date | string; [k: string]: unknown }
 export type Riga = { id: string; lotto_id: string; riga: number; sku: string; esito: Esito; motivo: string | null; prodotto_id: string | null; valori: any; annullamento: string | null }
 
 export const servizio = (scope: MedusaContainer) => scope.resolve<ImportazioniModuleService>(IMPORTAZIONI_MODULE)
@@ -41,12 +44,33 @@ export const righeDel = async (scope: MedusaContainer, id: string) =>
 export async function apriLotto(req: AuthenticatedMedusaRequest, dati: ApriLotto) {
   return inFila(req, `ishtar-lotto-file:${dati.impronta}`, async () => {
     const s = servizio(req.scope)
-    const [aperto] = (await s.listLottoCsvs({ impronta: dati.impronta, stato: "aperto" }, { order: { created_at: "DESC" }, take: 1 })) as unknown as Lotto[]
-    if (aperto) {
-      const righe = await righeDel(req.scope, aperto.id)
-      return { lotto: aperto, ripreso: true, fatte: righe.filter((r) => FATTE.includes(r.esito)).map((r) => r.riga) }
-    }
-    const [nuovo] = (await s.createLottoCsvs([{ ...dati, stato: "aperto", creato_da: req.auth_context.actor_id }])) as unknown as Lotto[]
+    const [aperto] = (await s.listLottoCsvs({ impronta: dati.impronta, stato: "aperto", origine: "csv" }, { order: { created_at: "DESC" }, take: 1 })) as unknown as Lotto[]
+    if (aperto) return { lotto: aperto, ripreso: true, fatte: await fatteDel(req.scope, aperto.id) }
+    const [nuovo] = (await s.createLottoCsvs([{ ...dati, origine: "csv", stato: "aperto", creato_da: req.auth_context.actor_id }])) as unknown as Lotto[]
+    return { lotto: nuovo, ripreso: false, fatte: [] as number[] }
+  }, ATTESA_LUCCHETTO)
+}
+
+const fatteDel = async (scope: MedusaContainer, id: string) => (await righeDel(scope, id)).filter((r) => FATTE.includes(r.esito)).map((r) => r.riga)
+
+/** Nome con cui una modifica in blocco compare dove i lotti hanno il nome del file: il pannello la descrive da `mappatura.azione`. */
+export const NOME_BLOCCO = "Modifica in blocco"
+
+/**
+ * Lotto di una modifica in blocco (ticket 06, CAT-05): l'id dell'operazione, scelto dal pannello, sta al posto
+ * dell'impronta del file. La stessa operazione rimandata (risposta persa) ritrova il suo lotto, se ancora aperto; una
+ * modifica in blocco interrotta non si riprende ma si conclude, e le righe già scritte restano annullabili.
+ */
+export async function apriBlocco(req: AuthenticatedMedusaRequest, dati: ApriBlocco) {
+  return inFila(req, `ishtar-lotto-file:${dati.operazione}`, async () => {
+    const s = servizio(req.scope)
+    const [esistente] = (await s.listLottoCsvs({ impronta: dati.operazione, origine: "blocco" }, { take: 1 })) as unknown as Lotto[]
+    if (esistente && esistente.stato !== "aperto") throw invalido(BLOCCO_CHIUSO)
+    if (esistente) return { lotto: esistente, ripreso: true, fatte: await fatteDel(req.scope, esistente.id) }
+    const [nuovo] = (await s.createLottoCsvs([{
+      origine: "blocco", nome_file: NOME_BLOCCO, peso: 0, impronta: dati.operazione, codifica: "", separatore: "",
+      mappatura: { azione: dati.azione }, righe_totali: dati.righe_totali, stato: "aperto", creato_da: req.auth_context.actor_id,
+    }])) as unknown as Lotto[]
     return { lotto: nuovo, ripreso: false, fatte: [] as number[] }
   }, ATTESA_LUCCHETTO)
 }
@@ -99,9 +123,12 @@ async function conteggi(scope: MedusaContainer, ids: string[]) {
   return per
 }
 
-/** Lotti dal più recente, con i conteggi: impronta e origine del file, chi l'ha avviato (id, non l'email). */
-export async function elencoLotti(scope: MedusaContainer) {
-  const lotti = (await servizio(scope).listLottoCsvs({}, { order: { created_at: "DESC" }, take: 50 })) as unknown as Lotto[]
+/**
+ * Lotti dal più recente, con i conteggi: impronta e origine del file, chi l'ha avviato (id, non l'email). Le importazioni
+ * CSV e le modifiche in blocco (ticket 06) sono due elenchi distinti.
+ */
+export async function elencoLotti(scope: MedusaContainer, origine: Origine = "csv") {
+  const lotti = (await servizio(scope).listLottoCsvs({ origine }, { order: { created_at: "DESC" }, take: 50 })) as unknown as Lotto[]
   const per = await conteggi(scope, lotti.map((l) => l.id))
   return lotti.map((l) => ({ ...l, conteggi: per.get(l.id) ?? {} }))
 }
@@ -133,11 +160,34 @@ async function annullaAggiornamento(req: AuthenticatedMedusaRequest, config: Con
       await aggiornaProdotto(req, config, m)
       ripristinati.push(passo.campo)
     } catch (errore) {
-      const motivo = errore instanceof ConflittoModifica ? "cambiato" : errore instanceof RifiutoScorte ? "scorte" : (errore as Error).message === "Prodotto Ishtar non trovato" ? "assente" : "errore"
+      const messaggio = (errore as Error).message
+      const motivo = errore instanceof ConflittoModifica ? "cambiato" : errore instanceof RifiutoScorte ? "scorte" : messaggio === "Prodotto Ishtar non trovato" ? "assente" : messaggio === DA_VERIFICARE ? "da-verificare" : "errore"
       lasciati.push({ campo: passo.campo, motivo })
     }
   }
   return esitoInverse(ripristinati, lasciati)
+}
+
+/**
+ * Conferma in blocco (ticket 06): si ritira rimettendo le conferme di prima, sotto il lucchetto del prodotto, solo se sono
+ * ancora quelle scritte dal lotto e il prodotto non è stato pubblicato dopo (regole.ts, `motivoRitiro`).
+ */
+async function annullaConferma(req: AuthenticatedMedusaRequest, config: Configurazione, r: Riga & { valori: ValoriConferma }): Promise<Annullamento> {
+  const id = r.prodotto_id
+  if (!id) return { esito: "lasciata", motivo: "assente" }
+  return inFila(req, `ishtar-prodotto:${id}`, async (): Promise<Annullamento> => {
+    let letto: Awaited<ReturnType<typeof leggiProdotto>>
+    try {
+      letto = await leggiProdotto(req, config, id)
+    } catch {
+      return { esito: "lasciata", motivo: "assente" }
+    }
+    const motivo = motivoRitiro(confermeDi(letto.offerta.metadata), r.valori, String(letto.prodotto.status))
+    if (motivo) return { esito: "lasciata", motivo }
+    // I metadati dell'offerta si uniscono al primo livello: si riscrive solo la chiave delle conferme.
+    await aggiornaOfferta(req.scope, letto.offerta, { metadata: { [CHIAVE_CONFERME]: r.valori.conferma.prima } }, req.auth_context.actor_id)
+    return { esito: "ripristinata", ripristinati: ["conferma"], lasciati: [] }
+  }, ATTESA_LUCCHETTO)
 }
 
 /** Un prodotto creato dal lotto si toglie solo se è ancora come il lotto l'ha creato, senza vendite né riserve. */
@@ -171,7 +221,8 @@ export async function annullaLotto(req: AuthenticatedMedusaRequest, config: Conf
     if (l.stato !== "annullato") await s.updateLottoCsvs([{ id, stato: "annullato", annullato_il: new Date(), annullato_da: req.auth_context.actor_id }])
     const fatte: { riga: number; sku: string; annullamento: Annullamento }[] = []
     for (const r of daFare.slice(0, PER_RICHIESTA)) {
-      const esito = r.esito === "aggiornato" ? await annullaAggiornamento(req, config, r) : await annullaCreazione(req, config, r)
+      const esito = r.esito === "creato" ? await annullaCreazione(req, config, r)
+        : diConferma(r.valori) ? await annullaConferma(req, config, r as Riga & { valori: ValoriConferma }) : await annullaAggiornamento(req, config, r)
       await s.updateRigaCsvs([{ id: r.id, annullamento: JSON.stringify(esito) }])
       fatte.push({ riga: r.riga, sku: r.sku, annullamento: esito })
     }

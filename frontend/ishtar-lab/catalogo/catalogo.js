@@ -5,6 +5,7 @@ import {destinazione,DESTINAZIONI,prodottoDaRiga,campiCambiati,convenzioneColonn
 import {improntaFile} from './lotti.mjs';
 import {DA_ASSEGNARE,ultimeVersioni,colonneProfilo,applicaProfilo,profiloPerFile} from './profili.mjs';
 import {apriStrumenti,scaricaEsito,caricaFoto} from './strumenti.js';
+import {apriBlocco} from './blocco.js';
 import {impronta,differenze,decidi,firmaProdotti,soloCampi} from './sincronizza.mjs';
 import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda} from './collegamento.mjs';
 import {applicaStrato,registraStrato,leggiStrato,salvaStrato} from './demo.mjs';
@@ -469,6 +470,8 @@ if(!window.IshtarCatalog){
   controller.importChoose=()=>{if(fermoInDemo())return;const file=controller.querySelector('.il-file');file.value='';file.click();};
   // «Importa ed esporta»: importazioni precedenti, resoconti e annullamento (ticket 05); solo con i dati reali.
   controller.strumenti=()=>{if(fermoInDemo())return;apriStrumenti(controller,api).catch(e=>controller.notice(e.message,true));};
+  // Modifiche in blocco (piani, ticket 06): dalla barra dei prodotti scelti nel Catalogo (moduli/prodotti.js).
+  controller.blocco=(ids,opzioni)=>{if(fermoInDemo())return;apriBlocco(controller,api,ids,opzioni).catch(e=>controller.notice(e.message,true));};
   document.body.append(controller);
 }
 export default function Products(props){return runtime().jsx(OriginalProducts,props);}

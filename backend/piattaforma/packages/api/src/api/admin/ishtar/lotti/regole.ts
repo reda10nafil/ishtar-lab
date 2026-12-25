@@ -1,3 +1,4 @@
+import type { Conferme } from "../../catalogo/comune/conferme"
 import type { Modifica } from "../catalogo/schema"
 
 /*
@@ -72,13 +73,32 @@ export function inverse(valori: ValoriAggiornamento) {
   return { passi, senza }
 }
 
-/** Il costo d'acquisto non esce verso chi non vede i margini, nemmeno nel resoconto di un lotto. */
+/** Il costo d'acquisto non esce verso chi non vede i margini, nemmeno nel resoconto di un lotto o di una conferma in blocco. */
 export function perVista<T extends { valori?: unknown }>(riga: T, conMargini: boolean): T {
   if (conMargini || !riga.valori || typeof riga.valori !== "object") return riga
   const v = structuredClone(riga.valori) as Scheda
   if (v.campi && typeof v.campi === "object") delete v.campi.cost
   if ("cost" in v) delete v.cost
+  if (v.conferma && typeof v.conferma === "object") for (const k of ["prima", "dopo"]) if (v.conferma[k] && typeof v.conferma[k] === "object") delete v.conferma[k].costo
   return { ...riga, valori: v }
+}
+
+/**
+ * Conferma degli importi di un dimostrativo registrata in un lotto (ticket 06): le conferme dell'offerta prima e dopo
+ * (valore, chi, quando) e lo stato del prodotto in quel momento. Servono al ritiro dell'annullamento.
+ */
+export type ValoriConferma = { conferma: { prima: Conferme; dopo: Conferme; stato: string } }
+export const diConferma = (valori: unknown): valori is ValoriConferma =>
+  Boolean(valori) && typeof valori === "object" && typeof (valori as ValoriConferma).conferma?.stato === "string"
+
+/**
+ * Si può ritirare la conferma del lotto? Solo se le conferme dell'offerta sono ancora esattamente quelle scritte dal lotto
+ * (stesso valore, chi e quando) e il prodotto non è stato pubblicato dopo: altrimenti il motivo per cui resta.
+ */
+export function motivoRitiro(attuali: Conferme, valori: ValoriConferma, statoOra: string): string | null {
+  if (stabile(attuali) !== stabile(valori.conferma.dopo)) return "confermato"
+  if (statoOra === "published" && valori.conferma.stato !== "published") return "pubblicato"
+  return null
 }
 
 export type Annullamento = { esito: "ripristinata" | "in parte" | "lasciata" | "rimosso"; ripristinati?: string[]; lasciati?: { campo: string; motivo: string }[]; motivo?: string }

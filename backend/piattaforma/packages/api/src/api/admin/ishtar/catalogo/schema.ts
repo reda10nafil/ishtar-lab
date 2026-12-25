@@ -9,7 +9,8 @@ import { RifLotto } from "../lotti/schema"
  * - `fields` con `prima`: configurazione dei campi personalizzati, rifiutata se nel frattempo è cambiata altrove.
  * - `conferma`: verifica di un prodotto dimostrativo, con gli importi che la persona ha visto (412 se intanto sono
  *   cambiati); chi e quando li scrive il server (catalogo/comune/dimostrativi.ts).
- * `lotto` (facoltativo, con `product` o `modifica`): riga di un'importazione CSV; il server ne registra l'esito (lotti/).
+ * `lotto` (facoltativo, con `product`, `modifica` o `conferma`): riga di un'importazione CSV o di una modifica in blocco
+ * (ticket 06); il server ne registra l'esito (lotti/).
  * Un `product` con id o `fields` senza `prima` arrivano da una finestra del pannello con il codice di prima, che
  * riscriverebbe la scheda intera: vengono rifiutati con l'invito a ricaricare la pagina.
  */
@@ -91,6 +92,6 @@ export type Conferma = z.infer<typeof Conferma>
 export const Body = z.union([
   z.object({ product: Product, lotto: RifLotto.optional() }),
   z.object({ modifica: Modifica, lotto: RifLotto.optional() }),
-  z.object({ conferma: Conferma }),
+  z.object({ conferma: Conferma, lotto: RifLotto.optional() }),
   z.object({ fields: z.array(Field).max(100), prima: z.array(z.record(z.string(), z.unknown())).max(100).optional() }),
 ])

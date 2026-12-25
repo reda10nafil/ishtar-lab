@@ -29,6 +29,27 @@ export const ApriLotto = z.object({
 })
 export type ApriLotto = z.infer<typeof ApriLotto>
 
+/**
+ * Modifica in blocco del catalogo (ticket 06, CAT-05): l'azione scelta nel pannello, conservata con il lotto per lo
+ * storico. Ogni prodotto passa poi da /admin/ishtar/catalogo con `lotto`, con i suoi controlli (valore di partenza, campi,
+ * dimostrativi): qui c'è solo la descrizione di ciò che si è chiesto.
+ */
+export const AzioneBlocco = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("stato"), valore: z.enum(["draft", "active", "archived"]) }),
+  z.object({ tipo: z.literal("prezzo"), modo: z.enum(["imposta", "aumenta", "diminuisci"]), valore: z.number().finite().min(0).max(1_000_000) }),
+  z.object({ tipo: z.literal("attributo"), campo: z.string().max(90), valore: z.union([z.string().max(20000), z.number().finite(), z.boolean()]) }),
+  z.object({ tipo: z.literal("conferma") }),
+])
+
+/** Apertura del lotto di una modifica in blocco: l'id dell'operazione (scelto dal pannello) prende il posto dell'impronta. */
+export const ApriBlocco = z.object({
+  tipo: z.literal("blocco"),
+  operazione: z.string().regex(/^[0-9a-f]{64}$/, "Operazione non valida"),
+  righe_totali: z.number().int().min(1).max(1000),
+  azione: AzioneBlocco,
+})
+export type ApriBlocco = z.infer<typeof ApriBlocco>
+
 /** Righe che il pannello registra da sé: senza scrittura (invariate, saltate) o fallite prima di arrivare al server. */
 export const RigaDalPannello = z.object({
   riga: z.number().int().min(2).max(10001),

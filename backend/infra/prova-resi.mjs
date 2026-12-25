@@ -8,10 +8,11 @@
 // pannello con ripresa, esito per riga e annullamento, e profili dei fornitori; `foto`, foto dei prodotti con registro e
 // pulizia di quelle senza prodotto (piani, ticket 05: i file creati nell'archivio condiviso si tolgono alla fine, anche
 // dal lancio con i prefissi che la prova scrive nel file d'uscita); `esporta`, esportazione del catalogo con una riga per
-// variante (piani, ticket 05). Girano su una COPIA temporanea del
+// variante (piani, ticket 05); `blocco`, modifiche in blocco del catalogo con storico e annullamento, compresa la conferma
+// in blocco dei prezzi dimostrativi (piani, ticket 06). Girano su una COPIA temporanea del
 // database e con un Redis temporaneo: un reso ricevuto non si annulla e gli ordini non si cancellano, quindi nel database
 // vero resterebbero per sempre. Alla fine copia e Redis spariscono; il database vero si legge soltanto (pg_dump).
-// Uso, dalla radice: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta]. Servono i servizi accesi. Da rifare dopo un aggiornamento di Medusa.
+// Uso, dalla radice: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta|blocco]. Servono i servizi accesi. Da rifare dopo un aggiornamento di Medusa.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +45,7 @@ async function togliFileDiProva(env, prefisso) {
 }
 
 const quale = process.argv[2] ?? 'resi';
-if (!['resi', 'bozze-chat', 'quadratura', 'concorrenza', 'magazzino', 'dimostrativi', 'importa-console', 'lotti', 'foto', 'esporta'].includes(quale)) throw new Error('Uso: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta]');
+if (!['resi', 'bozze-chat', 'quadratura', 'concorrenza', 'magazzino', 'dimostrativi', 'importa-console', 'lotti', 'foto', 'esporta', 'blocco'].includes(quale)) throw new Error('Uso: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta|blocco]');
 const cartella = mkdtempSync(path.join(tmpdir(), 'ishtar-prova-')), uscita = path.join(cartella, 'dati.json');
 const env = verificaIsolamento();
 let esito = 1;
@@ -58,7 +59,7 @@ try {
   const api = path.join(RADICE, 'piattaforma', 'packages', 'api');
   const medusa = path.join(api, 'node_modules', '@medusajs', 'cli', 'cli.js');
   const lancia = (...args) => spawnSync(process.execPath, [medusa, ...args], {
-    cwd: api, encoding: 'utf8', windowsHide: true, timeout: ['importa-console', 'lotti', 'foto', 'esporta'].includes(quale) ? 300_000 : 110_000,
+    cwd: api, encoding: 'utf8', windowsHide: true, timeout: ['importa-console', 'lotti', 'foto', 'esporta', 'blocco'].includes(quale) ? 300_000 : 110_000,
     // SMTP su una porta chiusa: da qui non parte nessuna email, nemmeno verso la casella di prova.
     env: { ...process.env, ...env, DATABASE_URL: String(copia), REDIS_URL: `redis://127.0.0.1:${porta}`, SMTP_PORT: '9', ISHTAR_PROVA_USCITA: uscita },
   });

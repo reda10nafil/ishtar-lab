@@ -49,7 +49,8 @@ export async function nomiConferme(req: AuthenticatedMedusaRequest, offerte: { m
   return new Map((data as { id: string; email: string }[]).map((u) => [u.id, u.email]))
 }
 
-async function leggiProdotto(req: AuthenticatedMedusaRequest, config: Configurazione, id: string) {
+/** Prodotto, prima variante e offerta di Ishtar Lab, letti dal database (usato anche dall'annullamento dei lotti). */
+export async function leggiProdotto(req: AuthenticatedMedusaRequest, config: Configurazione, id: string) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "product", fields: CAMPI_PRODOTTO, filters: { id } })
   const prodotto = data[0] as any
@@ -149,6 +150,8 @@ const euro = (v: number | null | undefined) => (typeof v === "number" ? `${v.toF
  * Verifica di un prodotto dimostrativo (CAT-06, FIN-01): si confermano gli importi che la persona ha visto. Sotto il
  * lucchetto del prodotto, come le modifiche: se intanto prezzo o costo sono cambiati non si conferma niente (412). Il
  * segno «dati dimostrativi» resta, come origine del dato; la conferma vale finché gli importi restano quelli.
+ * Restituisce anche le conferme di prima e di dopo e lo stato del prodotto: una conferma in blocco le registra nel lotto
+ * (ticket 06), perché l'annullamento possa ritirarla.
  */
 export async function confermaImporti(req: AuthenticatedMedusaRequest, config: Configurazione, c: Conferma) {
   return inFila(req, `ishtar-prodotto:${c.id}`, async () => {
@@ -164,8 +167,9 @@ export async function confermaImporti(req: AuthenticatedMedusaRequest, config: C
       const cosa = primo.campo === "price" ? "il prezzo" : "il costo"
       throw new ConflittoModifica(conflitti, `Conferma non registrata: ${cosa} è stato cambiato altrove (ora ${euro(primo.attuale as number | null)}). Ricontrollarlo prima di confermare.`)
     }
+    const prima = confermeDi(offerta.metadata)
     const conferme = nuoveConferme(
-      confermeDi(offerta.metadata),
+      prima,
       { prezzo: offerta.prezzo, costo: c.costo === undefined ? null : offerta.prezzo_cessione },
       req.auth_context.actor_id,
       new Date().toISOString()
@@ -173,6 +177,7 @@ export async function confermaImporti(req: AuthenticatedMedusaRequest, config: C
     // Medusa unisce i metadati dell'offerta al primo livello: si scrive solo la chiave delle conferme.
     await aggiornaOfferta(req.scope, offerta, { metadata: { [CHIAVE_CONFERME]: conferme } }, req.auth_context.actor_id)
     const dopo = await leggiProdotto(req, config, c.id)
-    return vistaProdotto(dopo.prodotto, dopo.offerta, vedeMargini(req), nomiCategorie(config), await nomiConferme(req, [dopo.offerta]))
+    const product = vistaProdotto(dopo.prodotto, dopo.offerta, vedeMargini(req), nomiCategorie(config), await nomiConferme(req, [dopo.offerta]))
+    return { product, prima, dopo: confermeDi(dopo.offerta.metadata), stato: String(prodotto.status) }
   }, ATTESA_LUCCHETTO)
 }
