@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   opzioniFuso, scartoUtc, fusoDi, FUSO_PREDEFINITO, testoRagione, ragioneDaStampare, valutaScritta, comandiPersona, senzaPersona,
-  confermaTogli, ultimeVoci, VOCI_ATTIVITA, INVITO,
+  confermaTogli, ultimeVoci, VOCI_ATTIVITA, INVITO, salvatiNegozio,
 } from '../frontend/ishtar-lab/moduli/impostazioni.mjs';
 import { rigaAttivita } from '../frontend/ishtar-lab/moduli/attivita.js';
 
@@ -76,4 +76,14 @@ test('pagina Impostazioni: parti nuove al loro posto, aliquota e promesse false 
   assert.doesNotMatch(b, /20% VAT/);
   assert.match(b, /IlR\?IlIm\.testi\.datiReali:`Demo data`/, 'con i dati reali la scheda non si chiama «Dati demo»');
   assert.match(b, /!IlR&&\(0,D\.jsxs\)\(`div`,\{className:`row-set`,children:\[\(0,D\.jsxs\)\(`span`,\{className:`row-set__text`,children:\[\(0,D\.jsx\)\(`b`,\{children:`Reset demo data`/, 'niente «Ripristina i dati demo» con i dati reali');
+});
+
+test('salvatiNegozio: cambia con i valori che il modulo Negozio mostra, non con gli altri (ticket 07)', () => {
+  const base = { store: 'Lumelle', email: 'a@b.it', phone: '', address: 'Via 1', vatNo: '', legalName: '', timeZone: 'Europe/Rome', goal: 0, goalMonth: 24000, themeAccent: 'blu' };
+  const k = salvatiNegozio(base);
+  assert.equal(salvatiNegozio({ ...base }), k, 'stessi valori, stessa chiave: il modulo non riprende niente mentre si scrive');
+  assert.equal(salvatiNegozio({ ...base, themeAccent: 'rosa' }), k, 'un campo che il modulo non mostra non conta');
+  for (const campo of ['store', 'email', 'phone', 'address', 'vatNo', 'legalName', 'timeZone', 'goal', 'goalMonth'])
+    assert.notEqual(salvatiNegozio({ ...base, [campo]: `${base[campo]}x` }), k, campo);
+  assert.equal(salvatiNegozio(undefined), salvatiNegozio({}), 'impostazioni mancanti: una chiave e nessun errore');
 });

@@ -49,6 +49,13 @@ class FiltroConsegna(unittest.TestCase):
         self.assertFalse(consegna.visitare(ROOT / "frontend", "dist"))
         self.assertFalse(consegna.visitare(ROOT / "chat-sito/widget", "node_modules"))
 
+    def test_inventario_dei_componenti_entra(self):
+        # AVVISI-COMPONENTI.txt rimanda all'inventario con le licenze (ticket 07); i test restano fuori come gli altri.
+        for relativo in ["INVENTARIO-COMPONENTI.md", "INVENTARIO-COMPONENTI.json", "frontend/legal/AVVISI-COMPONENTI.txt",
+                         "frontend/ishtar-lab/versione.mjs", "tools/inventario-componenti.mjs"]:
+            self.assertTrue(self.ammesso(relativo), relativo)
+        self.assertFalse(self.ammesso("verifiche/contrasto-conti.test.mjs"))
+
     def test_prove_della_tappa_4(self):
         for nome in ["crm-tappa4-2026-11-14.json", "chat-sito-widget.test.mjs"]:
             self.assertIn(nome, consegna.PROOFS)

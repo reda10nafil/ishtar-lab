@@ -39,7 +39,7 @@ test('impostazioni dal server: campi reali dalle API, campi senza corrispettivo 
   assert.deepEqual(s, {
     store: 'Ishtar Lab', legalName: '', email: '', phone: '', address: 'Italy', currency: 'EUR', timeZone: 'Europe/Rome', vat: false, vatNo: '', goal: 0, goalMonth: 0,
     announcement: 'Catalogo Ishtar Hub',
-    alerts: { orders: true, stock: true, chats: true, returns: true, reviews: false, digest: true },   // stock dalla fonte «scorte»
+    alerts: { orders: true, stock: true, chats: true, returns: true, reviews: false, health: true, digest: true },   // stock dalla fonte «scorte»
     freeShip: 50, flat: 4.5, express: 7.95, localPickup: true, themeAccent: 'rose',
   });
   assert.equal(negozioDaServer({ ...NEGOZIO, obiettivo_giornaliero: 1200 }, FONTI, localiDa()).goal, 1200);
@@ -244,7 +244,12 @@ test('avvisi: «segna tutto come letto» invia una sola richiesta con tutte le c
 test('registro: email → id dello staff («noor» per il proprietario), sola lettura senza chiamate', async () => {
   const perEmail = staffPerEmail(TEAM);
   const v = { id: 'reg_1', quando: '2026-11-21T18:41:31.358Z', chi: 'Titolare@example.test', azienda: null, azione: 'Customer created', esito: 201 };
-  assert.deepEqual(voceDaServer(v, perEmail), { id: 'reg_1', t: Date.parse(v.quando), who: 'noor', what: 'customer created', icon: 'users', fatto: true });
+  assert.deepEqual(voceDaServer(v, perEmail), { id: 'reg_1', t: Date.parse(v.quando), who: 'noor', what: 'customer created', icon: 'users', fatto: true, esito: 201, rif: '' });
+  // OPS-05: il codice registrato e l'oggetto toccato arrivano alla riga; un codice assente non diventa un errore.
+  assert.deepEqual(
+    (({ esito, rif }) => ({ esito, rif }))(voceDaServer({ ...v, azione: 'Failed: order updated', esito: 412, riferimento: '#1023' }, perEmail)),
+    { esito: 412, rif: '#1023' });
+  assert.equal(voceDaServer({ ...v, esito: undefined }, perEmail).esito, 0);
   assert.equal(voceDaServer({ ...v, chi: 'bea@example.test' }, perEmail).who, 'user_b');
   assert.equal(voceDaServer({ ...v, chi: 'Removed account' }, perEmail).who, 'Removed account');
   assert.equal(voceDaServer({ ...v, azienda: 'Atelier Prova', azione: 'Product approved' }, perEmail).what, 'product approved (Atelier Prova)');
@@ -417,4 +422,20 @@ test('avviso chat (T21): interruttore dalla fonte «chat», campanella con icona
   const a = avvisoDaServer({ chiave: 'chat:conv_1:9', titolo: 'New message from Anna', dettaglio: 'Ciao', a: '/conversazioni/conv_1', quando: '2026-12-23T10:00:00Z', gravita: 'attesa', letto: false });
   assert.deepEqual([a.icon, a.href, a.read, a.tone, a.body], ['chat', 'chats/open/conv_1', false, 'warn', 'Ciao']);
   assert.equal(percorsoPannello('/conversazioni'), 'chats/open');
+});
+
+test('avviso stato del server (OPS-10): interruttore dalla fonte «salute», campanella verso Impostazioni › Dati', async () => {
+  const con = attiva => negozioDaServer(NEGOZIO, [...FONTI, { id: 'salute', attiva }], localiDa()).alerts.health;
+  assert.deepEqual([con(false), con(true)], [false, true]);
+  assert.equal(negozioDaServer(NEGOZIO, FONTI, localiDa({ alerts: { health: false } })).alerts.health, false, 'server senza la fonte: vale il browser');
+  azzeraLocali();
+  const fonti = [...FONTI, { id: 'salute', attiva: true }];
+  const { api, chiamate } = finta(path => (path === '/api/m/avvisi/preferenze' ? { fonti } : { negozio: NEGOZIO }));
+  const prima = negozioDaServer(NEGOZIO, fonti, localiDa());
+  await impostazioni.aggiorna(prima, { ...prima, alerts: { ...prima.alerts, health: false } }, contesto(api));
+  assert.deepEqual(chiamate.at(-1).body, { disattivate: ['modifiche', 'salute'] });
+  const a = avvisoDaServer({ chiave: 'salute:spazio:C::sotto:5', titolo: 'Low disk space on C:', dettaglio: '3.2 GB free of 476.9 GB · threshold 5 GB', a: '/impostazioni/dati', quando: null, gravita: 'attesa', letto: false }, 7000);
+  assert.deepEqual([a.icon, a.href, a.tone, a.t], ['alert', 'settings/data', 'warn', 7000]);
+  assert.equal(percorsoPannello('/impostazioni/dati'), 'settings/data');
+  assert.equal(percorsoPannello('/impostazioni/negozio'), undefined, 'solo la pagina dei dati');
 });

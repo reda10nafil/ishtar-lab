@@ -17,9 +17,11 @@
 // misurate: «—» al posto dei numeri che le usano, una riga che lo dice, stato vuoto al posto del grafico e delle fonti.
 // La mappa «Quando si compra» viene dagli ordini (vera in tutte e due le modalità) e dice il picco a parole.
 import { data } from '../lingua/lingua.mjs';
+import { piuGiorni, stessaOraPiuGiorni } from './fuso.mjs';
 import {
   vendite, meseMese, piuRedditizi, mappaAcquisti, ricavoOrdine, finestra, INTERVALLI, INTERVALLO_PREDEFINITO, CANALI, TESTI as T,
 } from './vendite.mjs';
+import { creaAggiornato } from './aggiornato.js';
 
 const giornoBreve = ms => data(ms, { day: 'numeric', month: 'short' }).replace('.', '');
 const giornoPieno = ms => data(ms, { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
@@ -36,9 +38,13 @@ export function creaAnalisi(k) {
   const { R, L, fmt } = k;
   const j = R.jsx, js = R.jsxs;
   const nomeCanale = id => k.canali.find(c => c.id === id)?.name ?? id;
+  // Fonte e ora dei dati (ticket 07, ANA-05): sotto il periodo per i quattro indicatori, sotto il titolo per ogni scheda.
+  // Ordini dal database; visite e fonti non misurate coi dati reali.
+  const Aggiornato = creaAggiornato(R, L);
+  const agg = chiavi => j(Aggiornato, { chiavi });
 
-  const rigaPeriodo = (testo, valore, cambia, opzioni) => js('div', { className: 'il-an__periodo', children: [
-    js('p', { className: 'il-an__periodo-testo', children: [j('b', { children: T.periodo }), j('span', { className: 'muted', children: testo })] }),
+  const rigaPeriodo = (testo, valore, cambia, opzioni, chiavi) => js('div', { className: 'il-an__periodo', children: [
+    js('p', { className: 'il-an__periodo-testo', children: [j('b', { children: T.periodo }), j('span', { className: 'muted', children: testo }), agg(chiavi)] }),
     j(k.Seg, { label: T.periodo, value: valore, onChange: cambia, options: opzioni }),
   ] });
 
@@ -75,7 +81,7 @@ export function creaAnalisi(k) {
     const prodottoMax = migliori[0]?.ricavi || 1;
 
     return js('div', { className: 'an il-an', ref: rif, children: [
-      rigaPeriodo(`${giornoBreve(f.da)} – ${giornoPieno(ora)}`, id, scegli, INTERVALLI.map(x => ({ id: x.id, label: T.intervalli[x.id] }))),
+      rigaPeriodo(`${giornoBreve(f.da)} – ${giornoPieno(ora)}`, id, scegli, INTERVALLI.map(x => ({ id: x.id, label: T.intervalli[x.id] })), ['orders']),
       js('div', { className: 'kpis', children: [
         kpi(0, T.ricavi, 'coins', numero(v.totali.ricavi, fmt.soldi), confronto(v.variazioni.ricavi, T.rispetto[id])),
         kpi(1, T.ordini, 'receipt', numero(v.totali.ordini, fmt.num), confronto(v.variazioni.ordini, T.rispetto[id])),
@@ -84,7 +90,7 @@ export function creaAnalisi(k) {
       ] }),
       js('section', { className: 'card', children: [
         j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [
-          j('h2', { children: T.titoloGrafico }), j('p', { children: T.sottoGrafico[f.grana] }),
+          j('h2', { children: T.titoloGrafico }), j('p', { children: T.sottoGrafico[f.grana] }), agg(['orders']),
         ] }) }),
         v.vuota
           ? j(k.Vuoto, { icon: 'chart', title: T.vuotaTitolo, body: T.vuotaTesto })
@@ -100,7 +106,7 @@ export function creaAnalisi(k) {
       ] }),
       js('div', { className: 'an__two', children: [
         js('section', { className: 'card card--flush', children: [
-          j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [j('h2', { children: T.meseTitolo }), j('p', { children: T.meseSotto })] }) }),
+          j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [j('h2', { children: T.meseTitolo }), j('p', { children: T.meseSotto }), agg(['orders'])] }) }),
           j('div', { className: 'table-wrap', children: js('table', { className: 'table table--stack il-an__mesi', children: [
             j('thead', { children: js('tr', { children: [
               j('th', { children: T.mese }), j('th', { className: 'r', children: T.ricavi }), j('th', { className: 'r', children: T.ordini }),
@@ -116,7 +122,7 @@ export function creaAnalisi(k) {
           ] }) }),
         ] }),
         js('section', { className: 'card', children: [
-          j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [j('h2', { children: T.redditiziTitolo }), j('p', { children: T.redditiziSotto })] }) }),
+          j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [j('h2', { children: T.redditiziTitolo }), j('p', { children: T.redditiziSotto }), agg(['orders'])] }) }),
           migliori.length
             ? j('div', { className: 'prev', children: migliori.map(x => js('div', { className: 'prev__row', children: [
               j(k.Miniatura, { pid: x.pid, size: 'sm' }),
@@ -140,9 +146,9 @@ export function creaAnalisi(k) {
     const misurate = !reale();
     const visite = misurate ? k.visite(n) : [];
     const prima = visite.map(x => Math.round(x * 0.86));
-    const etichette = Array.from({ length: n }, (_, i) => giornoBreve(new Date(ora).setDate(new Date(ora).getDate() - (n - 1 - i))));
+    const etichette = Array.from({ length: n }, (_, i) => giornoBreve(stessaOraPiuGiorni(ora, -(n - 1 - i))));
     const totVisite = visite.reduce((s, x) => s + x, 0);
-    const da = new Date(new Date(ora).getFullYear(), new Date(ora).getMonth(), new Date(ora).getDate() - (n - 1)).getTime();
+    const da = piuGiorni(ora, -(n - 1));
     const online = (stato.orders || []).filter(o => o.channel === 'online' && o.t >= da && o.t <= ora);
     const ricaviOnline = online.reduce((s, o) => s + ricavoOrdine(o, stato.returns || []), 0);
     const mappa = mappaAcquisti(stato, ora, 90);
@@ -158,7 +164,7 @@ export function creaAnalisi(k) {
     });
 
     return js('div', { className: 'an il-an', ref: rif, children: [
-      rigaPeriodo(`${giornoBreve(da)} – ${giornoPieno(ora)}`, giorni, scegli, ['7', '30', '90'].map(x => ({ id: x, label: T.intervalliVisite[x] }))),
+      rigaPeriodo(`${giornoBreve(da)} – ${giornoPieno(ora)}`, giorni, scegli, ['7', '30', '90'].map(x => ({ id: x, label: T.intervalliVisite[x] })), []),
       misurate ? null : js('p', { className: 'il-an__avviso', children: [j(k.Icona, { name: 'eye' }), j('span', { children: T.nonMisurate })] }),
       js('div', { className: 'kpis', children: [
         kpi(0, T.visite, 'eye', misurate ? numero(totVisite, fmt.num) : trattino(),
@@ -171,7 +177,7 @@ export function creaAnalisi(k) {
       ] }),
       js('section', { className: 'card', children: [
         j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [
-          j('h2', { children: T.visite }), j('p', { children: misurate ? T.visiteTratteggio : T.nonMisurateBreve }),
+          j('h2', { children: T.visite }), j('p', { children: misurate ? T.visiteTratteggio : T.nonMisurateBreve }), agg([]),
         ] }) }),
         misurate
           ? j(k.Area, { values: visite, labels: etichette, compare: prima, compareLabel: T.visitePrima, format: fmt.num, height: 250, valueLabel: T.visite })
@@ -180,7 +186,7 @@ export function creaAnalisi(k) {
       js('div', { className: 'an__two', children: [
         js('section', { className: 'card', children: [
           j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [
-            j('h2', { children: T.acquistiTitolo }), j('p', { children: T.acquistiSotto(mappa.testoPicco) }),
+            j('h2', { children: T.acquistiTitolo }), j('p', { children: T.acquistiSotto(mappa.testoPicco) }), agg(['orders']),
           ] }) }),
           mappa.totale
             ? j(k.Calore, { rows: mappa.righe, cols: mappa.colonne, values: mappa.valori, format: T.acquistiCella, peak: mappa.picco })
@@ -188,7 +194,7 @@ export function creaAnalisi(k) {
         ] }),
         js('section', { className: 'card', children: [
           j('div', { className: 'chead', children: js('div', { className: 'chead__text', children: [
-            j('h2', { children: T.fontiTitolo }), j('p', { children: misurate ? T.fontiSotto(n) : T.nonMisurateBreve }),
+            j('h2', { children: T.fontiTitolo }), j('p', { children: misurate ? T.fontiSotto(n) : T.nonMisurateBreve }), agg([]),
           ] }) }),
           misurate ? j(k.Divisa, { label: T.fonti, format: x => fmt.perc(x), parts: fonti }) : null,
           misurate ? j('div', { className: 'sources', children: fonti.map(x => js('div', { className: 'sources__row', children: [

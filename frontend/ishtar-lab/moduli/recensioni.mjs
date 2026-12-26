@@ -5,6 +5,7 @@
 // dimostrativi) e le risposte sono dati: non si traducono.
 import { ms, campiCambiati, NonSupportato, unoAllaVolta } from './motore.mjs';
 import { t, locale } from '../lingua/lingua.mjs';
+import { inizioGiorno, partiNelFuso, fusoAttivo } from './fuso.mjs';
 
 const P = '/api/m/recensioni';
 const seg = id => encodeURIComponent(String(id));
@@ -101,20 +102,21 @@ export function filtraRecensioni(elenco = [], { stato = 'tutte', stelle = 0 } = 
 
 /* ───────────── Data della recensione, come la legge chi modera ───────────── */
 
-const INIZIO_GIORNO = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const INIZIO_GIORNO = ts => inizioGiorno(ts); // nel fuso del negozio (ticket 07, UX-06)
 const maiuscola = s => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 
 // «Oggi, 14:05», «Ieri, 21:00», nella settimana «Ven, 18:00», poi «25 ott» (o «25 ott 2025» se di un altro anno).
 // `adesso` è l'ora del pannello (quella simulata nella demo), `loc` la lingua dei formati: funzione pura, con i test.
 export function quandoRecensione(ts, adesso = Date.now(), loc = locale()) {
   if (!ts) return '';
-  const ora = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit' }).format(ts);
+  const timeZone = fusoAttivo();
+  const ora = new Intl.DateTimeFormat(loc, { timeZone, hour: '2-digit', minute: '2-digit' }).format(ts);
   const giorni = Math.round((INIZIO_GIORNO(adesso) - INIZIO_GIORNO(ts)) / 864e5);
   if (giorni === 0) return t('Oggi, {ora}', { ora });
   if (giorni === 1) return t('Ieri, {ora}', { ora });
-  if (giorni > 1 && giorni < 7) return `${maiuscola(new Intl.DateTimeFormat(loc, { weekday: 'short' }).format(ts).replace(/\.$/, ''))}, ${ora}`;
-  const stessoAnno = new Date(ts).getFullYear() === new Date(adesso).getFullYear();
-  return new Intl.DateTimeFormat(loc, stessoAnno ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(ts);
+  if (giorni > 1 && giorni < 7) return `${maiuscola(new Intl.DateTimeFormat(loc, { timeZone, weekday: 'short' }).format(ts).replace(/\.$/, ''))}, ${ora}`;
+  const stessoAnno = partiNelFuso(ts).anno === partiNelFuso(adesso).anno;
+  return new Intl.DateTimeFormat(loc, stessoAnno ? { timeZone, day: 'numeric', month: 'short' } : { timeZone, day: 'numeric', month: 'short', year: 'numeric' }).format(ts);
 }
 
 /* ───────────── Demo (solo nello stato del browser) ───────────── */

@@ -23,6 +23,14 @@ export const EN = {
   'Leggi la licenza completa': 'Read the full licence',
   'Le condizioni Ishtar riguardano i contributi di cui il titolare dispone. Le librerie mantengono i propri termini.':
     'The Ishtar terms cover the contributions the owner holds rights to. Libraries keep their own terms.',
+  // Crediti, versione e collegamenti della finestra «Licenza» (ticket 07 dei piani, UX-08)
+  'Crediti': 'Credits',
+  'Pannello originale recuperato: dei rispettivi autori, con il loro avviso conservato.': 'Recovered original panel: by its respective authors, with their notice kept.',
+  'Server dei dati: Medusa e Mercur, con le loro licenze.': 'Shop data server: Medusa and Mercur, under their own licences.',
+  'Librerie, caratteri e immagini dei servizi: ognuno con i propri termini.': 'Libraries, fonts and service images: each under its own terms.',
+  'Avvisi dei componenti': 'Component notices',
+  'Guida: Aiuto': 'Guide: Help',
+  'Ishtar Lab, versione {versione}.': 'Ishtar Lab, version {versione}.',
   // Scheda prodotto
   'Modifica prodotto': 'Edit product',
   'Nuovo prodotto': 'New product',

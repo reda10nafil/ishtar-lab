@@ -2,8 +2,10 @@
 // EN: frase italiana (chiave di t()) → inglese. IT: frase inglese (chiave di tr()) → italiano.
 // REGOLE: [espressione ancorata senza flag g, sostituzione] per frasi inglesi con numeri o nomi dentro.
 // File: board.js, board-ordini.*, board-resi.*, vista-board.js, navigazione.js, moduli.js, guardie.js, azioni-ordine.*,
-// pagina-finanze.js, pagina-fatture.js, scheda-ospite.js, suoni.js.
+// pagina-finanze.js, pagina-fatture.js, scheda-ospite.js, suoni.js, finestre.js.
 export const EN = {
+  // Tastiera nelle finestre (finestre.js, ticket 07)
+  'Risultati della ricerca': 'Search results',
   // Suoni (Settings › Appearance)
   'Suoni': 'Sounds',
   'Una goccia leggera quando clicchi, su questo dispositivo': 'A soft drop when you click, on this device',
@@ -134,12 +136,12 @@ export const EN = {
   'Server Ishtar Lab non raggiungibile': 'Ishtar Lab server unreachable',
   'Errore {stato}': 'Error {stato}',
   'Richiesta non riuscita ({stato})': 'Request failed ({stato})',
-  'Alcuni moduli mostrano ancora i dati demo: {elenco}': 'Some modules still show demo data: {elenco}',
+  'Non letti dal database ({motivo}): {elenco}. Mostrano i dati salvati in questo browser, che possono essere vecchi, e le loro modifiche non si salvano.': 'Not read from the database ({motivo}): {elenco}. They show the data saved in this browser, which may be out of date, and changes to them aren’t saved.',
+  'Non aggiornati ({motivo}): {elenco}. Mostrano gli ultimi valori letti dal database.': 'Not updated ({motivo}): {elenco}. They show the last values read from the database.',
+  'Non salvato ({elenco}): il database non è ancora stato letto perché il server non risponde. La modifica resta solo in questo browser e sarà sostituita dai dati del database quando il server torna.': 'Not saved ({elenco}): the database hasn’t been read yet because the server isn’t responding. The change stays only in this browser and will be replaced by the database data when the server is back.',
   'Non si possono aggiungere {elenco} da qui nei dati reali.': 'You can’t add {elenco} from here with live data.',
   'Modifica di {elenco} non disponibile nei dati reali.': 'Editing {elenco} isn’t available with live data.',
   'Eliminazione di {elenco} non disponibile nei dati reali.': 'Deleting {elenco} isn’t available with live data.',
-  'Non salvato ({elenco}): {errore}': 'Not saved ({elenco}): {errore}',
-  '{testo} Ripristinati i valori del database.': '{testo} Database values restored.',
   'Il pannello mostra i dati dimostrativi del browser. Le modifiche non vengono salvate nel database.': 'The panel shows the browser’s demo data. Changes aren’t saved to the database.',
   'Il pannello usa i dati reali del database Ishtar Lab.': 'The panel uses live data from the Ishtar Lab database.',
   'Dati reali': 'Live data',

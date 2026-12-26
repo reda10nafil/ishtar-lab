@@ -901,8 +901,25 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 .il-imp__attivita b { color: var(--ink); font-weight: 600; }
 .il-imp__attivita a { color: var(--accent-text); font-weight: 600; }
 .il-imp__attivita small { display: block; color: var(--muted); font-size: var(--fs-sm); }
+/* Rimedio di un'azione non riuscita (OPS-05), nella Dashboard e in Impostazioni › Dati: leggibile come il testo, non grigio. */
+/* Con il selettore della lista: `.feed__list li small` (CSS della Dashboard) altrimenti lo lascerebbe grigio. */
+.feed__list li small.il-rimedio, .il-imp__attivita small.il-rimedio { display: block; margin-top: 2px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.4; text-wrap: pretty; }
 .il-aiuto__stato { min-height: 24px; }
+/* Aiuto › Come si contano i numeri (ticket 07, ANA-01): una riga per cosa, dentro la risposta della voce a scomparsa. */
+.il-ind { display: block; }
+.il-ind + .il-ind { margin-top: 6px; }
+.il-ind b { font-weight: 600; color: var(--ink); }
 .il-aiuto__stato .pill { height: auto; min-height: 24px; padding-block: 4px; white-space: normal; text-align: left; }
+/* Stato del server (OPS-10, moduli/salute.js): pillole sotto la ricerca di Aiuto, riquadro con le soglie in Impostazioni › Dati. */
+.il-salute--aiuto { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
+.il-salute__pillole { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
+.il-salute__link, .il-salute__nota a { color: var(--accent-text); font-size: var(--fs-sm); font-weight: 600; }
+.il-salute__nota { margin: 10px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.il-salute__soglie { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.il-salute__soglie > .chead__text { margin-bottom: 12px; }
+.il-salute__soglie h3 { margin: 0; color: var(--ink); font-size: var(--fs-md); font-weight: 600; }
+.il-salute__soglie .chead__text p { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sm); text-wrap: pretty; }
+.il-salute__errore { margin: 10px 0 0; color: var(--bad); font-size: var(--fs-sm); font-weight: 600; }
 .il-aiuto__riquadri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: var(--gap); }
 .il-aiuto__riquadro { display: grid; justify-items: start; align-content: start; gap: 3px; padding: 16px; border-radius: var(--r-lg); text-align: left; transition: background-color .2s var(--ease), transform .2s var(--ease); }
 .il-aiuto__riquadro:hover { transform: translateY(-2px); }
@@ -921,3 +938,14 @@ a.il-rec__nome:hover, a.il-rec__nome:focus-visible { color: var(--accent); }
 
 /* Variazione che non cambia (ticket 24): la pillola del kit senza verde né freccia. */
 .il-delta-pari { color: var(--muted); background: var(--line); }
+
+/* Ticket 07 (ANA-05): fonte e ora dei dati di ogni riquadro, sotto il suo titolo, come testo secondario. Dati non
+   aggiornati o mai letti: stesso testo in chiaro e più marcato (il giallo dell'avviso non si legge sul tema chiaro). */
+.il-agg { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 500; color: var(--muted); }
+.il-agg--vecchio, .il-agg--mai-letto { color: var(--ink); font-weight: 650; }
+.hero > .il-agg { margin-top: 10px; }
+.il-an__periodo-testo .il-agg { flex-basis: 100%; margin-top: 0; }
+
+/* «Vai al contenuto» (ticket 07, UX-05): finestre.js porta il fuoco su #main, che il bundle non rendeva raggiungibile.
+   Senza questa riga tutto il contenuto avrebbe l'anello del fuoco: l'aspetto resta quello di prima. */
+[data-il-salto]:focus { outline: none; }

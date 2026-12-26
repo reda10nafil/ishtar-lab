@@ -3,6 +3,7 @@
 // prodottoDaRiga: un file esportato e reimportato senza modifiche non cambia nulla. I valori arrivano dal server
 // (ishtar/catalogo/esporta, una riga per variante). Verificato in verifiche/catalogo-esporta.test.mjs.
 import {t,lingua} from '../lingua/lingua.mjs';
+import {fusoAttivo} from '../moduli/fuso.mjs';
 import {conApice} from './csv.mjs';
 import {campoDaIntestazione,destinazione} from './importa.mjs';
 
@@ -81,4 +82,4 @@ export function catalogoCsv(dati,l=lingua()){
 }
 
 /** Nome del file con la data dell'esportazione (giorno di Roma). */
-export const nomeFileCatalogo=(quando,estensione='csv')=>`${t('catalogo')}-ishtar-lab-${new Date(quando).toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})}.${estensione}`;
+export const nomeFileCatalogo=(quando,estensione='csv')=>`${t('catalogo')}-ishtar-lab-${new Date(quando).toLocaleDateString('sv-SE',{timeZone:fusoAttivo()})}.${estensione}`;

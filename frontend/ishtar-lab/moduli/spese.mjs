@@ -7,6 +7,7 @@
 // non cambiano, solo il nome mostrato.
 import { ms, campiCambiati, NonSupportato } from './motore.mjs';
 import { t } from '../lingua/lingua.mjs';
+import { partiNelFuso, istante, chiaveGiorno } from './fuso.mjs';
 
 const P = '/api/m/spese';
 const seg = id => encodeURIComponent(String(id));
@@ -121,12 +122,11 @@ export function filtraSpese(elenco = [], { categoria = '', senzaRicevuta = false
 
 /* ───────────── Demo ───────────── */
 
-const giorno = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // Spese dimostrative degli ultimi quattro mesi fino a `ora` (orologio del pannello): ricorrenti a inizio mese e
 // acquisti sparsi, sempre uguali. Restano nel browser e non arrivano mai al database.
 export function speseDemo(ora) {
-  const oggi = new Date(ora);
+  const oggi = partiNelFuso(ora); // calendario del negozio (ticket 07, UX-06)
   const voci = [];
   const RICORRENTI = [
     [1, 'Affitto negozio', 'affitto', 950, true],
@@ -144,15 +144,15 @@ export function speseDemo(ora) {
     [22, 'Commissioni POS', 'commissioni', 23.75, false],
   ];
   for (let indietro = 3; indietro >= 0; indietro--) {
-    const anno = oggi.getFullYear(), mese = oggi.getMonth() - indietro;
+    const anno = oggi.anno, mese = oggi.mese - indietro;
     for (const [g, fornitore, categoria, importo, ricevuta] of [...RICORRENTI, ...SPARSE].sort((a, b) => a[0] - b[0])) {
-      const d = new Date(anno, mese, g);
-      if (d.getTime() > ora) continue;
+      const d = istante({ anno, mese, giorno: g });
+      if (d > ora) continue;
       const n = voci.length + 1;
       voci.push({
-        id: `exp-demo-${n}`, date: giorno(d), supplier: fornitore, category: categoria,
+        id: `exp-demo-${n}`, date: chiaveGiorno(d), supplier: fornitore, category: categoria,
         // Piccole variazioni fisse fra un mese e l'altro, perché il grafico non sia piatto.
-        amount: due(importo * (1 + ((n * 7) % 5 - 2) / 40)), vat: null, receipt: ricevuta, file: null, note: '', t: d.getTime(),
+        amount: due(importo * (1 + ((n * 7) % 5 - 2) / 40)), vat: null, receipt: ricevuta, file: null, note: '', t: d,
       });
     }
   }

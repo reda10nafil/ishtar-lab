@@ -252,3 +252,34 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   circa 3 secondi; undici insieme passano dalle 6 connessioni che il browser apre verso il pannello (HTTP/1.0, una richiesta per connessione)
   e, col PC occupato da altri programmi, ci mettono 17-35 secondi, oltre i 20 dell'attesa della prova. Col PC libero passa da sola (70 s).
   Il rimedio è il server del pannello in HTTP/1.1 (piani, ticket 07), non un'attesa più lunga nella prova.
+- Piani, ticket 07 (25-26/12), solidità, accessibilità, avvisi, versioni e stato dei servizi. Nel lancio unico:
+  - `rete-assente` (`prova-rete-assente.js`, in `reale`, clienti finti): salvataggi senza rete, successo parziale, server che torna o
+    spento all'apertura, cambio di pagina e chiusura con un salvataggio in attesa, ora dei dati nei riquadri (UX-03, ANA-05).
+  - `salute` (`prova-salute.js`, in `reale`): stato del server vero e con risposte finte, soglie, campanella, interruttore per
+    account, registro con il rimedio e il riferimento (OPS-10, OPS-05). Le scritture sono finte: al server non arriva niente.
+  - `fuso` e `fuso-riapertura` (`prova-fuso.js`, `prova-fuso-riapertura.js`, in `reale` con risposte GET servite dalla prova):
+    giorni e ore nel fuso del negozio da due browser lontani; la pagina che si riapre una volta sola quando il fuso cambia (UX-06).
+  - `licenza-indicatori` (`prova-licenza-indicatori.js`, demo): finestra Licenza con versione e avvisi, elenco «Come si contano i
+    numeri» in Aiuto, anche in inglese (UX-08, ANA-01).
+  - `tastiera` (`prova-tastiera.js`, demo, 7-12 minuti): i flussi principali solo coi tasti (salto al contenuto, menu laterale,
+    ricerca, scheda prodotto, nuovo codice sconto con errori, correzione e creazione, impostazioni, board con le frecce, menu
+    «Nuovo», Licenza, finestra sopra una scheda). In ogni finestra il Tab gira dentro (due giri avanti, uno indietro) e alla
+    chiusura il fuoco torna da dove era partito; errori, nomi e stati letti dall'albero di accessibilità di Chromium (CDP), che è
+    ciò che Chromium passa ai lettori di schermo ma **non** un lettore di schermo vero. Misura anche l'anello del fuoco (almeno 3:1
+    sui punti cambiati fra una fermata e le vicine, `misuraFuoco` in `contrasto-conti.mjs`) nelle finestre e in cinque pagine nei
+    due temi: gli anelli deboli sono un elenco per il titolare (stili del bundle), non un errore (UX-05).
+  - `contrasto` (`contrasto.mjs`, a sé, pesante, circa 6 minuti): 36 pagine e 8 finestre nei due temi, in «Dati demo» stabilizzati
+    come le catture. Ogni testo si misura sui punti dello schermo: due foto, col testo e col testo nascosto, i punti cambiati sono
+    le lettere; col colore calcolato quando il testo è pieno, dai soli punti quando è trasparente, sfumato o sotto opacità e
+    filtri; dai punti decide la colonna di 24 px peggiore, ma non una con meno di un quarto dei punti della mediana (il bordo
+    sfumato di una lettera tagliata); una riga tagliata coi puntini si misura nella parte visibile. Soglie AA: 4,5, e 3 per il testo grande; esenti il marchio e i controlli disattivati. Per il primo testo sotto soglia di
+    ogni tipo salva un ritaglio e la regola CSS che dà il colore (CDP); salva anche l'albero di accessibilità di ogni vista e
+    fallisce se un controllo o un'immagine non ha nome. Testi che non cambiano un punto: «coperti» (sotto un'immagine o un altro
+    elemento, elencati a parte) o «uguali allo sfondo» (illeggibili, contano come sotto soglia). Esito e ritagli in
+    `outputs/prove-07/` (fuori dal repository). `--prova` mette tre titoli finti e pretende di trovarne i due sbagliati;
+    `--scuro`, `--chiaro` e i nomi delle viste restringono il giro. Conti puri in `contrasto-conti.mjs` (test in
+    `verifiche/contrasto-conti.test.mjs`).
+  - `accessibilita-noti.mjs`: le regole originali sotto soglia già mostrate al titolare, per tema, regola CSS e colore (64 il
+    26/12, nella nota «Accessibilità - colori sotto soglia» del vault dei piani). Una regola nuova fa fallire `contrasto`; una
+    sparita finisce in «risolti» e va tolta da qui. Se il titolare sceglie di portare i colori alla soglia, si svuota.
+  - A mano, fuori dal lancio: `censimento-riquadri.js` elenca i riquadri e la loro riga di fonte e ora (ANA-05), in demo e in reale.

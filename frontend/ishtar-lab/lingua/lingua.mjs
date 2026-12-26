@@ -14,6 +14,7 @@
 // modulo; il cambio ricarica la pagina, quindi la lingua non cambia mai durante una visita. Senza quello script
 // (test in Node) vale l'italiano, la lingua in cui sono scritti i moduli.
 import * as comuni from './testi/comuni.mjs';
+import { fusoAttivo, giornoUtc } from '../moduli/fuso.mjs';
 import * as pannelloIndex from './testi/pannello-index.mjs';
 import * as pannelloKit from './testi/pannello-kit.mjs';
 import * as pannelloPagineA from './testi/pannello-pagine-a.mjs';
@@ -124,15 +125,17 @@ export const numero = (v, opzioni) => (Number(v) || 0).toLocaleString(locale(), 
 export function data(t, opzioni = { day: 'numeric', month: 'short', year: 'numeric' }) {
   if (t === null || t === undefined || t === '') return '';
   const d = t instanceof Date ? t : new Date(t);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(locale(), opzioni);
+  // Ticket 07 (UX-06): giorno e ora nel fuso del negozio (Settings › Store), come il server, non in quello del computer.
+  // Un giorno del calendario scritto a mano si passa a mezzogiorno UTC con timeZone 'UTC' (giornoUtc di moduli/fuso.mjs).
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(locale(), { timeZone: fusoAttivo(), ...opzioni });
 }
 export function ora(t, opzioni = { hour: '2-digit', minute: '2-digit' }) {
   const d = t instanceof Date ? t : new Date(t);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale(), opzioni);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale(), { timeZone: fusoAttivo(), ...opzioni });
 }
 /** Giorno «AAAA-MM-GG» del calendario, senza fusi orari. */
 export function giorno(g, opzioni = { day: 'numeric', month: 'short', year: 'numeric' }) {
   if (!g) return '—';
   const [a, m, d] = String(g).split('-').map(Number);
-  return data(new Date(a, m - 1, d), opzioni);
+  return data(giornoUtc(a, m, d), { ...opzioni, timeZone: 'UTC' });
 }

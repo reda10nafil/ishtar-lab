@@ -20,6 +20,7 @@
 // dal catalogo (solo informativo), righe dell'estratto e loro CSV, scala del grafico «Entrate e uscite».
 // Le righe dell'estratto (tabella e CSV) hanno i testi di t() e il nome delle categorie di spese.mjs.
 import { data, t } from '../lingua/lingua.mjs';
+import { istante, inizioMese, chiaveMese } from './fuso.mjs';
 import { nomeCategoria } from './spese.mjs';
 
 const cent = v => Math.round((Number(v) || 0) * 100);
@@ -29,10 +30,10 @@ const euro = c => Math.round(c) / 100;
 export const totaleOrdine = o =>
   (o?.lines || []).reduce((s, r) => s + cent((Number(r.price) || 0) * (Number(r.qty) || 0)), 0) - cent(o?.discount) + cent(o?.shipping);
 
-/** Giorno di una spesa ("AAAA-MM-GG") come mezzanotte locale: il conto ragiona per giorni del negozio. */
+/** Giorno di una spesa ("AAAA-MM-GG") come mezzanotte nel fuso del negozio: il conto ragiona per giorni del negozio. */
 export function giornoSpesa(testo) {
   const [a, m, g] = String(testo || '').split('-').map(Number);
-  return a && m && g ? new Date(a, m - 1, g).getTime() : NaN;
+  return a && m && g ? istante({ anno: a, mese: m, giorno: g }) : NaN;
 }
 
 const DURATE = { mese: 1, '3mesi': 3, '12mesi': 12 };
@@ -41,21 +42,19 @@ const DURATE = { mese: 1, '3mesi': 3, '12mesi': 12 };
 export function periodo(tipo, ora) {
   const t = tipo in DURATE ? tipo : 'mese';
   const mesi = DURATE[t];
-  const oggi = new Date(ora);
   return {
     tipo: t,
-    da: new Date(oggi.getFullYear(), oggi.getMonth() - (mesi - 1), 1).getTime(),
-    a: new Date(oggi.getFullYear(), oggi.getMonth() + 1, 1).getTime(),
+    da: inizioMese(ora, -(mesi - 1)),
+    a: inizioMese(ora, 1),
     mesi,
   };
 }
 
 /** Lo stesso numero di mesi subito prima, per il confronto. */
 export function precedente(p) {
-  const inizio = new Date(p.da);
   return {
     ...p,
-    da: new Date(inizio.getFullYear(), inizio.getMonth() - p.mesi, 1).getTime(),
+    da: inizioMese(p.da, -p.mesi),
     a: p.da,
   };
 }
@@ -251,13 +250,12 @@ export function scalaEntrateUscite(serie = []) {
 
 /** Ultimi `n` mesi fino a quello di `ora`, dal più vecchio: entrate trattenute, uscite, saldo. Serve anche ai grafici. */
 export function serieMensile(stato = {}, ora, n = 12) {
-  const oggi = new Date(ora);
   return Array.from({ length: n }, (_, i) => {
-    const inizio = new Date(oggi.getFullYear(), oggi.getMonth() - (n - 1 - i), 1);
-    const p = { tipo: 'mese', da: inizio.getTime(), a: new Date(inizio.getFullYear(), inizio.getMonth() + 1, 1).getTime(), mesi: 1 };
+    const inizio = inizioMese(ora, -(n - 1 - i));
+    const p = { tipo: 'mese', da: inizio, a: inizioMese(inizio, 1), mesi: 1 };
     const { cTrattenute, cSaldo, spese } = calcola(stato || {}, p);
     return {
-      chiave: `${inizio.getFullYear()}-${String(inizio.getMonth() + 1).padStart(2, '0')}`,
+      chiave: chiaveMese(inizio),
       etichetta: data(inizio, { month: 'short' }).replace('.', ''),
       entrate: euro(cTrattenute),
       uscite: spese.totale,

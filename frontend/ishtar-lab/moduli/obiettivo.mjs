@@ -7,11 +7,12 @@
 // mese. Il giorno ricavato dal mese non si salva mai: lo ricalcola chi legge, perché cambia fra mesi di 28 e di 31 giorni.
 import { t, lingua } from '../lingua/lingua.mjs';
 import { importoDa } from './ordini.mjs';
+import { giorniDelMese as giorniNelFuso } from './fuso.mjs';
 
 const positivo = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 const centesimi = v => Math.round(v * 100) / 100;
 
-export const giorniDelMese = ora => { const d = new Date(ora); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
+export const giorniDelMese = ora => giorniNelFuso(ora); // nel fuso del negozio, come obiettivoDelGiorno del server
 
 /** Obiettivo del mese di `ora`, in euro (0 = non impostato). */
 export const mensileDi = (settings, ora) => positivo(settings?.goalMonth) || centesimi(positivo(settings?.goal) * giorniDelMese(ora));

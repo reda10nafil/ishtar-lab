@@ -97,3 +97,69 @@ export function unoAllaVolta(ctx, chiave, cosa) {
   const tolti = (ctx.server?.get?.(chiave) || []).filter(x => !rimasti.has(String(x.id)));
   if (tolti.length > 1) throw new NonSupportato(t('Più {cosa} spariti insieme dal pannello: nessuno è stato eliminato o annullato.', { cosa }));
 }
+
+// Tipo di un errore di salvataggio o di lettura (ticket 07). «rete»: il server del pannello o quello dei dati non
+// risponde (0 = richiesta non partita, 502-504 = il ponte non arriva al server dei dati); «conflitto»: il server dice che
+// il dato è cambiato altrove (409, 412; oggi lo fanno catalogo, magazzino e chat, gli altri elenchi tengono l'ultima
+// scrittura); «non-supportato»: il pannello non sa fare quella modifica nei dati reali; «rifiuto»: il server ha detto
+// di no, col suo messaggio.
+export function tipoErrore(e) {
+  if (e instanceof NonSupportato) return 'non-supportato';
+  const stato = Number(e?.stato);
+  if (stato === 0 || (stato >= 502 && stato <= 504)) return 'rete';
+  if (stato === 409 || stato === 412) return 'conflitto';
+  return 'rifiuto';
+}
+
+// I campi di primo livello che un passo fallito aveva cambiato tornano com'erano, se la pagina non li ha cambiati di
+// nuovo nel frattempo: quelli cambiati dopo sono una modifica nuova e partono col salvataggio successivo.
+function disfaCampi(attuale, prima, dopo) {
+  if (!attuale || typeof attuale !== 'object' || Array.isArray(attuale)) return copia(prima);
+  const r = copia(attuale);
+  for (const k of campiCambiati(prima, dopo)) {
+    if (!uguali(r[k], dopo?.[k])) continue;
+    if (prima?.[k] === undefined) delete r[k]; else r[k] = copia(prima[k]);
+  }
+  return r;
+}
+
+// Dopo un salvataggio con passi non riusciti e senza rilettura (server spento), il pannello torna a ciò che il database
+// ha davvero: dal valore attuale, che può avere modifiche fatte intanto, si disfano soltanto i passi falliti. Una
+// creazione fallita sparisce, una modifica fallita rimette i campi di prima, un'eliminazione fallita rimette il record
+// dov'era. Nessuna scrittura fallita riparte da sola: una vendita o un rimborso arrivati al server ma rimasti senza
+// risposta si doppierebbero (ticket 07). `riusciti[i]` dice se il passo i è arrivato.
+export function disfaFalliti(attuale, passi, riusciti, { tipo, prima } = {}) {
+  if (tipo === 'oggetto') return passi.reduce((v, p, i) => (riusciti[i] ? v : disfaCampi(v, p.prima, p.dopo)), copia(attuale));
+  const id = x => String(x?.id);
+  let elenco = copia(attuale || []);
+  // Un eliminato torna dopo il suo vicino di prima ancora presente (o prima di quello che lo seguiva): l'indice di prima
+  // non basta, perché nel frattempo l'elenco può avere elementi nuovi in testa.
+  const rimetti = voce => {
+    const ordine = (prima || []).map(id), k = ordine.indexOf(id(voce)), dove = j => elenco.findIndex(x => id(x) === ordine[j]);
+    for (let j = k - 1; k >= 0 && j >= 0; j--) if (dove(j) >= 0) return elenco.splice(dove(j) + 1, 0, copia(voce));
+    for (let j = k + 1; k >= 0 && j < ordine.length; j++) if (dove(j) >= 0) return elenco.splice(dove(j), 0, copia(voce));
+    return k < 0 ? elenco.push(copia(voce)) : elenco.splice(Math.min(k, elenco.length), 0, copia(voce));
+  };
+  passi.forEach((p, i) => {
+    if (riusciti[i]) return;
+    if (p.tipo === 'crea') elenco = elenco.filter(x => id(x) !== id(p.dopo));
+    else if (p.tipo === 'aggiorna') elenco = elenco.map(x => (id(x) === id(p.dopo) ? disfaCampi(x, p.prima, p.dopo) : x));
+    else if (p.tipo === 'elimina' && !elenco.some(x => id(x) === id(p.prima))) rimetti(p.prima);
+  });
+  return elenco;
+}
+
+// Avviso dopo un salvataggio non riuscito del tutto (ticket 07): quante modifiche sono arrivate, perché le altre no e che
+// cosa mostra adesso il pannello. «Valori del database» solo se la rilettura è riuscita davvero; senza rilettura il
+// pannello mostra gli ultimi valori letti, con le modifiche arrivate, e li aggiorna quando il server torna.
+export function testoSalvataggio({ elenco, totale, errori, riletto }) {
+  const e = errori[0], tipo = tipoErrore(e), fatti = totale - errori.length;
+  const motivo = tipo === 'rete' ? t('il server non risponde') : tipo === 'conflitto' ? t('nel frattempo è stato cambiato altrove')
+    : String(e?.message || t('errore sconosciuto')).trim().replace(/\.$/, '');
+  const testa = fatti === 1 ? t('Salvata 1 modifica su {totale} ({elenco}); le altre no: {motivo}.', { totale, elenco, motivo })
+    : fatti > 1 ? t('Salvate {fatti} modifiche su {totale} ({elenco}); le altre no: {motivo}.', { fatti, totale, elenco, motivo })
+      : tipo === 'non-supportato' ? `${motivo}.` : t('Non salvato ({elenco}): {motivo}.', { elenco, motivo });
+  const coda = !riletto ? t('Il pannello mostra di nuovo gli ultimi valori letti dal database e li aggiorna quando il server risponde.')
+    : tipo === 'conflitto' ? t('Il pannello mostra la versione del database: rifai la modifica.') : t('Il pannello mostra i valori del database.');
+  return `${testa} ${coda}`;
+}

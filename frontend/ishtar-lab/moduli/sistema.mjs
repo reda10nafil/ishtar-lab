@@ -20,7 +20,7 @@ const AVVISI_LOCALI = ['orders', 'returns', 'digest'];
 const LOCALI_NEUTRI = { announcement: '', freeShip: 0, flat: 0, express: 0, localPickup: false, themeAccent: 'rose' };
 const CAMPI_NEGOZIO = ['store', 'legalName', 'email', 'phone', 'address', 'vatNo', 'currency', 'timeZone', 'vat', 'goal', 'goalMonth'];
 // Avvisi del pannello che nel database sono fonti della campanella: chiave nello stato → id della fonte.
-const AVVISI_SERVER = { stock: 'scorte', chats: 'chat', reviews: 'recensioni' };
+const AVVISI_SERVER = { stock: 'scorte', chats: 'chat', reviews: 'recensioni', health: 'salute' };
 
 // Indirizzo strutturato delle API ↔ riga unica del pannello: «via, CAP città, provincia, paese».
 export function indirizzoTesto(ind = {}) {
@@ -76,6 +76,7 @@ export function negozioDaServer(negozio = {}, fonti, locali = localiDa()) {
       chats: avviso('chats'),
       returns: !!locali.alerts.returns,
       reviews: avviso('reviews'),
+      health: avviso('health'), // stato del server (OPS-10): la fonte «salute», per ogni account
       digest: !!locali.alerts.digest,
     },
     freeShip: locali.freeShip,
@@ -233,7 +234,7 @@ export const team = {
 /* ───────────── Avvisi (stato.notices) ───────────── */
 
 const TONI = { errore: 'bad', attesa: 'warn', info: 'info' };
-const ICONE_AVVISO = { scorta: 'box', richiesta: 'help', prodotto: 'tag', modifica: 'edit', connettore: 'puzzle', chat: 'chat', recensione: 'star', correzione: 'edit', rifiuto: 'alert' };
+const ICONE_AVVISO = { scorta: 'box', richiesta: 'help', prodotto: 'tag', modifica: 'edit', connettore: 'puzzle', chat: 'chat', recensione: 'star', correzione: 'edit', rifiuto: 'alert', salute: 'alert' };
 // Le pagine della console (campo «a») diventano pagine del pannello; il router manda le sconosciute alla home.
 export function percorsoPannello(a) {
   const p = String(a ?? '');
@@ -244,6 +245,7 @@ export function percorsoPannello(a) {
   if (p.startsWith('/conversazioni')) return ['chats/open', ...p.split('/').slice(2, 3)].join('/');
   if (p.startsWith('/recensioni')) return 'customers/reviews';
   if (p.startsWith('/ordini')) return 'orders';
+  if (p.startsWith('/impostazioni/dati')) return 'settings/data'; // stato del server (OPS-10)
   return undefined;
 }
 
@@ -323,6 +325,8 @@ export function voceDaServer(v, perEmail = new Map()) {
     what: v.azienda ? `${azione} (${v.azienda})` : azione,
     icon: iconaVoce(v.azione),
     fatto: true, // il testo dice cosa è successo, non «chi ha fatto cosa»: la Dashboard mette la persona nella riga piccola
+    esito: Number(v.esito) || 0, // codice HTTP registrato: da 400 in su la riga dice come rimediare (moduli/attivita.mjs)
+    rif: testo(v.riferimento), // numero, SKU, codice o nome dell'oggetto toccato; mai l'id del server
   };
 }
 

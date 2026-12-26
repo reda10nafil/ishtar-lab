@@ -25,6 +25,7 @@ import { tieniTasti } from './finestre.js';
 import { scarica } from './scarica.js';
 import { scegliFile, preparaFile, inviaFile, togliFile, leggiFile } from './ricevute.js';
 import { t, soldi, data, giorno as giornoCalendario, locale, lingua } from '../lingua/lingua.mjs';
+import { chiaveGiorno, chiaveMese, partiNelFuso, giornoUtc } from './fuso.mjs';
 
 const FILTRO = 'ishtar:finanza-filtro';
 const PERIODI = ['mese', '3mesi', '12mesi'];
@@ -45,7 +46,7 @@ const ICONE = {
 // Importi con i centesimi nel formato della lingua (soldi: €1,234.50 / 1234,50 €); il segno meno è quello tipografico.
 const eur = v => soldi(v);
 const meno = v => (v ? eur(-v) : eur(0));
-const oggi = () => { const d = new Date(oraPannello()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const oggi = () => chiaveGiorno(oraPannello());
 // Plurali: chi chiama passa già le due frasi tradotte, con {n} dentro.
 const quanti = (n, uno, molti) => (n === 1 ? uno : molti);
 const nSpese = n => quanti(n, t('{n} spesa', { n }), t('{n} spese', { n }));
@@ -53,7 +54,7 @@ const maiuscola = s => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
 // Date del registro corte nell'anno in corso («3 dic»), con l'anno negli altri.
 const dataSpesa = testo => {
   const anno = Number(String(testo).slice(0, 4));
-  return giornoCalendario(testo, anno === new Date(oraPannello()).getFullYear() ? { day: 'numeric', month: 'short' } : undefined);
+  return giornoCalendario(testo, anno === partiNelFuso(oraPannello()).anno ? { day: 'numeric', month: 'short' } : undefined);
 };
 // Tacche dell'asse: importi brevi nella lingua del pannello (2K € / €2k).
 const compatto = v => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 }).format(v).replace('-', '−');
@@ -61,12 +62,12 @@ const percento = q => (q > 0 && q < 0.005 ? '<1%' : `${Math.round(q * 100)}%`);
 
 function nomePeriodo(p) {
   if (p.mesi === 1) return data(new Date(p.da), { month: 'long', year: 'numeric' });
-  const fine = new Date(p.a - 1);
-  const inizio = new Date(p.da);
+  const fine = p.a - 1, inizio = p.da;
   const breve = d => data(d, { month: 'short' }).replace('.', '');
-  return inizio.getFullYear() === fine.getFullYear()
-    ? `${breve(inizio)} – ${breve(fine)} ${fine.getFullYear()}`
-    : `${breve(inizio)} ${inizio.getFullYear()} – ${breve(fine)} ${fine.getFullYear()}`;
+  const annoFine = partiNelFuso(fine).anno, annoInizio = partiNelFuso(inizio).anno;
+  return annoInizio === annoFine
+    ? `${breve(inizio)} – ${breve(fine)} ${annoFine}`
+    : `${breve(inizio)} ${annoInizio} – ${breve(fine)} ${annoFine}`;
 }
 // Nome corto sul pulsante del periodo: «Dicembre», «Ott – Dic».
 function etichettaPeriodo(p) {
@@ -496,7 +497,7 @@ export function installaFinanza(moduli) {
       intestazione: [t('Voce'), t('Nota'), t('Importo (EUR)')],
       ...(lingua() === 'it' ? { separatore: ';', decimale: ',' } : { separatore: ',', decimale: '.' }),
     });
-    const mese = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    const mese = ms => chiaveMese(ms);
     const nome = p.mesi === 1 ? mese(p.da) : `${mese(p.da)}_${mese(p.a - 1)}`;
     scarica(csv, `${t('estratto')}-${nome}.csv`);
     moduli.avviso(t('Estratto scaricato in CSV.'));
@@ -514,7 +515,7 @@ export function installaFinanza(moduli) {
     const [a, n] = m.chiave.split('-').map(Number);
     let tip = area.querySelector('.il-fin__tip');
     if (!tip) { tip = document.createElement('div'); tip.className = 'charttip charttip--glass il-fin__tip'; tip.setAttribute('aria-hidden', 'true'); area.append(tip); }
-    tip.innerHTML = `<b>${h(maiuscola(data(new Date(a, n - 1, 1), { month: 'long', year: 'numeric' })))}</b>
+    tip.innerHTML = `<b>${h(maiuscola(data(giornoUtc(a, n, 1), { month: 'long', year: 'numeric', timeZone: 'UTC' })))}</b>
       <span class="charttip__row"><i style="background: var(--data)"></i>${t('Incassi trattenuti')}<em>${eur(m.entrate)}</em></span>
       <span class="charttip__row"><i class="il-fin__campione-uscite"></i>${t('Spese')}<em>${meno(m.uscite)}</em></span>
       <span class="charttip__row"><i class="il-fin__campione-saldo"></i>${t('Saldo')}<em>${eur(m.saldo)}</em></span>`;

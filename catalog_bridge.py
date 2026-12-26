@@ -106,18 +106,23 @@ def token():
         _until = time.time() + 1800
         return _token
 
-def risposta_json(handler, codice, corpo):
+def risposta_json(handler, codice, corpo, chiudi=False):
     # Solo ASCII (accenti come \u00e0): qualunque testo arrivato dal backend resta codificabile.
     dati = json.dumps(corpo).encode()
     handler.send_response(codice)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(dati)))
+    if chiudi:
+        # Server in HTTP/1.1 (ticket 07): un corpo non letto resterebbe nella connessione e diventerebbe la richiesta dopo.
+        handler.send_header("Connection", "close")
+        handler.close_connection = True
     handler.end_headers()
     handler.wfile.write(dati)
 
-def errore(handler, codice, messaggio):
-    """Errori del ponte sempre in JSON: il pannello mostra il motivo invece di un codice generico."""
-    risposta_json(handler, codice, {"message": messaggio})
+def errore(handler, codice, messaggio, chiudi=False):
+    """Errori del ponte sempre in JSON: il pannello mostra il motivo invece di un codice generico. `chiudi` quando il
+    corpo della richiesta non è stato letto."""
+    risposta_json(handler, codice, {"message": messaggio}, chiudi)
 
 def dimentica_token():
     global _token, _until
@@ -213,7 +218,7 @@ def salva_stato_browser(handler):
     except ValueError:
         length = -1
     if not 0 < length <= 30 * 1024 * 1024 or not handler.headers.get("Content-Type", "").startswith("application/json"):
-        errore(handler, 400, "Copia del browser non valida")
+        errore(handler, 400, "Copia del browser non valida", chiudi=True)
         return
     try:
         dati = json.loads(handler.rfile.read(length).decode("utf-8"))
@@ -228,18 +233,15 @@ def salva_stato_browser(handler):
     (cartella / nome).write_text(json.dumps(dati, ensure_ascii=False), encoding="utf-8")
     for vecchio in sorted(cartella.glob("stato-browser-*.json"))[:-30]:
         vecchio.unlink()
-    handler.send_response(200)
-    handler.send_header("Content-Type", "application/json")
-    handler.end_headers()
-    handler.wfile.write(json.dumps({"salvato": nome}).encode())
+    risposta_json(handler, 200, {"salvato": nome})
 
 
 def handle(handler):
     if handler.headers.get("Host") != "127.0.0.1:4273" or handler.headers.get("Origin", ORIGIN) != ORIGIN or handler.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
-        errore(handler, 403, "Accesso solo dal pannello locale")
+        errore(handler, 403, "Accesso solo dal pannello locale", chiudi=True)
         return
     if handler.headers.get("X-Ishtar-Local") != "1":
-        errore(handler, 403, "Aprire il catalogo dal pannello Ishtar Lab")
+        errore(handler, 403, "Aprire il catalogo dal pannello Ishtar Lab", chiudi=True)
         return
     route = urlsplit(handler.path)
     # Copia su disco dei dati salvati nel browser (lumelle:data e affini): resta in redx/backup/browser, fuori da Git.
@@ -249,14 +251,19 @@ def handle(handler):
     try:
         destinazione, limite = instrada(handler.command, handler.path)
     except Rifiuto as rifiuto:
-        errore(handler, rifiuto.codice, str(rifiuto))
+        errore(handler, rifiuto.codice, str(rifiuto), chiudi=True)
         return
+    letto = False
     try:
         length = int(handler.headers.get("Content-Length", "0"))
         if length < 0 or length > limite:
-            errore(handler, 413, "Il caricamento supera 25 MB" if limite == LIMITE_CATALOGO else "Il caricamento supera 15 MB" if limite == LIMITE_FOTO else "Richiesta troppo grande per il ponte")
+            errore(handler, 413, "Il caricamento supera 25 MB" if limite == LIMITE_CATALOGO else "Il caricamento supera 15 MB" if limite == LIMITE_FOTO else "Richiesta troppo grande per il ponte", chiudi=True)
             return
-        body = handler.rfile.read(length) if handler.command == "POST" else None
+        # Anche un corpo che non serve si legge: in HTTP/1.1 resterebbe nella connessione.
+        body = handler.rfile.read(length)
+        letto = True
+        if handler.command != "POST":
+            body = None
         content_type = handler.headers.get("Content-Type", "application/json")
         if handler.command == "POST" and not content_type.startswith("application/json"):
             errore(handler, 415, "Il catalogo accetta solo dati JSON" if destinazione == CATALOGO["/api/catalogo"]
@@ -273,6 +280,7 @@ def handle(handler):
             stato, payload = inoltra(handler.command, destinazione, body, content_type)
         handler.send_response(stato)
         handler.send_header("Content-Type", "application/json; charset=utf-8")
+        handler.send_header("Content-Length", str(len(payload)))
         handler.end_headers()
         handler.wfile.write(payload)
     except HTTPError as error:
@@ -285,6 +293,6 @@ def handle(handler):
             corpo = {"message": f"Il backend ha risposto con l'errore {error.code}"}
         risposta_json(handler, error.code, corpo)
     except (URLError, TimeoutError, OSError):
-        errore(handler, 503, "Backend Ishtar Lab non disponibile. Avviare Ishtar Lab (Avvia Ishtar Lab.bat su Windows, ./avvia-ishtar-lab.sh su Linux/macOS) e riprovare.")
+        errore(handler, 503, "Backend Ishtar Lab non disponibile. Avviare Ishtar Lab (Avvia Ishtar Lab.bat su Windows, ./avvia-ishtar-lab.sh su Linux/macOS) e riprovare.", chiudi=not letto)
     except (ValueError, KeyError):
-        errore(handler, 503, "Configurazione locale non valida")
+        errore(handler, 503, "Configurazione locale non valida", chiudi=not letto)

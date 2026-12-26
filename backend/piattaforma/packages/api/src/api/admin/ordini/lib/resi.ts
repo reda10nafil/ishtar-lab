@@ -15,6 +15,8 @@ import {
 } from "@medusajs/medusa/core-flows"
 import { confirmReturnReceiveWorkflow } from "@mercurjs/core/workflows"
 import { alCentesimo, valida } from "../../../utili"
+import { inizioMeseNelFuso } from "../../analisi/lib/periodi"
+import { leggiImpostazioni } from "../../impostazioni/lettura"
 import { autore, inFilaOrdine, nonValido, servizioOrdini } from "./comune"
 import { conStorico } from "./evasione"
 import { dati, leggiLegami, leggiOrdini, MASSIMO_ORDINI, ordineAssente, type OrdineGrezzo } from "./lettura"
@@ -102,12 +104,13 @@ function schedaReso(r: ResoGrezzo, ordine: OrdineGrezzo | undefined, nomi: Map<s
 export const ParametriResi = z.object({ vista: z.enum(["aperti", "tutti"], { message: "Unknown view" }).default("aperti") })
 
 export async function elencoResi(req: AuthenticatedMedusaRequest, vista: "aperti" | "tutti") {
-  const resi = await leggiResi(req.scope)
+  const [resi, { negozio }] = await Promise.all([leggiResi(req.scope), leggiImpostazioni(req.scope)])
   const ids = [...new Set(resi.map((r) => r.order_id))]
   const ordini = ids.length ? await leggiOrdini(req.scope, { id: ids }) : []
   const legami = await leggiLegami(req.scope, ordini)
   const perId = new Map(ordini.map((o) => [o.id, o]))
-  const inizioMese = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
+  // «Rimborsato questo mese»: il mese comincia il primo a mezzanotte nel fuso del negozio.
+  const inizioMese = inizioMeseNelFuso(new Date(), negozio.fuso).getTime()
   const rimborsato = resi
     .map(rimborsoDi)
     .filter((x) => x && new Date(x.quando).getTime() >= inizioMese)

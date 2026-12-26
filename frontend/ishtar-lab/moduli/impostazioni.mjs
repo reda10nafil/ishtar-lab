@@ -27,6 +27,12 @@ export function scartoUtc(fuso, ora) {
 
 export const fusoDi = settings => String(settings?.timeZone ?? '').trim() || FUSO_PREDEFINITO;
 
+/** Valori salvati che il modulo di Settings › Store mostra (ticket 07, 26/12/2026). Il modulo li copia quando si apre e poi
+ * tiene i suoi: quando questi cambiano da fuori (salvataggio rifiutato e valore del database rimesso dal motore, o riletto
+ * dopo una modifica fatta altrove) il modulo li riprende, invece di mostrare un valore che il database non ha. */
+export const salvatiNegozio = settings => JSON.stringify(['store', 'email', 'phone', 'address', 'vatNo', 'legalName', 'timeZone', 'goal', 'goalMonth']
+  .map(k => settings?.[k] ?? null));
+
 /** Voci del menu: [{id, nome}]. Un fuso salvato altrove (dal server) resta in cima, così salvare non lo cambia. */
 export function opzioniFuso(attuale, ora) {
   const elenco = CITTA.some(([id]) => id === attuale) || !scartoUtc(attuale, ora)
@@ -77,7 +83,7 @@ export const TESTI_IMPOSTAZIONI = {
   ragione: t('Ragione sociale'),
   ragioneNota: t('Facoltativa: si stampa sulle fatture sotto il nome.'),
   fuso: t('Fuso orario'),
-  fusoNota: t('Decide quando comincia il giorno nei conti del server.'),
+  fusoNota: t('Decide quando cominciano giorni e mesi nei conti, nel pannello e sul server. Quando cambia, la pagina si riapre.'),
   valuta: t('Valuta'),
   ivaSi: t('Il prezzo del catalogo è quello che paga il cliente'),
   ivaNo: t('L’IVA si aggiunge al prezzo del catalogo'),

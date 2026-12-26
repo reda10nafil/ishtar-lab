@@ -609,6 +609,7 @@ export type Routes = {
                 $tipo: typeof import("../src/api/admin/impostazioni/esporta/[tipo]/route");
             };
             negozio: typeof import("../src/api/admin/impostazioni/negozio/route");
+            salute: typeof import("../src/api/admin/impostazioni/salute/route");
             spedizioni: typeof import("../src/api/admin/impostazioni/spedizioni/route") & {
                 opzioni: {
                     $id: typeof import("../src/api/admin/impostazioni/spedizioni/opzioni/[id]/route");

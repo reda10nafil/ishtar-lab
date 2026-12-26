@@ -5,14 +5,18 @@
 //
 // Misurato in un profilo nuovo: gli elenchi di CAMPI e gli ordini all'ingrosso slittano tutti degli stessi giorni interi
 // (ora locale); gli ordini online e di cassa sono fissi in ottobre, con le consegne previste nelle ore dopo l'orologio.
-export const ORA_DEMO = new Date(2026, 9, 30, 10, 24).getTime();
+//
+// Ticket 07 (UX-06, 26/12/2026): orologio e date nel fuso del negozio, come l'orologio della demo nel kit (tools/bundle-p07.mjs).
+import { istante, stessaOraPiuGiorni } from './fuso.mjs';
+
+export const ORA_DEMO = istante({ anno: 2026, mese: 10, giorno: 30, ora: 10, minuto: 24 });
 const G = 864e5;
-const PRIMA_CAMPAGNA = new Date(2026, 9, 21, 9).getTime();   // la campagna m1, che la demo non sposta mai
+const PRIMA_CAMPAGNA = istante({ anno: 2026, mese: 10, giorno: 21, ora: 9 });   // la campagna m1, che la demo non sposta mai
 const CAMPI = {
   customers: ['since'], drafts: ['t'], returns: ['t'], giftcards: ['issued'], discounts: ['starts', 'ends'], stockists: ['since'],
   deals: ['t'], campaigns: ['date'], pages: ['updated'], notices: ['t'], log: ['t'], tickets: ['t'],
 };
-const sposta = (t, giorni) => { const d = new Date(t); d.setDate(d.getDate() + giorni); return d.getTime(); };
+const sposta = (t, giorni) => stessaOraPiuGiorni(t, giorni);
 
 /** Di quanti giorni gli esempi sono più avanti dell'orologio della demo (0 = a posto). */
 export function sfasamento(valori) {

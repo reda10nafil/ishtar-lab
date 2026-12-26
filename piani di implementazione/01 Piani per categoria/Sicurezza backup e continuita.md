@@ -18,7 +18,7 @@ Evidenze: catalog_bridge.py; backend/infra/runtime.mjs e compose.yaml; PROJECT.m
 La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
 
 <!-- backlog: inizio, scritto da tools/backlog.py -->
-13 voci: 4 fatte, 5 parziali, 4 da fare. Delle 9 aperte dipendono da: questo PC 3, hosting HTTPS 2, legale 2, titolare 2.
+13 voci: 6 fatte, 3 parziali, 4 da fare. Delle 7 aperte dipendono da: hosting HTTPS 2, legale 2, titolare 2, account esterno 1.
 
 | ID | Priorità | Intervento | Stato | Prova e cosa manca |
 |---|---|---|---|---|
@@ -26,12 +26,12 @@ La tabella con stato e prova è generata dal backlog; più sotto restano i crite
 | OPS-02 | P0 | Piano di recupero dei dati browser demo | Fatto | Copia giornaliera dei dati del browser in `backup/browser`. |
 | OPS-03 | P1 | Operazioni atomiche e gestione dei conflitti | Fatto | `prova-resi.mjs concorrenza` (23/12): il prezzo fallisce a metà salvataggio e nome, scorta, storico, soglia e genere tornano come prima; due salvataggi insieme: in conflitto uno è rifiutato, su campi diversi restano entrambi. |
 | OPS-04 | P1 | Accesso remoto progettato separatamente | Da fare | **Manca (hosting HTTPS):** Si progetta quando si sceglie l’hosting. |
-| OPS-05 | P1 | Registro azioni e diagnosi leggibile | Parziale | Registro del server in Impostazioni › Dati e nell’attività della Dashboard: azione, autore, esito, senza credenziali (T16, T21). **Manca (questo PC):** Dagli errori del registro non si capisce come rimediare. |
+| OPS-05 | P1 | Registro azioni e diagnosi leggibile | Fatto | Registro del server in Impostazioni › Dati e nell’attività della Dashboard: azione, autore, esito, senza credenziali (T16, T21); riferimento accanto all’azione e rimedio per gli errori che l’utente può correggere (T07, prova `salute`). |
 | OPS-06 | P1 | Privacy e conservazione dati | Da fare | **Manca (legale):** Tempi di conservazione e ruoli, prima degli account veri. |
-| OPS-07 | P1 | Aggiornamenti riproducibili e inventario componenti | Parziale | Dipendenze bloccate dal lockfile; immagine dell’archivio fissata per impronta. **Manca (questo PC):** Postgres, Redis e Mailpit seguono un’etichetta mobile; inventario dei componenti. |
+| OPS-07 | P1 | Aggiornamenti riproducibili e inventario componenti | Fatto | Dipendenze bloccate dal lockfile; immagine dell’archivio fissata per impronta; Postgres 17.12, Redis e Mailpit fissati per impronta, cambio provato prima su una copia, ritorno indietro in `backend/infra/AGGIORNARE-I-SERVIZI.md`; inventario con versioni e licenze in `INVENTARIO-COMPONENTI.md` (T07). |
 | OPS-08 | P1 | Avvio a freddo, arresto e diagnostica | Parziale | Avvio con un doppio clic; l’arresto ferma solo Ishtar Lab e conserva i dati, usato più volte il 23/12. **Manca (titolare):** Prova dopo un riavvio di Windows con Docker spento, da fare a mano. L’avviso sullo spazio su disco sta in OPS-10. |
 | OPS-09 | P2 | Backup automatici scelti e verificati | Da fare | Il backup completo si fa con un comando. **Manca (titolare):** Frequenza, copie da tenere e disco esterno. |
-| OPS-10 | P2 | Monitoraggio code, disponibilita e risorse | Parziale | Aiuto mostra lo stato vero di server e database (T21). **Manca (questo PC):** Archivio dei file, attività in corso e spazio su disco. |
+| OPS-10 | P2 | Monitoraggio code, disponibilita e risorse | Parziale | Aiuto mostra lo stato vero di server e database (T21); database, archivio dei file, lavori in sottofondo e spazio su disco con dati veri in Impostazioni › Dati e in Aiuto, soglie scritte dall’utente, campanella (T07, prove `salute` e `prova-resi.mjs salute`). **Manca (account esterno):** Destinatari degli avvisi (email, Telegram): servono account esterni. |
 | INT-01 | P0 | Backup e restore provato dell'istanza attuale | Fatto | Vedi OPS-01. |
 | INT-03 | P0 | Decisione local-only oppure hosting HTTPS | Parziale | Deciso il 21/11: solo questo PC ora, online in HTTPS più avanti. **Manca (hosting HTTPS):** Dominio e hosting. |
 | INT-15 | P1 | Privacy e lifecycle dei dati cliente e chat | Da fare | **Manca (legale):** Regole di conservazione e cancellazione. |

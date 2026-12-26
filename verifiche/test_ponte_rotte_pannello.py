@@ -41,6 +41,15 @@ class RottePannello(ConAPIFinta):
             self.assertTrue(richiesta.risposta().get("message"), percorso)
             self.assertEqual(FintaAPI.ricevute, [], percorso)
 
+    def test_lunghezza_e_chiusura_in_http11(self):
+        # Ticket 07: risposta inoltrata con la sua lunghezza; un rifiuto prima di leggere il corpo chiude la connessione.
+        richiesta = self.chiedi("GET", "/api/m/clienti")
+        self.assertEqual(richiesta.intestazioni.get("Content-Length"), str(len(richiesta.wfile.getvalue())))
+        self.assertFalse(getattr(richiesta, "close_connection", False))
+        rifiutata = self.chiedi("GET", "/api/m/inesistente")
+        self.assertEqual((rifiutata.stato, rifiutata.intestazioni.get("Connection")), (404, "close"))
+        self.assertTrue(rifiutata.close_connection)
+
     def test_moduli_solo_json_e_limite(self):
         self.assertEqual(self.chiedi("POST", "/api/m/clienti", b"x", tipo="text/plain").stato, 415)
         self.assertEqual(self.chiedi("POST", "/api/m/clienti", b"{" + b" " * (1024 * 1024) + b"}").stato, 413)
@@ -68,6 +77,8 @@ class RottePannello(ConAPIFinta):
             try:
                 richiesta = self.chiedi("POST", "/api/backup/stato-browser", json.dumps({"lumelle:data": "{}"}).encode())
                 self.assertEqual(richiesta.stato, 200)
+                # Server in HTTP/1.1 (ticket 07): ogni risposta dice la sua lunghezza.
+                self.assertEqual(richiesta.intestazioni.get("Content-Length"), str(len(richiesta.wfile.getvalue())))
                 salvati = list((Path(cartella) / "backup" / "browser").glob("stato-browser-*.json"))
                 self.assertEqual(len(salvati), 1)
                 rifiutata = self.chiedi("POST", "/api/backup/stato-browser", b"[]")

@@ -16,13 +16,15 @@
 // misurate: conversione «—», nessuna linea inventata per i clienti di ritorno. (La linea del kit parte da 1: la conversione,
 // pochi centesimi, gli va data in punti base o resta piatta.)
 // coda(), venduti(), spunto(), attivita(): dati e testi per le parti rimaste nel bundle.
-import { data, locale } from '../lingua/lingua.mjs';
+import { data, locale, tr } from '../lingua/lingua.mjs';
 import {
   vendite, canaliAccesi, obiettivoMese, conversioneSette, conversioneGiorni, numeriInCima, ultimiOrdini, codaPreparazione,
   piuVenduti, spunto, valoreOrdine, variazione, INTERVALLI_CRUSCOTTO, CANALI, TESTI, TESTI_CRUSCOTTO as T,
 } from './vendite.mjs';
 import { usaPresenze } from './presenze.js';
 import { rigaAttivita } from './attivita.js';
+import { creaAggiornato } from './aggiornato.js';
+import { letturaAttuale, testoLettura } from './letture.mjs';
 import { daRiordinare } from './prodotti.mjs';
 
 const reale = () => globalThis.IshtarModuli?.modalita === 'reale';
@@ -47,6 +49,8 @@ export function creaCruscotto(k) {
   const Variazione = ({ v }) => pillola(v);
   const j = R.jsx, js = R.jsxs;
   const opzioni = () => ({ reale: reale(), tabella: k.tabella });
+  // Fonte e ora dei dati di ogni riquadro (ticket 07, ANA-05): gli ordini per quasi tutti, ordini e Impostazioni per l'obiettivo.
+  const Aggiornato = creaAggiornato(R, L);
 
   // Un numero in cima: nome, valore, variazione e a cosa si confronta; `lato` è la linea accanto.
   function Cima({ nome, valore, formato, variazione: v, su, lato }) {
@@ -116,6 +120,7 @@ export function creaCruscotto(k) {
             height: innerWidth >= 1600 ? 330 : innerWidth >= 1280 ? 260 : innerWidth > 760 ? 280 : 230,
           }),
         ] }),
+      j(Aggiornato, { chiavi: ['orders'] }),
     ] });
   }
 
@@ -128,6 +133,7 @@ export function creaCruscotto(k) {
       js('div', { className: 'il-cr__mese', children: [
         j('b', { children: T.obiettivoDi(nomeMese(m.mese)) }),
         j('small', { children: `${T.mancano(m.mancano)} · ${T.oggi(fmt.soldi(m.oggi.ricavi), m.oggi.ordini)}` }),
+        j(Aggiornato, { chiavi: ['orders', 'settings'] }),
       ] }),
       j('a', { className: 'ibtn ibtn--sm', href: '#/settings/store', 'aria-label': T.cambiaObiettivo, title: T.cambiaObiettivo, children: j(k.Icona, { name: 'edit' }) }),
       js('dl', { className: 'il-cr__righe', children: [
@@ -151,7 +157,7 @@ export function creaCruscotto(k) {
     ] : [];
     return js('section', { className: 'card live-pane il-cr__adesso', 'aria-label': T.adesso, children: [
       js('div', { className: 'chead', children: [
-        js('div', { className: 'chead__text', children: [j('h2', { children: T.adesso }), j('p', { children: T.sulNegozio })] }),
+        js('div', { className: 'chead__text', children: [j('h2', { children: T.adesso }), j('p', { children: T.sulNegozio }), j(Aggiornato, { chiavi: [] })] }),
         j('a', { className: 'linkbtn', href: '#/analytics/traffic', children: T.traffico }),
       ] }),
       ...(misurate ? [
@@ -178,7 +184,7 @@ export function creaCruscotto(k) {
     const c = T.colonne;
     return js('section', { className: 'card card--flush il-cr__ultimi', 'aria-label': T.ultimiOrdini, children: [
       js('div', { className: 'chead', children: [
-        js('div', { className: 'chead__text', children: [j('h2', { children: T.ultimiOrdini }), righe.length ? j('p', { children: T.ultimiOrdiniSotto }) : null] }),
+        js('div', { className: 'chead__text', children: [j('h2', { children: T.ultimiOrdini }), righe.length ? j('p', { children: T.ultimiOrdiniSotto }) : null, j(Aggiornato, { chiavi: ['orders'] })] }),
         js('a', { className: 'btn btn--sm', href: '#/orders/all', children: [T.vediTutti, j(k.Icona, { name: 'arrowR' })] }),
       ] }),
       righe.length ? j('div', { className: 'table-wrap', children: js('table', { className: 'table table--stack', children: [
@@ -210,7 +216,11 @@ export function creaCruscotto(k) {
     ] });
   }
 
-  const coda = ordini => { const c = codaPreparazione(ordini); return { ...c, testo: T.coda(c.daPreparare, c.pronti, c.attesa) }; };
+  // testo: coda piena; vuoto: coda vuota (tools/bundle-p07.mjs). Tutti e due dicono di quando sono gli ordini letti.
+  const coda = ordini => {
+    const c = codaPreparazione(ordini), quando = testoLettura(letturaAttuale(['orders']));
+    return { ...c, testo: `${T.coda(c.daPreparare, c.pronti, c.attesa)} · ${quando}`, vuoto: `${tr('Everything is out of the door')} · ${quando}` };
+  };
 
   /** Più venduti dei 30 giorni, coi prodotti che ci sono ancora: [{p (prodotto), n (pezzi), sempre (testo)}]. */
   const venduti = () => {
