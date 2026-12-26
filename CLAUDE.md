@@ -17,7 +17,7 @@ File sottile: le regole e lo stato stanno altrove e prevalgono su questo file. L
 
 ## Comandi (dalla radice)
 - Test pannello: `node --test verifiche/*.test.mjs`
-- Test ponte: `python -m unittest verifiche/test_ponte_moduli.py verifiche/test_ponte_connettori.py`
+- Test ponte e server del pannello: `python -m unittest verifiche/test_ponte_copie.py verifiche/test_ponte_moduli.py verifiche/test_ponte_connettori.py verifiche/test_server_pannello.py`
 - Bundle: `node tools/modifica-bundle.mjs verifica|prova|applica|ripristina`
 - Backup prima di toccare backend o dati: `python tools/backup_ishtar.py crea`, poi `verifica`
 - Backend e typecheck: vedere la tabella «Procedura» in `Riferimento esterno - avanzamento.md`

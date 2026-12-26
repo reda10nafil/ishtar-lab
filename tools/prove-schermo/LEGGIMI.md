@@ -283,3 +283,31 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     26/12, nella nota «Accessibilità - colori sotto soglia» del vault dei piani). Una regola nuova fa fallire `contrasto`; una
     sparita finisce in «risolti» e va tolta da qui. Se il titolare sceglie di portare i colori alla soglia, si svuota.
   - A mano, fuori dal lancio: `censimento-riquadri.js` elenca i riquadri e la loro riga di fonte e ora (ANA-05), in demo e in reale.
+- Salvataggi e app desktop, S01a (26/12, UX-03 e OPS-02). Nel lancio unico:
+  - `salvataggi` (`prova-salvataggi.js`, in `reale`, clienti finti con stato, circa un minuto): che cosa si perde oggi, caso per
+    caso, con l'esito ricavato dai fatti (scritture arrivate al server finto, valore dopo la riapertura, avvisi del pannello,
+    conferma del browser). Ogni caso apre il pannello in una finestra sua (`window.open` da una pagina vuota, così può chiudersi
+    da sola) e scrive dallo stato del pannello; modifica e chiusura stanno nello stesso `evaluate`, perché fra due chiamate di
+    Playwright passano i 300 ms del motore. Le attese descrivono il comportamento di oggi: quelle col nome «(da S02)» o
+    «(da S03)» le cambia il ticket che corregge il caso. Rete assente e server spento all'apertura restano in `rete-assente`.
+    Esiti del 26/12 (issue 01 della mappa `.scratch/salvataggi-desktop`):
+
+| Caso | Oggi | Esito | Chi lo cambia |
+|---|---|---|---|
+| a: chiusura nei 300 ms | il browser chiede conferma, nessuna scrittura parte | perso dopo la sola conferma del browser | S02 |
+| b1: chiusura mentre salva, il server scrive | nessun avviso | salvato, senza che il pannello lo dica | - |
+| b2: chiusura mentre salva, il server rifiuta | conferma del browser | perso dopo la sola conferma del browser | S02 |
+| c502, c504: il ponte non arriva al server | «Non salvato (clienti): il server non risponde…» | perso con avviso | S02 |
+| cPersa: risposta persa dopo la scrittura | stesso avviso, ma il valore nuovo è nel database | arrivato ma dichiarato non salvato | S03 |
+| e: catalogo col server fermo, chiusura | «Le modifiche restano in attesa…», poi conferma | perso dopo la sola conferma del browser | S02 |
+| f: due finestre, stesso campo | B sovrascrive A, nessun avviso | vince l'ultima scrittura | domanda per il consulente |
+| f2: due finestre, campi diversi | si mandano solo i campi cambiati (server finto; il server dei dati, letto nel codice, non tocca i campi assenti) | restano tutti e due | - |
+| g1: crash con una modifica in coda | nessuna conferma | perso in silenzio | S02 |
+| g2: crash con la coda del catalogo | nessuna conferma | perso in silenzio | S02 |
+| h: copia del browser | nessuna dalle prove, una al giorno, una col pulsante, nessun file nuovo | come voluto | - |
+| ops02: «Dati reali», pagina dei dati | niente «Ripristina i dati demo» | come voluto | - |
+
+  - Dal 26/12 i browser delle prove (`navigator.webdriver` vero: `esegui.mjs`, `browser.mjs`) non mandano la copia del giorno dei
+    dati del browser: prima ogni profilo vuoto ne faceva una e le copie vere uscivano da `backup/browser`. Il browser di Playwright
+    MCP la manda ancora, una al giorno (profilo che resta). Il ponte tiene le ultime 30 copie più l'ultima di ognuno degli ultimi
+    30 giorni (`verifiche/test_ponte_copie.py`).

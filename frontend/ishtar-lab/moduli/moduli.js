@@ -153,8 +153,11 @@ class ModuliReali {
 
   async avvia() {
     this.chip();
-    // Una copia al giorno, in silenzio: protegge i dati dimostrativi e le preferenze del browser.
-    if (Date.now() - Number(leggi('ishtar:ultima-copia-browser') || 0) > 864e5) this.copiaBrowser().catch(() => {});
+    // Una copia al giorno, in silenzio: protegge i dati dimostrativi e le preferenze del browser. Non dai browser guidati da un
+    // programma (navigator.webdriver, le prove a schermo): ognuna ha un profilo vuoto e faceva la sua «copia del giorno» della
+    // demo di partenza; il 26/12 un giro di prove aveva fatto uscire così tutte le copie dei giorni prima (S01a dei
+    // salvataggi). Il pulsante «Salva copia dei dati del browser» resta, anche lì.
+    if (!navigator.webdriver && Date.now() - Number(leggi('ishtar:ultima-copia-browser') || 0) > 864e5) this.copiaBrowser().catch(() => {});
     if (this.modalita !== 'reale') { this.togliSoloReali(); this.raddrizzaDemo(); this.controllaFuso(); return; }
     await this.carica(ADATTATORI);
   }

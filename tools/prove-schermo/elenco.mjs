@@ -122,6 +122,33 @@ export const PROVE = [
         'scritture solo verso i clienti finti, mai al server': fermate.length > 0 && fermate.every(v => /^POST \/api\/m\/clienti\/cus_p07_\d$/.test(v)),
       };
     } },
+  // S01a dei salvataggi (26/12/2026, UX-03 e OPS-02): che cosa si perde oggi, caso per caso, coi dati veri in sola lettura e un
+  // server finto dei clienti con stato. Le attese descrivono il comportamento di OGGI: quelle col nome «(da S02)» o «(da S03)»
+  // cambiano quando quel ticket corregge il caso, e il ticket aggiorna qui l'attesa. Esiti nella issue 01 della mappa
+  // .scratch/salvataggi-desktop; rete assente e server spento all'apertura stanno in `rete-assente`.
+  { nome: 'salvataggi', modo: 'reale', file: ['prova-salvataggi.js'], minuti: 5, cosa: 'che cosa si perde chiudendo, col server a metà, con due finestre o un crash; copia del browser una al giorno e mai dalle prove',
+    attesi: ({ esito: e, fermate }) => {
+      const dopoConferma = x => x?.esito === 'perso dopo la sola conferma del browser' && x.conferma === 'beforeunload' && x.chiusa === true;
+      const nonRisponde = /^Non salvato \(clienti\): il server non risponde\./;
+      return {
+        '(da S02) a: chiusura nei 300 ms, perso dopo la sola conferma del browser': dopoConferma(e.a) && e.a.arrivate === 0 && e.a.dopoRiapertura === 'valore di prima',
+        'b1: chiusura mentre salva, il server scrive: salvato, senza che il pannello lo dica': e.b1?.esito === 'salvato' && e.b1.partitaPrimaDellaChiusura && e.b1.dopoRiapertura === 'valore nuovo' && vuoto(e.b1.avvisiPrimaDellaChiusura),
+        '(da S02) b2: chiusura mentre salva, il server rifiuta: perso dopo la sola conferma del browser': dopoConferma(e.b2) && e.b2.partitaPrimaDellaChiusura && e.b2.dopoRiapertura === 'valore di prima',
+        '(da S02) c: 502 e 504 dal ponte, perso con avviso': ['c502', 'c504'].every(k => e[k]?.esito === 'perso con avviso' && e[k].arrivate === 1 && nonRisponde.test(e[k].avviso ?? '') && e[k].pannelloMostra === 'valore di prima'),
+        '(da S03) c: risposta persa dopo la scrittura, arrivato ma dichiarato non salvato': e.cPersa?.esito === 'arrivato ma dichiarato non salvato' && nonRisponde.test(e.cPersa.avviso ?? '') && e.cPersa.pannelloMostra === 'valore nuovo',
+        '(da S02) e: catalogo col server fermo, coda in attesa persa dopo la sola conferma del browser': dopoConferma(e.e) && e.e.tentata && e.e.inAttesaPrimaDellaChiusura === true && e.e.dopoRiapertura === 'valore di prima',
+        '(nessun ticket) f: stesso campo da due finestre, vince l’ultima scrittura, senza avviso': e.f?.esitoA === 'perso in silenzio' && e.f.nelDatabase === 'Finestra B (S01)' && e.f.bVedevaLaNotaDiA === false
+          && uguale(e.f.scritture, ['fA: Finestra A (S01)', 'fB: Finestra B (S01)']) && vuoto(e.f.avvisiA) && vuoto(e.f.avvisiB),
+        'f2: campi diversi da due finestre, restano tutti e due': e.f2?.esito === 'restano tutti e due' && uguale(e.f2.scritture, ['f2A: note', 'f2B: cognome+nome']),
+        '(da S02) g1: chiusura senza conferma con una modifica in coda dietro un salvataggio, persa in silenzio': e.g1?.esito === 'perso in silenzio' && e.g1.primoPartito && e.g1.primoNelDatabase
+          && e.g1.inCoda && e.g1.inCodaArrivata === false && e.g1.conferma === '',
+        '(da S02) g2: chiusura senza conferma con la coda del catalogo in attesa, persa in silenzio': e.g2?.esito === 'perso in silenzio' && e.g2.tentata && e.g2.inAttesaPrimaDellaChiusura === true && e.g2.conferma === '' && e.g2.dopoRiapertura === 'valore di prima',
+        'h: copia del browser mai dalle prove, una al giorno e una col pulsante, nessun file nuovo su disco': e.h?.webdriver === true && e.h.copiaFattaAllApertura === false && e.h.copieDaQuestoProfilo === 0
+          && e.h.normale?.webdriver === false && e.h.normale.allaPrimaApertura === 1 && e.h.normale.allaSeconda === 0 && e.h.normale.colPulsante === 1 && e.h.normale.chiaviNellaCopia === true && e.h.disco?.uguali === true,
+        'ops02: in «Dati reali» niente ripristino della demo': e.ops02?.modalita === 'reale' && e.ops02.ripristino === 0 && /Dati del negozio/.test(e.ops02.titolo ?? ''),
+        'nessuna scrittura arrivata al server': fermate.length === 0,
+      };
+    } },
   // Ticket 07 (OPS-10, OPS-05): stato del server coi dati veri e con risposte finte, soglie, campanella, interruttore per
   // account; registro con il rimedio e il riferimento. Le scritture sono tutte finte: al server non arriva niente.
   { nome: 'licenza-indicatori', modo: 'demo', file: ['prova-licenza-indicatori.js'], minuti: 3, cosa: 'finestra Licenza (versione, avvisi, guida) ed elenco «Come si contano i numeri» in Aiuto, anche in inglese',

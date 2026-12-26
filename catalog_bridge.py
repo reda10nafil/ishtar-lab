@@ -211,8 +211,28 @@ def destinazione_modulo(path, method, params):
     return None
 
 
+# Copie dei dati del browser (S01a dei salvataggi, 26/12/2026). Prima restavano solo le ultime 30: un giro di prove a schermo,
+# con un profilo vuoto per prova, ne faceva una per profilo e in mezz'ora aveva fatto uscire tutte quelle dei giorni prima.
+NOME_COPIA = re.compile(r"stato-browser-(\d{8})-(\d{6})\.json")
+
+
+def da_tenere(nomi, ultime=30, giorni=30):
+    """Nomi delle copie da tenere: le ultime `ultime` e la più recente di ognuno degli ultimi `giorni` giorni che hanno una
+    copia. Giorni con una copia, non di calendario: dopo una lunga assenza un'ondata di copie in un giorno solo non cancella i
+    giorni di prima. Il giorno si legge dal nome; un nome fuori schema non si cancella mai."""
+    nomi = list(nomi)
+    validi = sorted(n for n in nomi if NOME_COPIA.fullmatch(n))
+    tieni = {n for n in nomi if not NOME_COPIA.fullmatch(n)}
+    tieni.update(validi[-ultime:] if ultime > 0 else [])
+    ultima_del_giorno = {}
+    for n in validi:  # in ordine: resta l'ultima di ogni giorno
+        ultima_del_giorno[NOME_COPIA.fullmatch(n).group(1)] = n
+    tieni.update(ultima_del_giorno[g] for g in (sorted(ultima_del_giorno)[-giorni:] if giorni > 0 else []))
+    return tieni
+
+
 def salva_stato_browser(handler):
-    """Salva il JSON inviato dal pannello con data e ora; tiene le ultime 30 copie."""
+    """Salva il JSON inviato dal pannello con data e ora; tiene le copie scelte da `da_tenere`."""
     try:
         length = int(handler.headers.get("Content-Length", "0"))
     except ValueError:
@@ -231,8 +251,11 @@ def salva_stato_browser(handler):
     cartella.mkdir(parents=True, exist_ok=True)
     nome = time.strftime("stato-browser-%Y%m%d-%H%M%S.json")
     (cartella / nome).write_text(json.dumps(dati, ensure_ascii=False), encoding="utf-8")
-    for vecchio in sorted(cartella.glob("stato-browser-*.json"))[:-30]:
-        vecchio.unlink()
+    presenti = [p.name for p in cartella.glob("stato-browser-*.json")]
+    tieni = da_tenere(presenti)
+    for vecchio in presenti:
+        if vecchio not in tieni:
+            (cartella / vecchio).unlink()
     risposta_json(handler, 200, {"salvato": nome})
 
 
