@@ -1,6 +1,6 @@
 ---
 title: "Riferimento esterno - avanzamento"
-updated: 2026-12-23
+updated: 2026-12-26
 type: avanzamento
 tags: [ishtar-lab, roadmap, interfaccia]
 ---
@@ -101,7 +101,7 @@ Il titolare ha mandato un'altra foto di `#/orders/packing` con menu e pagina tag
 | pannello | `node --test verifiche/*.test.mjs` | radice di redx |
 | backend | `TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules node node_modules/jest/bin/jest.js --runInBand` | `backend/piattaforma/packages/api` |
 | typecheck | `node ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` (`npx tsc` non funziona) | `backend/piattaforma/packages/api` |
-| ponte | `python -m unittest verifiche/test_ponte_moduli.py verifiche/test_ponte_connettori.py` | radice |
+| ponte e server del pannello | `python -m unittest verifiche/test_ponte_copie.py verifiche/test_ponte_moduli.py verifiche/test_ponte_connettori.py verifiche/test_server_pannello.py` | radice |
 | bundle (fasi e ticket) | `node tools/modifica-bundle.mjs verifica` (anche `prova`, `applica`, `ripristina`; modifiche in `tools/bundle-fase1.mjs` … `bundle-t19.mjs`; dal 23/12 11 file, verifica 11/11) | radice |
 | prova a schermo fase 1 | `node tools/modifica-bundle.mjs prova`, poi Playwright `browser_run_code_unsafe` con `tools/prove-schermo/prova-fase1.js`; confronti con `python tools/prove-schermo/affianca.py` | radice |
 
@@ -281,6 +281,7 @@ Prese dopo gli accertamenti di [Riferimento esterno - accertamenti](Riferimento%
 
 ### Dopo la Fase 0
 
+- **Salvataggi, S01a (26/12 sera):** la prova `salvataggi` misura che cosa si perde oggi caso per caso, con le attese di oggi segnate «(da S02)» o «(da S03)»: le cambia il ticket che corregge il caso. Le copie dei dati del browser: i browser guidati da un programma (`navigator.webdriver`) non mandano la copia del giorno, e il ponte tiene le ultime 30 copie più l'ultima di ognuno degli ultimi 30 giorni (`da_tenere` in `catalog_bridge.py`). Il caso «due finestre sullo stesso campo» (vince l'ultima scrittura, senza avviso) è una domanda per il consulente, posta da S01b.
 - **Solidità (piani, ticket 07, 25-26/12):** il motore dei moduli dice rete assente, conflitto e salvataggio parziale e rimette nei campi i valori non salvati; lo stato dei servizi si legge da `admin/impostazioni/salute` con soglie scritte dall'utente; giorni e mesi si contano nel fuso di Impostazioni › Negozio, nel pannello (`moduli/fuso.mjs`) e nel server (`analisi/lib/periodi.ts`), con una tabella di casi in comune; la versione viene solo da `frontend/ishtar-lab/versione.mjs`; Postgres, Redis e Mailpit sono fissati per impronta, si cambiano solo dopo una prova separata (`backend/infra/prova-immagini.mjs`) e un backup (`backend/infra/AGGIORNARE-I-SERVIZI.md`). Tastiera: il comportamento si corregge in JS nei moduli aggiunti (`moduli/finestre.js`), l'aspetto solo in `moduli.css`. I colori originali sotto la soglia di contrasto non si cambiano senza il titolare: sono in `tools/prove-schermo/accessibilita-noti.mjs` e nella nota «Accessibilità - colori sotto soglia»; la prova `contrasto` fallisce solo con un colore nuovo. «Albero di accessibilità di Chromium» non è un lettore di schermo vero.
 - **Modifiche in blocco (piani, ticket 06, 25/12):** una modifica in blocco è un lotto come un'importazione (`ishtar/lotti` con `tipo: "blocco"`, colonna `origine`, migrazione `Migration20261225041409`), scritto dal pannello un prodotto alla volta con `/api/catalogo` e il valore di partenza, quindi un prodotto cambiato altrove viene rifiutato (412) senza fermare gli altri. La conferma dei prezzi dimostrativi accetta il riferimento al lotto e registra le conferme di prima e di dopo; all'annullamento una conferma si ritira solo se è ancora quella del lotto e il prodotto non è stato pubblicato dopo. Le spunte sono nella vista a elenco (bundle `products` con `tools/bundle-p06.mjs`), la scelta è condivisa in `moduli/selezione.mjs`. Il ponte non cambia: le rotte dei lotti c'erano già. Restano nella console del server (`apps/console`) pubblica, bozza e collezione in blocco della rotta `admin/catalogo/blocco`, senza anteprima né storico.
 - **Importazione ed esportazione (piani, ticket 05, 24/12):** ogni importazione CSV del pannello è un lotto sul server (`ishtar/lotti`), i profili dei fornitori stanno in `ishtar/profili`, le foto passano tutte da `ishtar/foto` (che legge i byte e tiene il registro) e non più da `/admin/uploads`. L'esportazione è un POST (`ishtar/catalogo/esporta`) per restare nel Registro, anche se non scrive. Le varianti in più escono nel file ma il server le rifiuta al reimport fino al ticket 08. In «Dati demo» la finestra «Importa ed esporta» non si apre. Una migrazione (`Migration20261224155331`, quattro tabelle).

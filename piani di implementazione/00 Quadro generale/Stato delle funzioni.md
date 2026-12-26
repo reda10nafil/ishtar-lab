@@ -7,6 +7,15 @@ tags: [ishtar-lab]
 
 # Stato delle funzioni
 
+## Aggiornamento 26 dicembre 2026, sera (salvataggi, S01a)
+
+Provato a schermo che cosa si perde oggi (prova `salvataggi`, esiti nella issue 01 di `.scratch/salvataggi-desktop`): dopo la
+sola conferma del browser la modifica chiusa nei 300 ms prima dell'invio, quella chiusa mentre il server rifiuta e la coda del
+catalogo col server fermo; con l'avviso «Non salvato» le risposte 502 e 504; in silenzio la modifica in coda chiudendo senza
+conferma (come un crash). Una risposta persa dopo la scrittura dice «Non salvato» anche se il valore è nel database; due finestre
+sullo stesso campo: vince l'ultima scrittura, senza avviso. Lo correggono S02 e S03. La copia dei dati del browser non la fanno
+più le prove a schermo (facevano uscire le copie vere) e il ponte tiene anche l'ultima di ogni giorno, dal prossimo avvio.
+
 ## Aggiornamento 26 dicembre 2026
 
 Piani, ticket 07 chiuso: avvisi espliciti per rete assente, conflitti e salvataggi parziali su tutte le pagine; stato vero di
@@ -50,7 +59,7 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Branding Ishtar Lab e logo | Applicato | Nessun sottotitolo Ishtar Hub sotto il nome dell'app |
 | Design e navigazione | Operativo verificato (23/12) | Tutte le pagine a sei larghezze, da 1920 a 390, in due lingue; console pulita nelle due modalità. 40 prove a schermo in un lancio solo, con confronto automatico delle catture e prova al tocco emulata in Chromium (piani, ticket 02). Un dito su un telefono vero non è stato provato. |
 | Tastiera e contrasto | Tastiera verificata (26/12); contrasto da decidere | Coi tasti veri: il Tab resta nelle finestre e il fuoco torna dov'era, menu con stato aperto e chiuso, errori legati ai campi, board con le frecce, salto al contenuto (prova `tastiera`, in «Dati demo»; coi dati reali e le scritture fermate 19 controlli su 24, gli altri cercano dati demo o scrivono). Contrasto misurato sui punti in 44 viste nei due temi: 64 regole di colore originali sotto AA e due stili d'anello deboli, elencati al titolare («Accessibilità - colori sotto soglia»). Controllato sull'albero di accessibilità di Chromium, non con un lettore di schermo vero. |
-| Avvisi di salvataggio | Operativo verificato (26/12) | Rete assente, conflitto, successo parziale, server che torna o spento all'apertura, cambio di pagina con un salvataggio in attesa (prova `rete-assente`). Con i dati reali il kit dice ancora «Dati del negozio salvati» prima della risposta del server. |
+| Avvisi di salvataggio | Operativo verificato (26/12) | Rete assente, conflitto, successo parziale, server che torna o spento all'apertura, cambio di pagina con un salvataggio in attesa (prova `rete-assente`). Con i dati reali il kit dice ancora «Dati del negozio salvati» prima della risposta del server (S01b). Perdite misurate caso per caso dalla prova `salvataggi` (26/12): chiusura confermata, crash, 502 e 504; da correggere in S02 e S03. |
 | Stato dei servizi | Operativo verificato (25/12); destinatari mancanti | Database, archivio dei file, lavori in sottofondo e spazio su disco in Impostazioni › Dati e in Aiuto, soglie scritte dall'utente, campanella (prova `salute`). Email e Telegram per gli avvisi aspettano gli account. |
 | Prodotti e categorie | Operativo verificato (24/12) | 82 record DEMO in DB, otto categorie. Un dimostrativo non si pubblica finché il prezzo non è confermato (chi e quando); prezzi e costi non confermati restano fuori da margini, valore del magazzino e costo del venduto (piani, ticket 04). Gli 82 sono tutti da confermare: dalla scheda uno alla volta o, dal ticket 06, in blocco dalla barra dei prodotti scelti (solo se lo decide il titolare); dal ticket 05 si ferma anche l'importazione CSV della console Medusa. |
 | Creazione/modifica articolo | Operativo verificato | Prodotto temporaneo creato, verificato e rimosso. Dal 12/11 (proposta satria64) salvataggio «tutto o niente» in un solo workflow, provato con guasti provocati; lucchetto per prodotto e SKU. Dal 13/11 solo i campi cambiati, con conflitto se cambiati altrove |
@@ -83,7 +92,7 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Finanze, spese e fatture | Operativo verificato (23/12) | Conto per periodo, spese con file della ricevuta, registro delle fatture ai rivenditori non fiscale (T12, T23). Versamenti e commissioni aspettano un fornitore di pagamenti. |
 | Costo d'acquisto e negozio online | Corretto il 12/11 (proposta satria64) | Costo solo con il permesso sui margini; scheda interna Ishtar fuori da `/store`; script di pulizia per i prodotti già salvati da eseguire una volta |
 | Ricerca mercato | Proposta | Mancano acquisizione, matching e storico delle fonti |
-| Backup completo recuperabile | Operativo verificato (21/11) | `tools/backup_ishtar.py`: DB + foto + configurazione; verifica di ripristino su DB e archivio temporanei superata. Copia giornaliera dei dati del browser in `backup/browser`. Ripristino sull'istanza attiva non provato. |
+| Backup completo recuperabile | Operativo verificato (21/11) | `tools/backup_ishtar.py`: DB + foto + configurazione; verifica di ripristino su DB e archivio temporanei superata. Copia giornaliera dei dati del browser in `backup/browser`: dal 26/12 non la fanno le prove a schermo e il ponte tiene le ultime 30 più l'ultima di ognuno degli ultimi 30 giorni (prova `salvataggi`, `test_ponte_copie.py`). Ripristino sull'istanza attiva non provato. |
 | Licenza personale Ishtar | Testo compilato, perimetro limitato | Titolare Reda Zahloul e recapito presenti; diritti terzi e consegna/accettazione da verificare |
 
 Non risultano account esterni configurati. Le prove del 23/12 sono nei ticket del rifacimento e in CHANGELOG.md; le verifiche più vecchie citate sopra non sono state tutte ripetute. Per il piano completo e le condizioni di uscita: [[Piano collegamento end-to-end]], [[Verifiche e fonti]] e [[Backlog completo]].
