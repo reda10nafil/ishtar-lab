@@ -37,7 +37,7 @@ function corpoScheda(sc) {
   const riferimento = sc.ordine ? t('{numero} · ordine {ordine}', { numero: sc.numero, ordine: sc.ordine }) : sc.numero;
   return `<div class="dcard__top"><span class="dcard__mono" style="--t:var(--t${sc.tinta})">${h(sc.iniziali)}</span>`
     + `<span class="cell__text"><b>${h(sc.cliente)}</b><small>${h(riferimento)}</small></span>`
-    + `<button type="button" class="ibtn ibtn--sm ibtn--flat" data-menu aria-label="${h(t('Azioni del reso {numero}', { numero: sc.numero }))}">${ICONE.piu}</button></div>`
+    + `<button type="button" class="ibtn ibtn--sm ibtn--flat" data-menu aria-haspopup="menu" aria-label="${h(t('Azioni del reso {numero}', { numero: sc.numero }))}">${ICONE.piu}</button></div>`
     + `<p class="dcard__title">${h(sc.prodotto)}${sc.quantita > 1 ? ` × ${sc.quantita}` : ''} · ${h(sc.eta)}</p>`
     + (sc.motivo ? `<p class="il-dcard__motivo muted">“${h(sc.motivo)}”</p>` : '')
     + `<div class="dcard__foot">${PILLOLA[passo] ?? ''}<span class="il-dcard__fine"><b>${h(soldi(sc.importo))}</b>${avanti}</span></div>`;

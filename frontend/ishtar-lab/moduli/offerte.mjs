@@ -6,13 +6,13 @@
 // della tabella sono quelli di sempre, contati dal negozio: per questo colonne e riquadri scrivono il loro periodo.
 import { t, data } from '../lingua/lingua.mjs';
 import { ricavoOrdine, valoreOrdine } from './vendite.mjs';
+import { inizioGiorno, partiNelFuso, istante } from './fuso.mjs';
 
 const GIORNO = 864e5;
 export const GIORNI = 120;
 const cent = v => Math.round((Number(v) || 0) * 100);
 const euro = c => Math.round(c) / 100;
 const chiave = codice => String(codice ?? '').trim().toUpperCase();
-const inizioGiorno = ms => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 const breve = ms => data(ms, { day: 'numeric', month: 'short' }).replace('.', '');
 /** Giorni di calendario da `ora` a `quando`: 0 oggi, negativi se è passato. */
 export const giorniA = (quando, ora) => Math.round((inizioGiorno(quando) - inizioGiorno(ora)) / GIORNO);
@@ -148,8 +148,8 @@ export function corsaCampagna(c, ora, reale = false) {
 }
 
 // ─── Campi nuovi delle finestre ─────────────────────────────────────────────────────────────────────────────────────
-/** Fine dell'offerta: la sera dell'ultimo giorno, `giorni` dopo l'inizio. */
-export const fineDopo = (inizio, giorni) => { const d = new Date(inizio); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + Number(giorni), 23, 59, 59).getTime(); };
+/** Fine dell'offerta: la sera dell'ultimo giorno (nel fuso del negozio), `giorni` dopo l'inizio. */
+export const fineDopo = (inizio, giorni) => { const p = partiNelFuso(inizio); return istante({ anno: p.anno, mese: p.mese, giorno: p.giorno + Number(giorni), ora: 23, minuto: 59, secondo: 59 }); };
 /** Importo scritto a mano, con la virgola o il punto: undefined se vuoto, null se non vale. */
 export function leggiImporto(testo) {
   const s = String(testo ?? '').trim().replace(/^€\s*|\s*€$/g, '');

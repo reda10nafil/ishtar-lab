@@ -6,6 +6,7 @@
 // il numero scritto parla di uno scaffale che non c'è più. La bozza sta nel browser finché non si approva; l'id del conteggio
 // nasce con la bozza, così un invio ripetuto dopo una risposta persa resta lo stesso conteggio e dà lo stesso verbale.
 import { t, tr, lingua, locale } from '../lingua/lingua.mjs';
+import { partiNelFuso, istante } from './fuso.mjs';
 
 const MASSIMO = 1_000_000;
 export const RIGHE_PER_CONTEGGIO = 1000; // limite del server
@@ -119,7 +120,7 @@ const cella = (v, separatore) => {
 /** Il verbale in CSV: una riga per articolo contato, anche quando torna, con chi, quando, nota e codice del conteggio. */
 export function csvVerbale(v, nomeDi = x => x) {
   const separatore = lingua() === 'it' ? ';' : ',';
-  const d = new Date(v.quando), quando = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const d = partiNelFuso(v.quando), due = n => String(n).padStart(2, '0'), quando = `${d.anno}-${due(d.mese)}-${due(d.giorno)} ${due(d.ora)}:${due(d.minuto)}`;
   const linee = [TESTI.verbaleColonne, ...v.righe.map(r => [v.id, quando, nomeDi(v.chi), r.sku, r.prodotto, r.variante, r.deposito, r.prima, r.contata, r.contata - r.prima, v.nota])];
   return `﻿${linee.map(l => l.map(x => cella(x, separatore)).join(separatore)).join('\r\n')}\r\n`;
 }
@@ -196,10 +197,10 @@ export function nomeDi(chi, staff = []) {
 
 /* ───────────── Riserve ───────────── */
 
-/** Fine del giorno scelto («2026-12-31» → le 23:59:59 di quel giorno, qui), o null se non si è scelta una data. */
+/** Fine del giorno scelto («2026-12-31» → le 23:59:59 di quel giorno nel fuso del negozio), o null se non si è scelta una data. */
 export function scadenzaDa(giorno) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(giorno ?? ''));
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).toISOString() : null;
+  return m ? new Date(istante({ anno: Number(m[1]), mese: Number(m[2]), giorno: Number(m[3]), ora: 23, minuto: 59, secondo: 59 })).toISOString() : null;
 }
 
 /** Controlla il modulo «Metti da parte»: il corpo da mandare, oppure lancia il motivo. */

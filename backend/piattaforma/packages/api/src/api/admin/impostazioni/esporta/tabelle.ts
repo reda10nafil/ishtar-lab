@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { interroga } from "../../../utili"
+import { leggiImpostazioni } from "../lettura"
 
 export const TIPI = ["prodotti", "aziende", "clienti"] as const
 export type TipoEsportazione = (typeof TIPI)[number]
@@ -14,9 +15,13 @@ const STATI_AZIENDA: Record<string, string> = { open: "Active", pending_approval
 
 type Query = ReturnType<typeof interroga>
 
-/** Nel CSV date e importi seguono il formato inglese: il file si apre così in un foglio di calcolo. */
+/** Nel CSV date e importi seguono il formato inglese: il file si apre così in un foglio di calcolo. Il giorno è quello del fuso del negozio. */
 const FORMATO_IMPORTO = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
-const data = (valore: unknown) => new Date(valore as string).toLocaleDateString("en-GB", { timeZone: "Europe/Rome" })
+type Giorno = (valore: unknown) => string
+const giornoNelFuso = (fuso: string): Giorno => {
+  const formato = new Intl.DateTimeFormat("en-GB", { timeZone: fuso, day: "2-digit", month: "2-digit", year: "numeric" })
+  return (valore) => formato.format(new Date(valore as string))
+}
 
 /** Legge tutte le righe a pagine: l'esportazione non deve fermarsi al limite di una pagina. */
 async function tutte(query: Query, entity: string, fields: string[]) {
@@ -41,7 +46,7 @@ export async function contaTutto(req: AuthenticatedMedusaRequest) {
 
 const nomi = (elenco: unknown, campo: string) => ((elenco ?? []) as Record<string, string | null>[]).map((e) => e?.[campo]).filter(Boolean) as string[]
 
-async function prodotti(query: Query): Promise<Tabella> {
+async function prodotti(query: Query, data: Giorno): Promise<Tabella> {
   const [elenco, offerte] = await Promise.all([
     tutte(query, "product", ["id", "title", "handle", "status", "description", "created_at", "categories.name", "collection.title", "variants.title", "variants.sku", "sellers.name"]),
     tutte(query, "offer", ["id", "product_id", "sku", "seller.name", "prices.amount", "prices.currency_code"]),
@@ -85,7 +90,7 @@ async function prodotti(query: Query): Promise<Tabella> {
   }
 }
 
-async function aziende(query: Query): Promise<Tabella> {
+async function aziende(query: Query, data: Giorno): Promise<Tabella> {
   const elenco = await tutte(query, "seller", ["id", "name", "handle", "email", "phone", "description", "website_url", "status", "created_at"])
   const dati = elenco.map((a) => ({
     id: a.id,
@@ -105,7 +110,7 @@ async function aziende(query: Query): Promise<Tabella> {
   }
 }
 
-async function clienti(query: Query): Promise<Tabella> {
+async function clienti(query: Query, data: Giorno): Promise<Tabella> {
   const elenco = await tutte(query, "customer", ["id", "first_name", "last_name", "email", "phone", "company_name", "has_account", "created_at", "addresses.*"])
   const dati = elenco.map((c) => ({
     id: c.id,
@@ -132,8 +137,9 @@ async function clienti(query: Query): Promise<Tabella> {
   }
 }
 
-export function preparaTabella(req: AuthenticatedMedusaRequest, tipo: TipoEsportazione): Promise<Tabella> {
+export async function preparaTabella(req: AuthenticatedMedusaRequest, tipo: TipoEsportazione): Promise<Tabella> {
   const query = interroga(req)
-  if (tipo === "prodotti") return prodotti(query)
-  return tipo === "aziende" ? aziende(query) : clienti(query)
+  const data = giornoNelFuso((await leggiImpostazioni(req.scope)).negozio.fuso)
+  if (tipo === "prodotti") return prodotti(query, data)
+  return tipo === "aziende" ? aziende(query, data) : clienti(query, data)
 }

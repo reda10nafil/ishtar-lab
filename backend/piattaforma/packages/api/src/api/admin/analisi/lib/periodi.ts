@@ -34,16 +34,38 @@ export function obiettivoDelGiorno(dati: { obiettivo_giornaliero: number | null;
   return Math.round((dati.obiettivo_mensile / giorni) * 100) / 100
 }
 
-const scarto = (data: Date, fuso: string) => {
-  const p = partiNelFuso(data, fuso)
-  return Date.UTC(p.anno, p.mese - 1, p.giorno, p.ora, p.minuto) - Math.floor(data.getTime() / 60_000) * 60_000
+const scarto = (ms: number, fuso: string) => {
+  const p = partiNelFuso(new Date(ms), fuso)
+  return Date.UTC(p.anno, p.mese - 1, p.giorno, p.ora, p.minuto) - Math.floor(ms / 60_000) * 60_000
 }
 
-/** Istante in cui inizia quell'ora locale: il secondo passaggio corregge il cambio dell'ora legale. */
-export function istante(anno: number, mese: number, giorno: number, ora: number, fuso: string): Date {
-  const stima = Date.UTC(anno, mese - 1, giorno, ora)
-  const prima = stima - scarto(new Date(stima), fuso)
-  return new Date(stima - scarto(new Date(prima), fuso))
+/**
+ * Istante in cui il fuso segna quella data e ora. Al cambio dell'ora legale come `new Date(…)`: un'ora saltata va avanti,
+ * un'ora doppia è la prima. Stesso algoritmo del pannello (frontend/ishtar-lab/moduli/fuso.mjs) e stessa tabella di casi
+ * (__tests__/fuso-casi.json, ticket 07, 26/12/2026). Prima il secondo passaggio bastava solo a est di UTC: a ovest un'ora
+ * saltata tornava indietro, e a Santiago il giorno del cambio cominciava alle 23 del giorno prima.
+ */
+export function istante(anno: number, mese: number, giorno: number, ora: number, fuso: string, minuto = 0): Date {
+  const scritta = Date.UTC(anno, mese - 1, giorno, ora, minuto)
+  // Gli scarti un giorno prima e un giorno dopo: se sono uguali non c'è un cambio vicino.
+  const a = scritta - scarto(scritta - GIORNO, fuso)
+  const b = scritta - scarto(scritta + GIORNO, fuso)
+  const giusta = (x: number) => x + scarto(x, fuso) === scritta
+  if (giusta(a) && giusta(b)) return new Date(Math.min(a, b))
+  if (!giusta(a) && giusta(b)) return new Date(b)
+  return new Date(a) // giusta solo a, oppure ora saltata: con lo scarto di prima cade dopo il salto
+}
+
+/** Inizio del giorno di `adesso` nel fuso del negozio. */
+export function inizioGiornoNelFuso(adesso: Date, fuso: string): Date {
+  const { anno, mese, giorno } = partiNelFuso(adesso, fuso)
+  return istante(anno, mese, giorno, 0, fuso)
+}
+
+/** Inizio del mese di `adesso` nel fuso del negozio. */
+export function inizioMeseNelFuso(adesso: Date, fuso: string): Date {
+  const { anno, mese } = partiNelFuso(adesso, fuso)
+  return istante(anno, mese, 1, 0, fuso)
 }
 
 const formato = (fuso: string, opzioni: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: fuso, ...opzioni })

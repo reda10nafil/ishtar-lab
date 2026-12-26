@@ -11,6 +11,8 @@ import type ConversazioniModuleService from "../../../modules/conversazioni/serv
 import { RECENSIONI_MODULE } from "../../../modules/recensioni"
 import type RecensioniModuleService from "../../../modules/recensioni/service"
 import { interroga } from "../../utili"
+import { avvisiDaSalute } from "../impostazioni/salute/lib/controlli"
+import { saluteDi } from "../impostazioni/salute/lib/strumenti"
 import { leggiScorte, scorteBasse } from "../magazzino/lib/scorte"
 import { chatInAvviso } from "./lib/chat"
 import { recensioneInAvviso } from "./lib/recensioni"
@@ -207,6 +209,16 @@ export const FONTI: Fonte[] = [
     profilo: "admin",
     permesso: ["magazzino", "view"],
     calcola: avvisiScorte,
+  },
+  {
+    // OPS-10: chi riceve questi avvisi lo sceglie ogni account con il suo interruttore (preferenze); le soglie stanno in
+    // Impostazioni › Dati. Solo nella campanella: email e Telegram non sono collegati.
+    id: "salute",
+    etichetta: "Server health",
+    descrizione: "When the database, file storage, background queues or disk space need attention.",
+    profilo: "admin",
+    permesso: ["impostazioni", "view"],
+    calcola: async ({ req }) => avvisiDaSalute(await saluteDi(req.scope)),
   },
   {
     id: "assistenza",

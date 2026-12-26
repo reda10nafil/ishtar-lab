@@ -8,6 +8,7 @@ import {
   opzioniFuso, valutaScritta, comandiPersona, senzaPersona, confermaTogli, ultimeVoci, TESTI_IMPOSTAZIONI as T,
 } from './impostazioni.mjs';
 import { rigaAttivita } from './attivita.js';
+import { creaSalute } from './salute.js';
 
 const reale = () => globalThis.IshtarModuli?.modalita === 'reale';
 const PREFERENZA = '(prefers-reduced-motion: reduce)';
@@ -20,6 +21,9 @@ export function creaImpostazioni(k) {
   const { R, L } = k;
   const j = R.jsx, js = R.jsxs;
   const riga = rigaAttivita(k);
+  const salute = creaSalute(k);
+  // Stato del server (OPS-10): riquadro in Dati, prima dell'attività (tools/bundle-p07.mjs).
+  const Salute = () => j(salute.Riquadro, { reale: reale() });
 
   const Riga = ({ titolo, nota, children }) => js('div', { className: 'row-set', children: [
     js('span', { className: 'row-set__text', children: [j('b', { children: titolo }), j('small', { children: nota })] }), children,
@@ -72,5 +76,5 @@ export function creaImpostazioni(k) {
     ] });
   }
 
-  return { Fuso, Valuta, Togli, Movimento, Attivita, comandi: persona => comandiPersona(persona, reale()), reale, testi: T };
+  return { Fuso, Valuta, Togli, Movimento, Attivita, Salute, comandi: persona => comandiPersona(persona, reale()), reale, testi: T };
 }

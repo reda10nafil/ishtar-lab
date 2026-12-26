@@ -42,3 +42,38 @@ Risposta alla domanda del titolare del 21/12/2026: «da dove prende i dati il pa
 5. Per visite e traffico: account Google (GA4, Search Console, Merchant Center).
 
 Dettagli dei collegamenti: [[Connettori - accesso semplice e import dai negozi]] e [[Piano collegamento end-to-end]].
+
+## Riquadri: fonte e ora (ANA-05, 26/12/2026)
+
+Una riga sotto il riquadro dice da dove vengono i numeri e di quando sono: «Aggiornato alle 10:42», «Non aggiornato: ultima
+lettura alle 10:40» (l'ultima lettura non è riuscita: numeri di prima, l'ora non avanza), «Lettura dal database…», «Non letto
+dal database: dati salvati nel browser», «Visite non misurate», o nella demo «Dati demo del browser» (`moduli/letture.mjs`,
+`moduli/aggiornato.js`). Elenco preso dalle pagine vere con `tools/prove-schermo/censimento-riquadri.js`: 36 pagine a 1440,
+in demo e con «Dati reali», stesso risultato (uscita completa in `outputs/prove-07/riquadri-demo.json` e `-reale.json`). Le
+dodici pagine in cui il censimento non ha riconosciuto riquadri (preparazione, bozze, catalogo, persone, accrediti, carte
+regalo, cassa, chat, app, impostazioni del negozio) sono state lette a parte, dal testo della pagina.
+
+| Pagina | Con la riga | Senza la riga | Perché senza |
+|---|---|---|---|
+| Dashboard | Vendite per canale (riquadro grande); Adesso, con l'obiettivo del mese; Ultimi ordini; Coda di preparazione (l'ora è nel sottotitolo) | Ordini, Ordine medio, Conversione, Di ritorno; Più venduti; Quasi finiti | **da fare**: i quattro numeri sono riquadri del kit con il testo fisso sotto il numero; Più venduti e Quasi finiti non l'hanno ancora |
+| Dashboard | | Attività del team; Spunto | per scelta: registro con l'ora su ogni riga; un consiglio scritto, non un numero |
+| Analisi › Vendite | Ricavi per canale, Mese per mese, I più redditizi; Ricavi, Ordini, Scontrino medio e Pezzi venduti con la riga del periodo sopra di loro | — | |
+| Analisi › Visite | Visite e Da dove arrivano («Visite non misurate» con i dati reali); Quando si compra; Visite, Conversione e Ricavo per visita con la riga del periodo | Ordini online, con «Dati reali» | **da fare**: è un numero del database, ma la riga del periodo sopra di lui dice «Visite non misurate», che vale per le visite |
+| Analisi › Report | — | Vendite · ultimi 30 giorni | **da fare** |
+| Ordini › Tutti e Resi | — | Da preparare, Pronti da spedire, Non pagati, Resi aperti; nei resi: aperti, rimborsato, motivo principale, Resi, Perché tornano indietro | **da fare** |
+| Prodotti › Collezioni e Scorte | — | Pezzi venduti per collezione; i quattro riquadri delle scorte e la tabella | **da fare** |
+| Clienti › Segmenti e Recensioni | — | schede dei segmenti; Voto medio, Da approvare, Voti delle pubblicate | **da fare** |
+| Finanze e Fatture | — | Incassi trattenuti, Spese, Da incassare, Saldo (con il margine), Entrate e uscite, Dove sono andati, Estratto; Da incassare, Scadute, Incassato in 30 giorni, Giorni medi di incasso, Fatture ai rivenditori, Conti dei rivenditori | **da fare**; la definizione del margine in Aiuto lo dice |
+| Sconti › Codici, Marketing › Campagne, Canali › Ingrosso | — | i tre riquadri dei codici; Incassato dalle campagne, Tasso di apertura, Iscritti, Prossimo invio, Quanto ha reso ogni invio; i quattro totali delle trattative | **da fare** |
+| Canali › Negozio online | — | In visita ora | per scelta: nella demo dice «numeri d'esempio», con «Dati reali» che le visite non sono ancora misurate |
+| Impostazioni › Dati | Stato del server, con la sua ora («Controllato alle …») | Dati demo / Dati del negozio; Attività recente | per scelta: la prima è la modalità stessa; l'attività ha l'ora su ogni riga |
+| Ordini › Preparazione, Canali › Cassa, Sconti › Carte regalo | — | conteggi e importi della preparazione («Da preparare 6 · 486 €»); «Oggi in cassa 114 € · 2 vendite»; «163,00 € ancora da spendere su 3 carte regalo» | **da fare** |
+| Intestazioni di Ordini, Prodotti, Clienti | — | «582 ordini negli ultimi 30 giorni», «82 articoli · 1 in vendita», «160 clienti e 8 rivenditori» e i conteggi dei filtri | da decidere: contano l'elenco della pagina, letto insieme a lui |
+| Finanze › Accrediti, Chat, App e connettori | — | nessun numero del negozio | per scelta: la pagina dice a parole che manca un sistema di pagamento o che le chat si vedono solo con i dati reali; i prezzi delle app sono listini dei servizi |
+| Pagine di lavoro: bozze, catalogo, persone, automazioni, negozio online, spese, impostazioni, aiuto | — | schede di record e moduli | per scelta: non sono indicatori; i record si rileggono all'apertura e dopo ogni salvataggio fatto qui |
+| Menu e barra in alto | — | anello di oggi; contatore «online» | anello: **da fare** (poco spazio, stessi ordini della Dashboard); contatore: simulato solo nella demo, con «Dati reali» non compare |
+
+**Stato di ANA-05: parziale.** Fatto: la riga in Dashboard e Analisi; demo, dati reali, zero, assente ed errore riconoscibili
+(ticket 13, 16, 24); l'elenco qui sopra. Manca la riga nei riquadri segnati «da fare»: prima quelli della Dashboard (il criterio
+la nomina; per Più venduti la via è breve, perché il sottotitolo viene già dal modulo come quello della coda), poi Finanze e
+Fatture, dove si legge il margine.

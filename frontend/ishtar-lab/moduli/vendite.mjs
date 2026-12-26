@@ -9,7 +9,8 @@
 //   i prezzi online delle righe sono senza IVA. Gli ordini annullati non sono nello stato e non contano.
 // - Conta solo ciò che è successo fino a `ora` (l'orologio del pannello): nella demo ci sono ordini all'ingrosso datati
 //   dopo l'orologio simulato.
-// - Mesi, settimane e giorni si calcolano da `ora`, nel calendario locale del negozio (niente mesi scritti a mano).
+// - Mesi, settimane, giorni e ore si calcolano da `ora` nel fuso del negozio (Settings › Store), come il server dei dati del
+//   negozio: moduli/fuso.mjs (ticket 07, UX-06). Mai nel fuso del computer; niente mesi scritti a mano.
 // - Nei dati reali (`reale: true`) la tabella mensile fissa della demo non si legge mai. Nella demo gli ordini esistono solo
 //   per il mese dell'orologio; i mesi prima hanno soltanto un totale per canale (tabella `et` del kit). Per avere 90 giorni
 //   e 12 mesi coerenti, `storicoDemo` spalma ogni mese della tabella sui suoi giorni (peso fisso per giorno della settimana,
@@ -19,6 +20,7 @@
 //   così Analytics e la Dashboard danno la stessa variazione.
 // - Ogni importo si somma in centesimi interi e torna in euro solo alla fine.
 import { t, data, lingua } from '../lingua/lingua.mjs';
+import { inizioGiorno, piuGiorni, inizioMese, lunedi, partiNelFuso, istante, stessaOraPiuGiorni, giorniDelMese, giornoUtc } from './fuso.mjs';
 import { totaleOrdine, variazione } from './finanza.mjs';
 import { rimborsatoDi } from './ordini-elenco.mjs';
 import { mensileDi } from './obiettivo.mjs';
@@ -47,10 +49,7 @@ export const ricaviOggi = (stato = {}, ora) => euro((stato.orders || [])
   .filter(o => o?.t >= inizioGiorno(ora) && o.t <= ora).reduce((s, o) => s + cent(ricavoOrdine(o, stato.returns || [])), 0));
 
 const pezziOrdine = o => (o?.lines || []).reduce((s, r) => s + (Number(r.qty) || 0), 0);
-const inizioGiorno = ms => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
-const piuGiorni = (ms, n) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); };
-const piuMesi = (ms, n) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth() + n, 1).getTime(); };
-const lunedi = ms => { const d = new Date(ms); return piuGiorni(inizioGiorno(ms), -((d.getDay() + 6) % 7)); };
+const piuMesi = (ms, n) => inizioMese(ms, n);
 const senzaPunto = s => String(s).replace('.', '');
 
 // ─── Intervalli del selettore ───────────────────────────────────────────────────────────────────────────────────────
@@ -81,8 +80,8 @@ export function finestra(id, ora, ore = ORE_DI_NEGOZIO) {
     ?? INTERVALLI.find(x => x.id === INTERVALLO_PREDEFINITO);
   const secchi = [];
   if (def.grana === 'ora') {
-    const d = new Date(ora);
-    const alle = h => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime();
+    const p = partiNelFuso(ora);
+    const alle = h => istante({ anno: p.anno, mese: p.mese, giorno: p.giorno, ora: h });
     for (let h = ore[0]; h < ore[1]; h++) secchi.push({ da: alle(h), a: alle(h + 1), etichetta: etichettaOra(h) });
   } else if (def.grana === 'giorno') {
     const primo = piuGiorni(inizioGiorno(ora), -(def.secchi - 1));
@@ -97,8 +96,7 @@ export function finestra(id, ora, ore = ORE_DI_NEGOZIO) {
       secchi.push({ da, a: piuGiorni(primo, 7 * (i + 1)), etichetta: senzaPunto(data(da, { day: 'numeric', month: 'short' })) });
     }
   } else {
-    const d = new Date(ora);
-    const primo = new Date(d.getFullYear(), d.getMonth() - (def.secchi - 1), 1).getTime();
+    const primo = inizioMese(ora, -(def.secchi - 1));
     for (let i = 0; i < def.secchi; i++) {
       const da = piuMesi(primo, i);
       secchi.push({ da, a: piuMesi(primo, i + 1), etichetta: senzaPunto(data(da, { month: 'short' })) });
@@ -107,17 +105,16 @@ export function finestra(id, ora, ore = ORE_DI_NEGOZIO) {
   return { id: def.id, grana: def.grana, da: secchi[0].da, a: ora, secchi };
 }
 
-/** Porta un istante della finestra al suo corrispondente nel periodo prima (calendario locale, l'ora resta uguale). */
+/** Porta un istante della finestra al suo corrispondente nel periodo prima (calendario del negozio, l'ora resta uguale). */
 function indietro(f) {
   const n = f.secchi.length;
   const giorni = { ora: 7, giorno: n, settimana: 7 * n }[f.grana];
   return ms => {
-    const d = new Date(ms);
-    const resto = [d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()];
-    if (giorni) return new Date(d.getFullYear(), d.getMonth(), d.getDate() - giorni, ...resto).getTime();
-    const fineMese = new Date(d.getFullYear(), d.getMonth() - n + 1, 1).getTime();
+    if (giorni) return stessaOraPiuGiorni(ms, -giorni);
+    const p = partiNelFuso(ms);
+    const fineMese = inizioMese(ms, -n + 1);
     // Il 31 in un mese di 30 giorni non esiste: quel mese si prende tutto.
-    return Math.min(fineMese, new Date(d.getFullYear(), d.getMonth() - n, d.getDate(), ...resto).getTime());
+    return Math.min(fineMese, istante({ ...p, mese: p.mese - n }));
   };
 }
 
@@ -147,18 +144,17 @@ export function storicoDemo(tabella, stato = {}, ora) {
   const resi = stato.returns || [];
   const primo = ordini.length ? inizioGiorno(Math.min(...ordini.map(o => o.t))) : piuMesi(ora, 1);
   const m = medie(ordini, resi, ora);
-  const d0 = new Date(ora);
   const giorni = [];
   for (const canale of CANALI) {
     const valori = Array.isArray(tabella[canale]) ? tabella[canale] : [];
     valori.forEach((v, i) => {
-      const da = new Date(d0.getFullYear(), d0.getMonth() - (valori.length - 1 - i), 1).getTime();
+      const da = inizioMese(ora, -(valori.length - 1 - i));
       const a = piuMesi(da, 1);
       const c = cent(v);
       if (a > primo || c <= 0) return;
       const lista = [];
       for (let g = da; g < a; g = piuGiorni(g, 1)) lista.push(g);
-      const pesi = lista.map(g => PESI[(new Date(g).getDay() + 6) % 7]);
+      const pesi = lista.map(g => PESI[(partiNelFuso(g).settimana + 6) % 7]);
       const somma = pesi.reduce((s, p) => s + p, 0);
       let resto = c;
       lista.forEach((g, k) => {
@@ -248,8 +244,8 @@ export function vendite(stato = {}, id, ora, opzioni = {}) {
 /** Ore da disegnare per «oggi»: quelle del negozio, allargate agli ordini di oggi e dello stesso giorno una settimana prima. */
 function oreDiOggi(mov, ora) {
   const oggi = inizioGiorno(ora), prima = piuGiorni(oggi, -7);
-  const ore = mov.filter(m => !m.finto && ((m.t >= oggi && m.t <= ora) || (m.t >= prima && m.t < piuGiorni(prima, 1)))).map(m => new Date(m.t).getHours());
-  return [Math.min(ORE_DI_NEGOZIO[0], ...ore), Math.max(ORE_DI_NEGOZIO[1], new Date(ora).getHours() + 1, ...ore.map(h => h + 1))];
+  const ore = mov.filter(m => !m.finto && ((m.t >= oggi && m.t <= ora) || (m.t >= prima && m.t < piuGiorni(prima, 1)))).map(m => partiNelFuso(m.t).ora);
+  return [Math.min(ORE_DI_NEGOZIO[0], ...ore), Math.max(ORE_DI_NEGOZIO[1], partiNelFuso(ora).ora + 1, ...ore.map(h => h + 1))];
 }
 
 /**
@@ -277,9 +273,8 @@ export function canaliAccesi(v, accesi = CANALI) {
  */
 export function obiettivoMese(stato = {}, ora, impostazioni, opzioni = {}) {
   const mov = movimenti(stato, ora, opzioni);
-  const d = new Date(ora);
-  const mese = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), primaDa = piuMesi(mese, -1);
-  const giorni = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), mancano = giorni - d.getDate();
+  const mese = inizioMese(ora), primaDa = piuMesi(mese, -1);
+  const giorni = giorniDelMese(ora), mancano = giorni - partiNelFuso(ora).giorno;
   const obiettivo = cent(mensileDi(impostazioni, ora)), qui = somma(mov, mese, ora + 1), oggi = totali(somma(mov, inizioGiorno(ora), ora + 1));
   const manca = Math.max(0, obiettivo - qui.c);
   return {
@@ -370,17 +365,16 @@ export function perCollezione(stato = {}, ora, giorni = 30) {
 export function meseMese(stato = {}, ora, opzioni = {}, n = 12) {
   const mov = movimenti(stato, ora, opzioni);
   const inizio = inizioDati(mov);
-  const d = new Date(ora);
+  const p = partiNelFuso(ora);
   const righe = [];
   for (let i = 0; i < n; i++) {
-    const da = new Date(d.getFullYear(), d.getMonth() - i, 1).getTime();
+    const da = inizioMese(ora, -i);
     const parziale = i === 0;
     const a = parziale ? ora + 1 : piuMesi(da, 1);
     const qui = totali(somma(mov, da, a));
-    const x = new Date(da);
-    const daPrima = new Date(x.getFullYear() - 1, x.getMonth(), 1).getTime();
+    const daPrima = inizioMese(ora, -i - 12);
     const aPrima = parziale
-      ? new Date(x.getFullYear() - 1, x.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds() + 1).getTime()
+      ? istante({ anno: p.anno - 1, mese: p.mese, giorno: p.giorno, ora: p.ora, minuto: p.minuto, secondo: p.secondo + 1 })
       : piuMesi(daPrima, 1);
     const prima = totali(somma(mov, daPrima, aPrima));
     righe.push({
@@ -494,7 +488,7 @@ export function spunto(stato = {}, ora) {
     const perGiorno = mappa.valori.map(r => r.reduce((s, x) => s + x, 0));
     const max = Math.max(...perGiorno);
     if (perGiorno.filter(x => x === max).length === 1) {
-      const giorno = data(new Date(2026, 0, 5 + perGiorno.indexOf(max)).getTime(), { weekday: 'long' }); // il 5 gennaio 2026 è lunedì
+      const giorno = data(giornoUtc(2026, 1, 5 + perGiorno.indexOf(max)), { weekday: 'long', timeZone: 'UTC' }); // il 5 gennaio 2026 è lunedì
       return { tipo: 'giorno', giorno, ordini: max, totale: mappa.totale };
     }
   }
@@ -516,14 +510,14 @@ export function mappaAcquisti(stato = {}, ora, giorni = 90) {
   let totale = 0;
   for (const o of stato.orders || []) {
     if (!(o?.t >= da && o.t <= ora)) continue;
-    const d = new Date(o.t);
-    valori[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 3)] += 1;
+    const p = partiNelFuso(o.t);
+    valori[(p.settimana + 6) % 7][Math.floor(p.ora / 3)] += 1;
     totale += 1;
   }
   let picco = null;
   valori.forEach((riga, r) => riga.forEach((v, c) => { if (v > 0 && (!picco || v > valori[picco[0]][picco[1]])) picco = [r, c]; }));
-  const lunedi0 = new Date(2026, 0, 5); // un lunedì qualsiasi, per i nomi dei giorni nella lingua del pannello
-  const nomeGiorno = (r, lungo) => senzaPunto(data(piuGiorni(lunedi0.getTime(), r), { weekday: lungo ? 'long' : 'short' }));
+  // Un lunedì qualsiasi (5 gennaio 2026), per i nomi dei giorni nella lingua del pannello: giorno del calendario, letto in UTC.
+  const nomeGiorno = (r, lungo) => senzaPunto(data(giornoUtc(2026, 1, 5 + r), { weekday: lungo ? 'long' : 'short', timeZone: 'UTC' }));
   return {
     // Nomi brevi come li dà la lingua: in italiano minuscoli («lun», «mar»). Con la maiuscola «Mar» lo strato delle
     // lingue lo prenderebbe per l'inglese «Mar» (marzo) e lo cambierebbe in «mar» solo in quella riga.

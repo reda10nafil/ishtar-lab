@@ -2,6 +2,7 @@
 // Separate dal componente per poterle provare con node --test (verifiche/connettori.test.mjs).
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/connettori.mjs.
 import { t, numero, locale, data, ora } from "../lingua/lingua.mjs";
+import { fusoAttivo } from "../moduli/fuso.mjs";
 
 export const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -143,7 +144,7 @@ export function htmlEsempi(tipo, voci = []) {
       .join("")}</tbody></table>`;
   }
   return `<table class="il-con-imp-tab"><thead><tr><th>${t("Ordine")}</th><th>${t("Data")}</th><th>${t("Totale")}</th><th>${t("Righe")}</th><th></th></tr></thead><tbody>${voci
-    .map((v) => `<tr><td>${escapeHtml(v.numero)}</td><td>${escapeHtml(v.data ? new Date(v.data).toLocaleDateString(locale()) : "—")}</td><td>${fmtNumero(v.totale)} ${escapeHtml(v.valuta)}</td><td>${(v.righe || []).length}</td><td>${azione(v)}</td></tr>`)
+    .map((v) => `<tr><td>${escapeHtml(v.numero)}</td><td>${escapeHtml(v.data ? new Date(v.data).toLocaleDateString(locale(), { timeZone: fusoAttivo() }) : "—")}</td><td>${fmtNumero(v.totale)} ${escapeHtml(v.valuta)}</td><td>${(v.righe || []).length}</td><td>${azione(v)}</td></tr>`)
     .join("")}</tbody></table>`;
 }
 

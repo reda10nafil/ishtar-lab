@@ -1,149 +1,235 @@
 {
   "nodes": [
     {
-      "id": "ui",
+      "id": "home",
+      "type": "file",
+      "file": "00 Inizia qui.md",
+      "x": -800,
+      "y": -640,
+      "width": 440,
+      "height": 320
+    },
+    {
+      "id": "titolo",
       "type": "text",
-      "text": "PANNELLO ORIGINALE\n4273 · glass e componenti conservati",
-      "x": 0,
-      "y": 0,
-      "width": 330,
-      "height": 110,
+      "text": "# Mappa dei componenti di Ishtar Lab\nStato al **26 dicembre 2026**, verificato nel codice e sui servizi accesi, in sola lettura. Sostituisce la mappa del 7 novembre.\n\nTutto gira su questo PC e ascolta solo su `127.0.0.1`: da Internet non si entra, e i collegamenti esterni previsti sono chiamate in uscita. I contenitori Docker sono del progetto `ishtar-lab-redx`; la «versione 2», con i contenitori accesi sullo stesso PC su altre porte, è un'istanza separata.\n\n**Colori** · viola: si vede nel browser · verde: attivo e provato sul PC · arancio: dati dimostrativi · azzurro: sicurezza e continuità · giallo: pronto nel codice, non collegato · rosso: assente · grigio: presente ma spento.\n\nDettagli: [[Architettura e dati]] · funzioni: [[Stato delle funzioni]] · piano: [[Piano collegamento end-to-end]]",
+      "x": -100,
+      "y": -640,
+      "width": 1580,
+      "height": 320
+    },
+    {
+      "id": "memoria",
+      "type": "text",
+      "text": "## Memoria del browser\n- profilo **Dati demo**: copia dimostrativa con l'orologio fermo al 30/10/2026; nessuna scrittura verso il database\n- in demo si leggono dal server solo i prodotti (con le modifiche in uno strato locale), lo stato dei servizi e l'elenco delle App\n- lingua, tema, corrispondenza fra gli id del pannello e quelli del database\n- una copia al giorno va su disco tramite il ponte",
+      "x": -800,
+      "y": -240,
+      "width": 440,
+      "height": 350,
+      "color": "2"
+    },
+    {
+      "id": "pannello",
+      "type": "text",
+      "text": "## Pannello nel browser\n`127.0.0.1:4273/ishtar-lab/`\n- interfaccia originale recuperata: bundle React in `assets/`, senza sorgente, ritoccati solo con `tools/modifica-bundle.mjs`\n- moduli aggiunti senza build: `moduli/`, `catalogo/`, `chat/`, `connettori/`, `lingua/`\n- 16 voci di menu, in italiano (predefinito) e inglese\n- avvisi espliciti per rete assente, conflitto e salvataggio parziale; da tastiera il Tab resta nelle finestre e il fuoco torna dov'era (`moduli/finestre.js`)\n- versione dell'app e avvisi dei componenti nella finestra «Licenza»\n- interruttore **Dati reali** (predefinito) / **Dati demo** nella barra in alto\n- con i Dati reali 22 adattatori leggono e scrivono tramite il ponte; se una lettura fallisce il chip dice «parziale» e quei moduli restano dimostrativi",
+      "x": -100,
+      "y": -240,
+      "width": 520,
+      "height": 420,
       "color": "6"
     },
     {
-      "id": "bridge",
+      "id": "spenti",
       "type": "text",
-      "text": "PONTE LOCALE\ncatalogo + foto · singolo proprietario",
-      "x": 0,
-      "y": 200,
-      "width": 330,
-      "height": 110
+      "text": "## Presenti ma spenti\n- console di supporto Vite (porta 5283): opzionale, non usata\n- interfacce Mercur `/dashboard` e `/seller`: configurate nel server dei dati, non compilate, nessun traffico\n- servizio di accesso finto (porta 59732), solo per provare i connettori",
+      "x": 1020,
+      "y": -240,
+      "width": 460,
+      "height": 270
     },
     {
-      "id": "api",
+      "id": "backup",
       "type": "text",
-      "text": "API MEDUSA / MERCUR\n9273 · backend indipendente",
-      "x": 0,
-      "y": 400,
-      "width": 330,
-      "height": 110,
+      "text": "## Backup e prove\n- `python tools/backup_ishtar.py crea`, poi `verifica`: database, archivio, configurazione privata e ultima copia della memoria del browser in `backup/<data-ora>/`; la verifica ripristina su copie temporanee e poi le toglie (Redis e Mailpit esclusi)\n- le scritture nuove si provano su una copia temporanea del database (`backend/infra/prova-resi.mjs`), mai su quello vero\n- prove a schermo in `tools/prove-schermo/`, con un Chromium nascosto e un profilo vuoto",
+      "x": -800,
+      "y": 280,
+      "width": 440,
+      "height": 370,
+      "color": "5"
+    },
+    {
+      "id": "server",
+      "type": "text",
+      "text": "## Server del pannello e ponte\n`avvia_pannello.py` con `catalog_bridge.py`: un solo processo Python su `127.0.0.1:4273`\n- serve i file di `frontend/`, in HTTP/1.1 con le connessioni tenute aperte (dal 25/12)\n- il ponte risponde solo alla stessa origine con `X-Ishtar-Local: 1`; non è un proxy generico\n- rotte fisse per catalogo, foto, Chat e connettori, più 25 gruppi `/api/m/…` (116 rotte) ricavati dai `route.ts` del backend; una rotta nuova chiede il riavvio del pannello\n- entra nel server dei dati come proprietario, con un accesso tenuto lato server\n- non conosce la modalità: il blocco dei Dati demo sta nel browser",
+      "x": -100,
+      "y": 280,
+      "width": 520,
+      "height": 450,
       "color": "4"
     },
     {
-      "id": "db",
+      "id": "archivio",
       "type": "text",
-      "text": "DATABASE · 55730\nprodotti, offerte, scorte e campi",
-      "x": -430,
-      "y": 650,
-      "width": 310,
-      "height": 110,
-      "color": "4"
-    },
-    {
-      "id": "s3",
-      "type": "text",
-      "text": "ARCHIVIO FOTO · 59730\nbucket e volume dedicati",
-      "x": 0,
-      "y": 650,
-      "width": 330,
-      "height": 110,
+      "text": "## Archivio file\nRustFS, compatibile S3 · `127.0.0.1:59730` · console `59731` · bucket `ishtar-lab-assets` (contenitore Docker)\n- foto dei prodotti: il browser le legge direttamente, senza passare dal ponte\n- ricevute delle spese in `ricevute/`, che la configurazione iniziale esclude dalla lettura pubblica\n- oggi solo 1 delle 83 foto del catalogo sta qui: 52 sono su un sito esterno, 30 sono segnaposto del pannello",
+      "x": 500,
+      "y": 280,
+      "width": 440,
+      "height": 410,
       "color": "4"
     },
     {
       "id": "redis",
       "type": "text",
-      "text": "REDIS · 56730\ncache / infrastruttura",
-      "x": 450,
-      "y": 650,
-      "width": 310,
-      "height": 110
+      "text": "## Redis\n`127.0.0.1:56730` (contenitore Docker), immagine fissata per impronta\n- eventi e workflow, con la coda dei lavori pianificati\n- lucchetti che mettono in fila i salvataggi (prodotto, lotto, foto)\n- cache di Mercur\n- non entra nel backup",
+      "x": -800,
+      "y": 830,
+      "width": 440,
+      "height": 290,
+      "color": "4"
     },
     {
-      "id": "demo",
+      "id": "api",
       "type": "text",
-      "text": "DATI DEMO NEL BROWSER\nhome, vendite, clienti, visite e altri moduli",
-      "x": 500,
-      "y": 0,
-      "width": 360,
-      "height": 130,
-      "color": "2"
+      "text": "## Server dei dati del negozio\nAPI Medusa 2.22.3 / Mercur 2.4.1 · `127.0.0.1:9273`, avviata da `backend/infra/runtime.mjs`\n- 30 gruppi di rotte `/admin` (144 `route.ts`): ordini, cassa, magazzino, clienti, sconti, spese, fatture, Chat, connettori, `ishtar/catalogo`, `ishtar/lotti`, `ishtar/foto`…\n- 14 moduli propri con tabelle: importazioni e lotti, archivio scorte, conversazioni, fatture, spese, recensioni, marketing…\n- ogni salvataggio del catalogo confronta il valore di partenza: se intanto è cambiato risponde 412 e non scrive nulla\n- ruoli e permessi; ogni modifica finisce nel Registro, quelle non riuscite col riferimento e il rimedio\n- stato dei servizi in `admin/impostazioni/salute`: database, archivio, code e spazio su disco, con soglie e avviso nella campanella\n- 5 lavori pianificati: email, sito e Telegram ogni minuto (fermi finché manca l'account), riserve e rinnovo dei connettori ogni ora\n- espone anche `/vendor` (portale aziende, solo su invito) e `/store`: oggi nessun traffico",
+      "x": -100,
+      "y": 830,
+      "width": 520,
+      "height": 530,
+      "color": "4"
     },
     {
-      "id": "future",
+      "id": "esterni",
       "type": "text",
-      "text": "FUTURO DA INTEGRARE\nsiti · ordini · analytics · mercato\nNessun collegamento reale verificato",
-      "x": 500,
-      "y": 370,
-      "width": 360,
-      "height": 150,
+      "text": "## Collegamenti esterni\n21 connettori nel server dei dati, **nessuno collegato** al 25/12\n- flusso pronto, manca l'account: Telegram, casella email, chat del sito (casella su Supabase)\n- importazione in sola lettura: Shopify, WooCommerce, API personalizzata; gli ordini importati restano a parte\n- solo verifica dell'accesso: Instagram, Facebook, WhatsApp, Google, TikTok, Pinterest, LinkedIn, X, Stripe, Sendcloud, Fatture in Cloud, Brevo, Resend, Claude, Plausible",
+      "x": 1020,
+      "y": 830,
+      "width": 460,
+      "height": 390,
       "color": "3"
     },
     {
-      "id": "home",
-      "type": "file",
-      "file": "00 Inizia qui.md",
-      "x": -450,
-      "y": 0,
-      "width": 330,
-      "height": 180
+      "id": "avvio",
+      "type": "text",
+      "text": "## Avvio e arresto\n- `Avvia Ishtar Lab.bat` → `tools/apri-ishtar-lab.mjs`: avvia Docker se serve, poi `backend/infra/runtime.mjs start` (4 contenitori e server dei dati), poi `avvia_pannello.py`, e apre il browser\n- a ogni avvio il runtime controlla che porte, database e bucket siano quelli di questa copia\n- `Ferma backend Ishtar Lab.cmd` spegne server dei dati e contenitori; il pannello resta acceso",
+      "x": -800,
+      "y": 1460,
+      "width": 440,
+      "height": 350,
+      "color": "5"
+    },
+    {
+      "id": "db",
+      "type": "text",
+      "text": "## Database Postgres 17.12\n`127.0.0.1:55730` · database `ishtar_lab_redx` (contenitore Docker)\n- immagine `postgres:17.12-alpine3.24` fissata per impronta dal 26/12; si cambia solo dopo una prova separata e un backup (`backend/infra/AGGIORNARE-I-SERVIZI.md`)\n- prodotti, varianti, offerte con prezzi e conferme, scorte, ordini, clienti\n- tabelle dei moduli: lotti CSV e in blocco con le righe, profili dei fornitori, registro delle foto, conversazioni, fatture, spese, ruoli e Registro\n- al 25/12: 82 prodotti, tutti dimostrativi con il prezzo da confermare; 5 vendite di cassa di prova, annullate e rimborsate",
+      "x": -100,
+      "y": 1460,
+      "width": 520,
+      "height": 360,
+      "color": "4"
+    },
+    {
+      "id": "mailpit",
+      "type": "text",
+      "text": "## Mailpit\npagina `127.0.0.1:58730` · SMTP `51730` (contenitore Docker), immagine fissata per impronta\n- raccoglie sul PC le email del server dei dati (inviti, campagne): nessuna esce su Internet",
+      "x": 500,
+      "y": 1460,
+      "width": 440,
+      "height": 230,
+      "color": "4"
+    },
+    {
+      "id": "assenti",
+      "type": "text",
+      "text": "## Ancora assenti\nDipendono da decisioni e account del titolare.\n- sito pubblico e piattaforma del negozio online\n- dominio e hosting HTTPS: senza, niente webhook né accesso «solo online» (Meta, Shopify)\n- visite e traffico: nessun tracciamento; con i Dati reali si vede «—»\n- pagamenti online e corriere: oggi c'è solo «Ritiro in negozio»\n- ricerca di mercato",
+      "x": 1020,
+      "y": 1460,
+      "width": 460,
+      "height": 370,
+      "color": "1"
     }
   ],
   "edges": [
     {
-      "id": "0",
-      "fromNode": "ui",
+      "id": "pannello-server",
+      "fromNode": "pannello",
       "fromSide": "bottom",
-      "toNode": "bridge",
+      "toNode": "server",
       "toSide": "top",
-      "label": "catalogo"
+      "label": "file e richieste /api, stessa origine"
     },
     {
-      "id": "1",
-      "fromNode": "bridge",
+      "id": "pannello-memoria",
+      "fromNode": "pannello",
+      "fromSide": "left",
+      "toNode": "memoria",
+      "toSide": "right",
+      "label": "Dati demo e preferenze",
+      "color": "2"
+    },
+    {
+      "id": "pannello-archivio",
+      "fromNode": "pannello",
+      "fromSide": "right",
+      "toNode": "archivio",
+      "toSide": "top",
+      "label": "il browser legge le foto"
+    },
+    {
+      "id": "server-backup",
+      "fromNode": "server",
+      "fromSide": "left",
+      "toNode": "backup",
+      "toSide": "right",
+      "label": "copia al giorno della memoria"
+    },
+    {
+      "id": "server-api",
+      "fromNode": "server",
       "fromSide": "bottom",
       "toNode": "api",
       "toSide": "top",
-      "label": "autenticazione server"
+      "label": "solo rotte ammesse, come proprietario"
     },
     {
-      "id": "2",
+      "id": "api-db",
       "fromNode": "api",
       "fromSide": "bottom",
       "toNode": "db",
       "toSide": "top",
-      "label": "persistenza"
+      "label": "dati del negozio"
     },
     {
-      "id": "3",
+      "id": "api-redis",
       "fromNode": "api",
-      "fromSide": "bottom",
-      "toNode": "s3",
-      "toSide": "top",
-      "label": "upload"
-    },
-    {
-      "id": "4",
-      "fromNode": "api",
-      "fromSide": "bottom",
+      "fromSide": "left",
       "toNode": "redis",
-      "toSide": "top",
-      "label": "servizi"
+      "toSide": "right",
+      "label": "eventi, workflow, lucchetti, cache"
     },
     {
-      "id": "5",
-      "fromNode": "ui",
+      "id": "api-archivio",
+      "fromNode": "api",
       "fromSide": "right",
-      "toNode": "demo",
-      "toSide": "top",
-      "label": "stato dimostrativo"
+      "toNode": "archivio",
+      "toSide": "bottom",
+      "label": "salva foto e ricevute"
     },
     {
-      "id": "6",
+      "id": "api-mailpit",
       "fromNode": "api",
       "fromSide": "bottom",
-      "toNode": "future",
+      "toNode": "mailpit",
       "toSide": "top",
-      "label": "proposta, non attiva"
+      "label": "email in uscita"
+    },
+    {
+      "id": "api-esterni",
+      "fromNode": "api",
+      "fromSide": "right",
+      "toNode": "esterni",
+      "toSide": "left",
+      "label": "solo in uscita, ad account collegato",
+      "color": "3"
     }
   ]
 }

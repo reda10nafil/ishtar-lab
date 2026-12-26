@@ -9,6 +9,7 @@
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-conti.mjs. Gli stati restano id.
 import { ms, campiCambiati, NonSupportato } from './motore.mjs';
 import { t } from '../lingua/lingua.mjs';
+import { chiaveGiorno } from './fuso.mjs';
 
 const P = '/api/m/fatture';
 const seg = id => encodeURIComponent(String(id));
@@ -25,8 +26,8 @@ const utc = g => { const [a, m, d] = g.split('-').map(Number); return Date.UTC(a
 export const piuGiorni = (g, n) => new Date(utc(g) + n * 86_400_000).toISOString().slice(0, 10);
 export const scadenzaDa = (g, giorni) => piuGiorni(g, Number(giorni) || 0);
 export const giorniFra = (da, a) => Math.round((utc(a) - utc(da)) / 86_400_000);
-// Il giorno di un istante nel calendario locale (quello del negozio, come le spese).
-export const giornoDi = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Il giorno di un istante nel calendario del negozio (il suo fuso, come le spese e il server: ticket 07, UX-06).
+export const giornoDi = ts => chiaveGiorno(ts);
 
 /* ───────────── Dal server ───────────── */
 

@@ -26,9 +26,9 @@ export const PROVE = [
   ...['1920,1440', '1280,1100', '820,390'].map(l => ({ nome: `layout-${l.replace(',', '-')}`, pesante: true, modo: 'demo', file: ['giro-t08.js'], ambiente: { LARGHEZZE: l }, minuti: 8, cosa: `ogni pagina e scheda a ${l.replace(',', ' e ')}: niente fuori dal bordo`,
     attesi: e => { const v = Object.entries(e).filter(([k]) => /-\d+$/.test(k)).map(([, x]) => x); return { 'almeno 60 viste': (e.fine?.viste ?? 0) >= 60, 'nessuna pagina scorre di lato': v.every(x => !x.scrollX), 'niente oltre il bordo': v.every(x => !x.fuori?.length) }; } })),
   { nome: 'lingua-demo', pesante: true, modo: 'demo', file: ['giro-lingua.js'], minuti: 6, cosa: 'nessun testo inglese in italiano, né italiano in inglese', attesi: lingua },
-  // Lasciando Collezioni senza nemmeno una collezione, la transizione d'uscita del kit non trova niente da animare e lo scrive in console;
-  // a schermo non cambia nulla (ticket 07). Vale solo per quel passaggio, Collezioni → Clienti: altrove lo stesso avviso fa fallire la prova.
-  { nome: 'lingua-reale', pesante: true, modo: 'reale', file: ['giro-lingua.js'], ammessi: /^\/customers warning: GSAP target {2}not found/, minuti: 6, cosa: 'lo stesso con i testi del server', attesi: lingua },
+  // Lasciando Collezioni senza nemmeno una collezione, la transizione d'uscita del kit non trovava niente da animare e lo scriveva in
+  // console: dal ticket 07 il kit anima solo se c'è qualcosa (tools/bundle-p07.mjs), quindi nessun avviso è più ammesso.
+  { nome: 'lingua-reale', pesante: true, modo: 'reale', file: ['giro-lingua.js'], minuti: 6, cosa: 'lo stesso con i testi del server', attesi: lingua },
   { nome: 'finestre', modo: 'demo', file: ['clic-lingua.js'], cosa: 'menu e finestre in IT e EN, chiuse con Esc: niente resta sullo schermo', attesi: e => ({ ...almeno(32)(e), 'nessuna scrittura': vuoto(e.scritture) }) },
   { nome: 'menu-finestre', modo: 'reale', file: ['chat-finte.js', 'foto-menu.js'], ammessi: finto503, cosa: 'menu intero e leggibile a undici finestre, IT e EN',
     attesi: e => { const v = Object.entries(e.misure); return { 'ventidue viste': v.length === 22, 'nessuna voce tagliata': v.every(([, m]) => vuoto(m.tagliati)), 'nessuna pagina scorre di lato': v.every(([, m]) => m.largo === false), 'menu da scorrere solo nelle finestre basse': v.every(([k, m]) => !m.sotto?.length || /1366x650|761x900/.test(k)), 'cinque voci sul telefono': v.filter(([, m]) => m.telefono).every(([, m]) => m.telefono.length === 5) }; } },
@@ -58,7 +58,7 @@ export const PROVE = [
   { nome: 'resi-demo', modo: 'demo', file: ['prova-resi.js'], cosa: 'arrivo, dove va il pezzo, rimborso, reso al banco', attesi: e => ({ ...almeno(28)(e), 'nessuna scrittura': vuoto(e.scritture) }) },
   { nome: 'resi-reale', modo: 'reale', file: ['prova-resi.js'], cosa: 'lo stesso in «Dati reali», server finto', attesi: e => ({ ...almeno(30)(e), 'cinque scritture': e.scritture.length === 5 }) },
   { nome: 'suoni', modo: 'demo', file: ['prova-suoni.js'], cosa: 'suoni dei clic, interruttore, tutto zitto da spenti',
-    attesi: e => ({ 'un suono per clic, non a raffica': e.dopoScheda.suonati === 1 && e.dopoCampo.suonati === 1 && e.dopoRaffica.suonati === 2, 'spenti: silenzio': e.spento.salvato === 'spenti' && e.conSpenti.suonati === 0 && e.conSpenti.attivi === false, 'riaccesi: uno di conferma': e.riacceso.aria === 'true' && e.riacceso.suoni === 1 }) },
+    attesi: e => ({ 'un suono per clic, non a raffica': e.dopoScheda.suonati === 1 && e.dopoCampo.suonati === 1 && e.primaCoppia.suonati === 2 && e.dopoRaffica.suonati - e.primaCoppia.suonati <= 1, 'spenti: silenzio': e.spento.salvato === 'spenti' && e.conSpenti.suonati === 0 && e.conSpenti.attivi === false, 'riaccesi: uno di conferma': e.riacceso.aria === 'true' && e.riacceso.suoni === 1 }) },
 
   // Gesti in «Dati reali» con un server finto nel browser: il database non cambia.
   { nome: 'catalogo', modo: 'reale', file: ['prova-catalogo-gesti.js'], cosa: 'nuovo prodotto, foto, campi personalizzati, importazione CSV con lotto, ripresa, resoconto, annullamento e profili, foto abbinate e senza prodotto, esportazione CSV e XLSX con andata e ritorno', attesi: e => ({ ...almeno(43)(e), 'sei scritture': e.inviati === 6, 'due esportazioni': e.esportazioni === 2, 'tre lotti (il file, il CSV esportato e quello con una cella cambiata)': e.lotti === 3, 'un profilo': e.profili === 1 }) },
@@ -99,6 +99,124 @@ export const PROVE = [
       'storico letto dal server': /Modifiche in blocco/.test(e.storico) && !/fermata dalla prova/.test(e.storico),
       'nessuna scrittura arrivata al server': fermate.length === 0,
     }) },
+  // Ticket 07 (UX-03, ANA-05): rete assente, successo parziale, server che torna o spento all'apertura, cambio di pagina e
+  // chiusura con un salvataggio in attesa, ora dei dati nei riquadri. Coi dati veri in sola lettura, clienti finti.
+  { nome: 'rete-assente', modo: 'reale', file: ['prova-rete-assente.js'], minuti: 8, cosa: 'salvataggi senza rete, successo parziale, server che torna o spento all’apertura, cambio di pagina e chiusura con un salvataggio in attesa, ora dei dati nei riquadri',
+    attesi: ({ esito: e, fermate }) => {
+      const senzaRete = /^Non salvato \((clienti|impostazioni)\): il server non risponde\. Il pannello mostra di nuovo gli ultimi valori letti dal database/;
+      const s = e.serverSpento ?? {};
+      return {
+        'senza rete niente sembra salvato e tutto torna com’era': [e.reteCliente, e.reteCreaElimina, e.reteImpostazioni].every(x => senzaRete.test(x?.avviso ?? ''))
+          && e.reteCliente.tornato && e.reteCliente.motore.chip === 'parziale' && e.reteCreaElimina.provvisorioTolto && e.reteCreaElimina.eliminatoRimessoAlSuoPosto
+          && e.reteImpostazioni.tornato && e.reteScrittureArrivate === 0,
+        'il server torna: pannello uguale al database': e.serverTorna.tornato && e.serverTorna.pari && e.serverTorna.nota && e.serverTorna.elenco && e.serverTorna.motore.chip === 'reale',
+        'successo parziale detto e mostrato': /^Salvata 1 modifica su 2 \(clienti\); le altre no: il server non risponde\. Il pannello mostra i valori del database\.$/.test(e.parzialeRiletto?.avviso ?? '')
+          && e.parzialeRiletto.valoriDelDatabase && /mostra di nuovo gli ultimi valori letti/.test(e.parzialeSenzaRilettura?.avviso ?? '') && e.parzialeSenzaRilettura.arrivataResta
+          && e.parzialeSenzaRilettura.fallitaTorna && e.parzialeSenzaRilettura.copiaDelServer && e.parzialeSenzaRilettura.scrittureInviate === 2 && e.parzialeTorna.tornato && e.parzialeTorna.pari,
+        'cambio di pagina e chiusura con un salvataggio in attesa': e.navigazione.scritturaPartita && e.navigazione.tornato && e.dopoRicarica.nota
+          && /^Non salvato \(clienti\): fermata dalla prova\. Il pannello mostra i valori del database\.$/.test(e.navigazione.avviso) && e.chiusuraInAttesa === 'beforeunload' && e.chiusuraSenzaAttesa === null,
+        'ora dei dati: ferma e segnalata se la lettura fallisce': e.riquadri.tornato && e.riquadri.oraFerma && e.riquadri.avvisoNelloStato && /^Aggiornato alle/.test(e.riquadri.dopo.eroe ?? '')
+          && e['analytics/sales'].length >= 4 && e['analytics/sales'].every(x => /^Aggiornato alle/.test(x)) && e['analytics/traffic'].includes('Visite non misurate'),
+        'server spento all’apertura': s.letture && /^Non letto dal database/.test(s.riquadri?.eroe ?? '') && /^Non letti dal database/.test(s.avvisoApertura ?? '')
+          && /^Non salvato \(impostazioni\): il database non è ancora stato letto/.test(s.avvisoModifica ?? '') && s.scrittureTentate === 0 && s.tornato && s.dopo?.obiettivo && s.dopo?.pari,
+        'scritture solo verso i clienti finti, mai al server': fermate.length > 0 && fermate.every(v => /^POST \/api\/m\/clienti\/cus_p07_\d$/.test(v)),
+      };
+    } },
+  // Ticket 07 (OPS-10, OPS-05): stato del server coi dati veri e con risposte finte, soglie, campanella, interruttore per
+  // account; registro con il rimedio e il riferimento. Le scritture sono tutte finte: al server non arriva niente.
+  { nome: 'licenza-indicatori', modo: 'demo', file: ['prova-licenza-indicatori.js'], minuti: 3, cosa: 'finestra Licenza (versione, avvisi, guida) ed elenco «Come si contano i numeri» in Aiuto, anche in inglese',
+    attesi: ({ esito: e }) => ({
+      'Licenza: versione uguale a VERSIONE, avvisi e licenza completa 200 come testo': e.licenza.versione === `Ishtar Lab, versione ${e.versione}.` && e.licenza.crediti === true
+        && ['avvisiStato', 'licenzaStato'].every(k => e.licenza[k][0] === 200 && e.licenza[k][1] === 'text/plain' && e.licenza[k][2] === true),
+      'la guida chiude la finestra e porta ad Aiuto': e.dopoGuida.hash === '#/help' && e.dopoGuida.aperte === 0,
+      'Aiuto: cinque numeri chiusi, sotto le domande, nella stessa colonna': e.chiusa.voci.join() === 'Ricavi,Ordini,Valore medio,Conversione,Margine' && e.chiusa.aperte.length === 0
+        && e.chiusa.colonna === 'stack' && e.chiusa.primaSorella === 'domande',
+      'Invio sul titolo apre la voce; ogni voce aperta da sola, con le sette righe e il fuso': e.tastiera.aperta === 'true' && e.voci.length === 5
+        && e.voci.every((v, i) => v.length === 1 && v[0].titolo === e.chiusa.voci[i] && v[0].righe.join() === 'Dove,Formula,Fonte,Valuta,Fuso,Esclusioni,Aggiornamento' && /Europe\/Rome/.test(v[0].testo)),
+      'in inglese gli stessi cinque, tradotti': e.inglese.titolo === 'How the figures are counted' && e.inglese.voci.join() === 'Revenue,Orders,Average order value,Conversion,Margin',
+    }) },
+  { nome: 'salute', modo: 'reale', file: ['prova-salute.js'], minuti: 4, cosa: 'stato del server vero e finto, soglie, campanella, interruttore per account, registro con rimedio e riferimento',
+    attesi: ({ esito: e, fermate }) => {
+      const rimedi = { 400: /^Il server non ha accettato i dati/, 404: /^L’oggetto non c’è più/, 412: /^Qualcuno l’ha cambiato/ };
+      const giusti = r => r.visti.length > 0 && JSON.stringify(r.visti.map(v => v.rimedio)) === JSON.stringify(r.attesi) && r.visti.every(v => !v.rimedio || (rimedi[v.rimedio] ?? /\S/).test(v.testo));
+      const riga = id => e.rossa.righe.find(r => r.id === id) ?? {};
+      return {
+        'dati veri: quattro servizi in ordine, ora del controllo e soglie': e.vero.righe.map(r => r.id).join() === 'database,archivio,code,spazio'
+          && e.vero.righe.every(r => r.stato === 'ok' && /pill--good/.test(r.pill) && r.etichetta === 'In ordine') && /^Controllato alle \d{2}:\d{2}$/.test(e.vero.note[0] ?? '')
+          && e.vero.campi.spazio === '5' && e.vero.campi.coda === '100' && e.vero.titolo === 'Stato del server',
+        'dati veri: rimedio sulle voci non riuscite del registro, in Impostazioni e nella Dashboard': giusti(e.registroVero.impostazioni) && giusti(e.registroVero.cruscotto)
+          && e.registroVero.impostazioni.visti.some(v => v.rimedio) && e.registroVero.conRiferimento > 0,
+        'dati veri: Aiuto con una pillola per servizio': /^Server e database/.test(e.aiutoVero.pillola) && e.aiutoVero.servizi.length === 4
+          && e.aiutoVero.servizi.every(s => /: In ordine$/.test(s.testo) && s.titolo) && e.aiutoVero.link === '#/settings/data',
+        'finti: rossi e gialli con i motivi': ['database', 'archivio', 'code', 'spazio'].map(id => riga(id).stato).join() === 'errore,errore,attenzione,attenzione'
+          && /pill--bad/.test(riga('database').pill) && /pill--warn/.test(riga('spazio').pill) && riga('database').testo === 'Non risponde.' && /contenitore dei file non c’è/.test(riga('archivio').testo)
+          && riga('code').testo === '9 in attesa · oltre la soglia di 5 · 1 non riuscito in passato' && riga('spazio').testo === '3,2 GB liberi su 476,9 GB (disco C:) · sotto la soglia di 10 GB'
+          && e.rossa.campi.spazio === '10' && e.rossa.campi.coda === '5',
+        'soglia sbagliata: errore sul campo, niente invio': e.sbagliato.errore === 'Scrivi uno spazio fra 0,5 e 100.000 GB.' && e.sbagliato.invalido === 'true'
+          && e.sbagliato.descritto === 'il-salute-errore' && /is-bad/.test(e.sbagliato.classe ?? '') && e.sbagliato.inviati === 0,
+        'soglie salvate con la virgola, poi rilette': e.salvate.inviato?.spazio_gb === 2.5 && e.salvate.inviato?.coda === 7 && /^Soglie salvate/.test(e.salvate.avviso ?? '')
+          && e.salvate.riletto && e.salvate.erroreTolto && e.salvate.campi.spazio === '2,5' && e.salvate.campi.coda === '7',
+        'salvataggio non riuscito detto con il motivo, tradotto': /^Soglie non salvate: il server dei dati non risponde/.test(e.nonSalvate ?? '') && /^Soglie non salvate: Usa un numero intero di lavori/.test(e.rifiutate ?? ''),
+        'Aiuto con i servizi in rosso': e.aiutoRossa.servizi.map(s => s.testo).join(' | ') === 'Database: Non funziona | Archivio dei file: Non funziona | Lavori in sottofondo: Da guardare | Spazio su disco: Da guardare'
+          && /pill--bad/.test(e.aiutoRossa.servizi[0]?.pill ?? ''),
+        'permesso negato o nessuna risposta: detto nel riquadro': /Stato non letto: il tuo ruolo non può vedere le impostazioni del server/.test(e.vietato.riquadro ?? '') && e.vietato.soglie === 0
+          && /il tuo ruolo non può vedere/.test(e.vietatoAiuto ?? '') && /Stato non letto: il server dei dati non risponde/.test(e.senzaRisposta ?? ''),
+        'campanella: titolo e dettaglio tradotti, apre Impostazioni › Dati': e.campanella.titolo === 1 && e.campanella.dettaglio === 1 && /^#\/settings\/data/.test(e.campanella.va ?? '')
+          && (e.campanella.segnati ?? []).includes('salute:spazio:C::sotto:5'),
+        'registro: riferimento accanto all’azione e rimedio': [e.registroFinto.cruscotto, e.registroFinto.impostazioni].every(r => /· #1023$/.test(r[0]?.cosa ?? '')
+          && /^Qualcuno l’ha cambiato/.test(r[0]?.rimedio ?? '') && /· …AB12$/.test(r[1]?.cosa ?? '') && r[1]?.rimedio === null),
+        'interruttore per account: spento e riacceso, cambia solo «salute»': e.interruttore.fonte?.attiva === true && e.interruttore.riga === 1 && e.interruttore.prima === 'true'
+          && e.interruttore.spento === 'false' && e.interruttore.riacceso === 'true' && e.interruttore.inviati.length === 2 && e.interruttore.inviati[0].includes('salute')
+          && !e.interruttore.inviati[1].includes('salute') && JSON.stringify(e.interruttore.inviati[0].filter(x => x !== 'salute')) === JSON.stringify(e.interruttore.inviati[1]),
+        'demo: testo fisso, nessuna lettura': e.demo.righe === 0 && e.demo.letture === 0 && /Con «Dati reali» qui vedi lo stato/.test(e.demo.riquadro ?? ''),
+        'nessuna scrittura arrivata al server': fermate.length === 0,
+      };
+    } },
+  // Ticket 07 (UX-06): giorni e ore nel fuso del negozio. Due browser lontani (Kiritimati, Los Angeles) con lo stesso orologio
+  // dicono le stesse cose, con il negozio a New York e con il negozio a Roma; ordini a cavallo delle due mezzanotti. Fuso e
+  // ordini esistono solo nelle risposte GET servite dalla prova; le richieste non GET sono fermate.
+  { nome: 'fuso', modo: 'reale', file: ['prova-fuso.js'], minuti: 5, ammessi: finto503, cosa: 'giorni e ore nel fuso del negozio, non in quello del computer: due browser lontani, stesso risultato',
+    attesi: ({ esito: e, fermate }) => {
+      const ny = [e.kiritimati, e.losAngeles], roma = [e.roma, e.romaLosAngeles];
+      const riga = (x, n) => x.righeOrdini.find(t => t.startsWith(`#${n} `)) ?? '';
+      return {
+        'fuso del negozio nei due browser, riaperti una volta sola': ny.every(x => x.fuso === 'America/New_York' && x.cache === 'America/New_York' && x.aperture === 2 && x.modalita === 'reale'),
+        'New York: oggi solo l’ordine delle 00:30, gli altri di ieri': ny.every(x => /^20(,00)?\s€ oggi$/.test(x.oggi) && /Ieri, 23:30/.test(riga(x, 901)) && /30 min fa/.test(riga(x, 902))
+          && /Ieri, 17:30/.test(riga(x, 903)) && /Ieri, 18:30/.test(riga(x, 904))),
+        'Roma: oggi tre ordini, quello delle 23:30 di ieri detto «Ieri, 23:30»': roma.every(x => /^60(,00)?\s€ oggi$/.test(x.oggi) && x.fuso === 'Europe/Rome' && x.aperture === 1 && x.cache === null
+          && /Ieri, 23:30/.test(riga(x, 903)) && [901, 902, 904].every(n => riga(x, n) && !/Ieri/.test(riga(x, n)))),
+        'stesso risultato a Kiritimati e a Los Angeles, con tutti e due i fusi': e.uguali === true && e.ugualiRoma === true,
+        'nessuna scrittura tentata sul server dei dati': fermate.every(f => /: POST \/api\/backup\/stato-browser$/.test(f)),
+      };
+    } },
+  // Ticket 07 (UX-06): la pagina si riapre una volta sola quando il fuso cambia da Impostazioni nella demo; coi dati reali,
+  // se il server rifiuta il salvataggio, non si riapre, non scrive niente nel browser, il campo torna al valore del database
+  // e uscire non chiede conferma (la chiede solo mentre il salvataggio è in corso). Richieste non GET fermate dalla prova.
+  { nome: 'fuso-riapertura', modo: 'reale', file: ['prova-fuso-riapertura.js'], minuti: 3, ammessi: finto503, cosa: 'fuso cambiato da Impostazioni: una riapertura nella demo, nessuna con il salvataggio rifiutato',
+    attesi: ({ esito: e, fermate }) => ({
+      'demo: una sola riapertura, fuso della demo scritto e usato': e.demoPrima.aperture === 1 && e.demoRiaperta === true && e.demo.aperture === 2 && e.demo.fuso === 'America/New_York'
+        && e.demo.salvatoDemo === 'America/New_York' && e.demo.salvatoReale === null && e.demo.diverso === null && e.demo.campo === 'America/New_York',
+      'dati reali, salvataggio rifiutato: nessuna riapertura, niente scritto nel browser': e.reale.aperture === e.realePrima.aperture && e.reale.fuso === e.dbPrima
+        && e.reale.salvatoReale === e.realePrima.salvatoReale && e.reale.riaperto === null && e.reale.diverso === null,
+      'avviso «Non salvato» e campo tornato al fuso del database': (e.reale.avvisi ?? []).some(t => /^Non salvato \(impostazioni\)/.test(t)) && e.reale.campo === e.dbPrima && e.durante.campo === e.nuovo,
+      'conferma all’uscita solo mentre salva: dopo si esce senza finestre': e.arrivato === true && e.durante.conferma === true && e.reale.conferma === false && e.uscita === true && e.dialoghi.length === 0,
+      'database non cambiato, una sola scrittura tentata e fermata': e.dbPrima === e.dbDopo && fermate.filter(f => f === 'reale: POST /api/m/impostazioni/negozio').length === 1
+        && fermate.every(f => /^(demo|reale): POST \/api\/(backup\/stato-browser|m\/impostazioni\/negozio)$/.test(f)),
+    }) },
+  // Ticket 07 (UX-05): i flussi principali solo con la tastiera (salto al contenuto, menu, ricerca, scheda prodotto, nuovo
+  // codice con gli errori legati ai campi, impostazioni, board, menu «Nuovo», Licenza, finestra sopra una scheda): il Tab
+  // resta nelle finestre e il fuoco torna dov'era. Nomi, errori e stati dall'albero di accessibilità di Chromium, che non è
+  // un lettore di schermo vero. Gli anelli del fuoco deboli sono un elenco per il titolare, non un errore.
+  { nome: 'tastiera', modo: 'demo', file: ['prova-tastiera.js'], minuti: 15, cosa: 'flussi principali senza mouse: Tab nelle finestre, fuoco che torna, errori legati ai campi, board con le frecce',
+    attesi: e => ({ 'ventisei controlli su ventisei': e.superati === 26 && e.su === 26, 'anelli del fuoco misurati nelle finestre e nelle pagine': (e.anelli?.misurati ?? 0) >= 300,
+      'nessuna scrittura tentata': vuoto(e.fermate) }) },
+  // Ticket 07 (UX-05): contrasto misurato sui punti dello schermo (AA: 4,5 e 3 per il testo grande) in 36 pagine e 8 finestre,
+  // nei due temi, testi trasparenti compresi; albero di accessibilità di Chromium senza controlli senza nome. Le regole
+  // originali sotto soglia mostrate al titolare stanno in accessibilita-noti.mjs: una nuova fa fallire la prova, una sparita
+  // finisce in «risolti» e va tolta dall'elenco.
+  { nome: 'contrasto', pesante: true, comando: ['contrasto.mjs'], minuti: 15, cosa: 'contrasto AA nei due temi su 44 viste; controlli tutti con un nome',
+    attesi: e => ({ 'ottantotto viste': e.viste === 88, 'almeno diecimila testi misurati': (e.misurati ?? 0) >= 10000, 'nessun controllo senza nome': vuoto(e.senzaNome),
+      'pagine in italiano': e.lingua === 'it', 'nessuna regola nota sparita senza aggiornare l’elenco': vuoto(e.risolti) }) },
   { nome: 'prodotti-reale', modo: 'reale', file: ['prova-prodotti-reali.js'], cosa: 'catalogo vero in IT e EN, poi vendite e recensioni finte',
     attesi: e => ({ 'nove viste senza scorrere di lato': Object.values(e.altre).length === 9 && Object.values(e.altre).every(x => x[0] === 0), 'tre venduti e copertura': / 3 \d+ giorni /.test(e.rigaFinta), 'cinque pezzi e una sola recensione': /Pezzi venduti 5 /.test(e.schedaFinta) && /1 recensione /.test(e.schedaFinta), 'nessuna scrittura': vuoto(e.scritture) }) },
   { nome: 'recensioni', modo: 'reale', file: ['prova-recensioni-reali.js'], cosa: 'stato vuoto, spunta dal server, pubblica',
@@ -117,4 +235,5 @@ export const FUORI = {
   'prova-impostazioni.js': 'spegne e riaccende davvero un avviso nel database: si lancia a mano, mai due insieme',
   'prova-dashboard-t16-reali.js': 'confronta il negozio vero prima e dopo: si lancia a mano',
   'prova-quadratura.js': 'vuole i dati di backend/infra/prova-resi.mjs quadratura (variabile DATI)',
+  'censimento-riquadri.js': 'non è una prova: elenca i riquadri e la loro riga di fonte e ora (ANA-05), si lancia a mano in demo e in reale',
 };

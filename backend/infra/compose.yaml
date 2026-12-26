@@ -4,7 +4,10 @@ name: ishtar-lab-redx
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # PostgreSQL 17.12 su Alpine 3.24 (build pubblica del 16/12/2026), impronta dell'indice letta nel registro il 26/12/2026.
+    # Scelta del titolare del 26/12/2026: prima c'era la 17.11 del 17/09/2026 (sha256:d013b659...), sparita dal registro.
+    # Stessa Alpine, stessa musl e stesso ICU di quella: l'ordinamento del testo non cambia. Come cambiarla: AGGIORNARE-I-SERVIZI.md.
+    image: postgres:17.12-alpine3.24@sha256:b1a82bbd00d3a590fa07ae000cf6043af30b41589fe4d1bfc758239d5ea610d7
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -21,7 +24,8 @@ services:
       retries: 20
 
   redis:
-    image: redis:7-alpine
+    # Redis 7.4.11: impronta dell'indice in uso, trovata nel registro il 25/12/2026. Come cambiarla: AGGIORNARE-I-SERVIZI.md.
+    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
     environment:
@@ -56,7 +60,8 @@ services:
       - storage_data:/data
 
   mailpit:
-    image: axllent/mailpit:latest
+    # Impronta dell'indice in uso (immagine del 15/10/2026), trovata nel registro il 25/12/2026. Come cambiarla: AGGIORNARE-I-SERVIZI.md.
+    image: axllent/mailpit:latest@sha256:23fe39e81bde596a918000b3135c0f85dc8bb4c9ea6be274b051143f3e300387
     restart: unless-stopped
     ports:
       - "127.0.0.1:58730:8025"

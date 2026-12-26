@@ -1,11 +1,20 @@
 ---
 title: "Stato delle funzioni"
-updated: 2026-12-25
+updated: 2026-12-26
 type: documentazione-progetto
 tags: [ishtar-lab]
 ---
 
 # Stato delle funzioni
+
+## Aggiornamento 26 dicembre 2026
+
+Piani, ticket 07 chiuso: avvisi espliciti per rete assente, conflitti e salvataggi parziali su tutte le pagine; stato vero di
+database, archivio, lavori in sottofondo e spazio su disco con soglie; registro con riferimento e rimedio; fuso del negozio usato
+da pannello e server; versione e avvisi dei componenti nella finestra Licenza; «Come si contano i numeri» in Aiuto; Postgres
+17.12, Redis e Mailpit fissati per impronta, con inventario e ritorno indietro. Tastiera provata coi tasti veri nei flussi
+principali. Restano: colori originali sotto la soglia di contrasto (scelta del titolare), destinatari degli avvisi (account
+esterni), testo legale della licenza, fonte e ora in alcuni riquadri.
 
 ## Aggiornamento 23 dicembre 2026
 
@@ -40,6 +49,9 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Isolamento servizi | Verificato storicamente | Porte e volumi dedicati, progetto originale preservato |
 | Branding Ishtar Lab e logo | Applicato | Nessun sottotitolo Ishtar Hub sotto il nome dell'app |
 | Design e navigazione | Operativo verificato (23/12) | Tutte le pagine a sei larghezze, da 1920 a 390, in due lingue; console pulita nelle due modalità. 40 prove a schermo in un lancio solo, con confronto automatico delle catture e prova al tocco emulata in Chromium (piani, ticket 02). Un dito su un telefono vero non è stato provato. |
+| Tastiera e contrasto | Tastiera verificata (26/12); contrasto da decidere | Coi tasti veri: il Tab resta nelle finestre e il fuoco torna dov'era, menu con stato aperto e chiuso, errori legati ai campi, board con le frecce, salto al contenuto (prova `tastiera`, in «Dati demo»; coi dati reali e le scritture fermate 19 controlli su 24, gli altri cercano dati demo o scrivono). Contrasto misurato sui punti in 44 viste nei due temi: 64 regole di colore originali sotto AA e due stili d'anello deboli, elencati al titolare («Accessibilità - colori sotto soglia»). Controllato sull'albero di accessibilità di Chromium, non con un lettore di schermo vero. |
+| Avvisi di salvataggio | Operativo verificato (26/12) | Rete assente, conflitto, successo parziale, server che torna o spento all'apertura, cambio di pagina con un salvataggio in attesa (prova `rete-assente`). Con i dati reali il kit dice ancora «Dati del negozio salvati» prima della risposta del server. |
+| Stato dei servizi | Operativo verificato (25/12); destinatari mancanti | Database, archivio dei file, lavori in sottofondo e spazio su disco in Impostazioni › Dati e in Aiuto, soglie scritte dall'utente, campanella (prova `salute`). Email e Telegram per gli avvisi aspettano gli account. |
 | Prodotti e categorie | Operativo verificato (24/12) | 82 record DEMO in DB, otto categorie. Un dimostrativo non si pubblica finché il prezzo non è confermato (chi e quando); prezzi e costi non confermati restano fuori da margini, valore del magazzino e costo del venduto (piani, ticket 04). Gli 82 sono tutti da confermare: dalla scheda uno alla volta o, dal ticket 06, in blocco dalla barra dei prodotti scelti (solo se lo decide il titolare); dal ticket 05 si ferma anche l'importazione CSV della console Medusa. |
 | Creazione/modifica articolo | Operativo verificato | Prodotto temporaneo creato, verificato e rimosso. Dal 12/11 (proposta satria64) salvataggio «tutto o niente» in un solo workflow, provato con guasti provocati; lucchetto per prodotto e SKU. Dal 13/11 solo i campi cambiati, con conflitto se cambiati altrove |
 | Campi configurabili | Operativo verificato (24/12) | 14 definizioni; unità, minimo e massimo, tipo composizione; controlli per tipo sul server e nel pannello; otto modelli per categoria da aggiungere con un clic (piani, ticket 04). Limiti e unità si scelgono solo creando un campo. Dal 12/11 (proposta satria64) un obbligatorio aggiunto dopo non blocca i prodotti esistenti. |

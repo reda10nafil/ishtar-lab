@@ -24,6 +24,12 @@ def indirizzo_canonico(host, percorso):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Ticket 07: in HTTP/1.0 ogni file apriva una connessione nuova (134 a ricarica) e Windows le teneva occupate per minuti
+    # dopo la chiusura; con quattro prove insieme finivano e le pagine restavano ferme. In HTTP/1.1 il browser riusa poche
+    # connessioni. Ogni risposta deve quindi dire la sua lunghezza (risposte del ponte, Content-Length: 0 nei 302) e una
+    # connessione ferma da `timeout` secondi si chiude, così i thread non restano appesi.
+    protocol_version = "HTTP/1.1"
+    timeout = 30
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript",
@@ -44,21 +50,29 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
+    def log_error(self, format, *args):
+        # Una connessione ferma che si chiude da sola non è un errore: niente riga nella finestra del server.
+        if format.startswith("Request timed out"):
+            return
+        super().log_error(format, *args)
+
+    def rimanda(self, destinazione):
+        self.send_response(302)
+        self.send_header("Location", destinazione)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self):
         canonico = indirizzo_canonico(self.headers.get("Host", ""), self.path)
         if canonico:
-            self.send_response(302)
-            self.send_header("Location", canonico)
-            self.end_headers()
+            self.rimanda(canonico)
             return
         if self.path.startswith("/api/"):
             handle_catalog(self)
             return
         path = urlsplit(self.path).path
         if path in ("/", "/ishtar-lab"):
-            self.send_response(302)
-            self.send_header("Location", "/ishtar-lab/" + ("#/home" if path == "/" else ""))
-            self.end_headers()
+            self.rimanda("/ishtar-lab/" + ("#/home" if path == "/" else ""))
             return
         if path == "/lumelle" or path.startswith("/lumelle/"):
             # Un Location senza frammento conserva #/products e gli altri bookmark.
@@ -66,15 +80,11 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/lumelle":
                 parsed = urlsplit(self.path)
                 target = "/ishtar-lab/" + ("?" + parsed.query if parsed.query else "")
-            self.send_response(302)
-            self.send_header("Location", target)
-            self.end_headers()
+            self.rimanda(target)
             return
         if path == "/connettori":
             query = urlsplit(self.path).query
-            self.send_response(302)
-            self.send_header("Location", "/ishtar-lab/#/apps" + ("?" + query if query else ""))
-            self.end_headers()
+            self.rimanda("/ishtar-lab/#/apps" + ("?" + query if query else ""))
             return
         super().do_GET()
 

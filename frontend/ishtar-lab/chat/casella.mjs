@@ -2,6 +2,7 @@
 // Gli orari usano l'orologio vero: gli aiuti del kit per le date seguono l'orologio dimostrativo, fermo al 30/10/2026.
 // Testi scritti in inglese con tr() (fase 2, lingue): l'italiano sta in lingua/testi/chat.mjs.
 import {tr, lingua, locale} from '../lingua/lingua.mjs';
+import {fusoAttivo, inizioGiorno, partiNelFuso} from '../moduli/fuso.mjs';
 
 /** Riempie i {segnaposto} di un testo già tradotto con tr() (tr non li sostituisce). Un valore non viene riletto. */
 export const riempi = (testo, valori = {}) => String(testo).replace(/\{(\w+)\}/g, (m, k) => (k in valori ? String(valori[k]) : m));
@@ -59,17 +60,18 @@ export function pagineDaMostrare(messaggi) {
   return mostra;
 }
 
-// La lingua resta la stessa per tutta la visita: i formati si creano una volta sola.
-const ORA = new Intl.DateTimeFormat(locale(), {hour: '2-digit', minute: '2-digit'});
-const SETTIMANA = new Intl.DateTimeFormat(locale(), {weekday: 'short'});
-const GIORNO = new Intl.DateTimeFormat(locale(), {day: 'numeric', month: 'short'});
-const GIORNO_ANNO = new Intl.DateTimeFormat(locale(), {day: 'numeric', month: 'short', year: 'numeric'});
+// Lingua e fuso del negozio (ticket 07, UX-06) restano gli stessi per tutta la visita: i formati si creano una volta sola.
+const FUSO = fusoAttivo();
+const ORA = new Intl.DateTimeFormat(locale(), {timeZone: FUSO, hour: '2-digit', minute: '2-digit'});
+const SETTIMANA = new Intl.DateTimeFormat(locale(), {timeZone: FUSO, weekday: 'short'});
+const GIORNO = new Intl.DateTimeFormat(locale(), {timeZone: FUSO, day: 'numeric', month: 'short'});
+const GIORNO_ANNO = new Intl.DateTimeFormat(locale(), {timeZone: FUSO, day: 'numeric', month: 'short', year: 'numeric'});
 
 const istante = quando => new Date(quando).getTime();
-const mezzanotte = t => new Date(t).setHours(0, 0, 0, 0);
-// Giorni di calendario fra le due date (ora locale); l'arrotondamento assorbe i giorni di 23 o 25 ore.
+const mezzanotte = t => inizioGiorno(t, FUSO);
+// Giorni di calendario fra le due date (nel fuso del negozio); l'arrotondamento assorbe i giorni di 23 o 25 ore.
 const giorniFa = (t, adesso) => Math.round((mezzanotte(adesso) - mezzanotte(t)) / 864e5);
-const giorno = (t, adesso) => (new Date(t).getFullYear() === new Date(adesso).getFullYear() ? GIORNO : GIORNO_ANNO).format(t);
+const giorno = (t, adesso) => (partiNelFuso(t, FUSO).anno === partiNelFuso(adesso, FUSO).anno ? GIORNO : GIORNO_ANNO).format(t);
 
 /** Orario dell'ultimo messaggio nell'elenco: «now», «5 min», «09:05», «Yesterday», «Tue», «6 Nov», «25 Dec 2025». */
 export function quandoElenco(quando, adesso = Date.now()) {

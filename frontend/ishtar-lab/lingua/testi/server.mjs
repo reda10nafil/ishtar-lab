@@ -280,6 +280,14 @@ export const IT = {
   'The owner role cannot be assigned by invitation': 'Il ruolo di titolare non si dà con un invito',
   'This person is already on the team': 'Questa persona è già nel team',
   'An invitation already exists for this address': 'C’è già un invito per questo indirizzo',
+  // Soglie dello stato del server (piani, ticket 07: OPS-10); il pannello le controlla prima, di solito non arrivano.
+  'Enter the minimum free space in GB': 'Scrivi lo spazio libero minimo in GB',
+  'The minimum free space must be at least 0.5 GB': 'Lo spazio libero minimo deve essere almeno 0,5 GB',
+  'The minimum free space is too high': 'Lo spazio libero minimo è troppo alto',
+  'Enter how many waiting jobs are too many': 'Scrivi quanti lavori in attesa sono troppi',
+  'Use a whole number of jobs': 'Usa un numero intero di lavori',
+  'Use at least 1 waiting job': 'Usa almeno 1 lavoro in attesa',
+  'Too many waiting jobs': 'Troppi lavori in attesa',
 
   // Ingrosso
   'Deal not found': 'Trattativa non trovata',

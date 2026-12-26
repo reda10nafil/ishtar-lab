@@ -15,7 +15,9 @@ SKIP_DIRS = {".git", "node_modules", ".medusa", "dist", "build", ".turbo", ".cac
 ROOT_FILES = {"README.md", "GUIDA-COLLABORATORE.md", "AGENTS.md", "PROJECT.md", "CHANGELOG.md",
               "LICENSE.md", "LICENSING-SCOPE.md", "THIRD_PARTY_NOTICES.md", "CONTRIBUTING.md",
               "PIANO-INVENTARIO.md", ".ai-style-rules.md", ".gitignore", ".gitattributes",
-              "avvia_pannello.py", "catalog_bridge.py"}
+              "avvia_pannello.py", "catalog_bridge.py",
+              # Ticket 07: AVVISI-COMPONENTI.txt rimanda all'inventario dei componenti con le licenze.
+              "INVENTARIO-COMPONENTI.md", "INVENTARIO-COMPONENTI.json"}
 PROOFS = {"qa-catalogo-operativo.json", "pagine-ripristinate.json", "avvio-bat.json",
           "integrita-design.json", "csv.test.mjs", "dashboard-ripristinata.jpg",
           "consegna-github.json", "avvio-linux-2026-11-12.json",

@@ -35,7 +35,7 @@ function corpoScheda(sc) {
   const righe = sc.righe.map(r => `<li>${miniatura(r)}<small>${h(r.quantita)}× ${h(r.nome)}</small></li>`).join('')
     + (sc.altreRighe ? `<li class="il-dcard__altre"><small class="muted">${h(t('e altri {n}', { n: sc.altreRighe }))}</small></li>` : '');
   return `<div class="dcard__top il-dcard__testa"><b class="il-dcard__num">${h(sc.numero)}</b><small class="muted" title="${h(quando)}">${h(sc.eta)}</small>`
-    + `<button type="button" class="ibtn ibtn--sm ibtn--flat" data-menu aria-label="${h(t('Sposta l’ordine {numero}', { numero: sc.numero }))}">${ICONE.piu}</button></div>`
+    + `<button type="button" class="ibtn ibtn--sm ibtn--flat" data-menu aria-haspopup="menu" aria-label="${h(t('Sposta l’ordine {numero}', { numero: sc.numero }))}">${ICONE.piu}</button></div>`
     + `<div class="il-dcard__chi"><span class="dcard__mono" style="--t:var(--t${sc.tinta})">${h(sc.iniziali)}</span>`
     + `<span class="cell__text"><b>${h(sc.cliente)}</b>${sc.luogo ? `<small>${h(sc.luogo)}</small>` : ''}</span></div>`
     + (righe ? `<ul class="il-dcard__righe">${righe}</ul>` : '')

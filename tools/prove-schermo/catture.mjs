@@ -41,8 +41,13 @@ const contesto = async (opzioni, tema) => {
     return r.continue();
   });
   // Contatori che battono ogni pochi secondi (visitatori simulati): fermi. L'ora: sempre la stessa.
+  // L'orologio di Playwright (page.clock, sotto) si installa dopo questo script e rimette il suo setInterval con
+  // un'assegnazione: con un'assegnazione anche qui il blocco spariva e il contatore batteva, di più col PC carico
+  // (ticket 07). Il filtro sta in un accessore e resta davanti a qualunque setInterval arrivi dopo.
   await c.addInitScript(t => {
-    const vero = window.setInterval; window.setInterval = (f, ms, ...a) => (ms >= 2000 ? 0 : vero(f, ms, ...a));
+    let sotto = window.setInterval;
+    const filtro = function (f, ms, ...a) { return ms >= 2000 ? 0 : sotto.call(this ?? window, f, ms, ...a); };
+    Object.defineProperty(window, 'setInterval', { configurable: true, get: () => filtro, set: v => { if (v !== filtro) sotto = v; } });
     if (t) localStorage.setItem('lumelle:theme', JSON.stringify(t));
   }, tema);
   return c;

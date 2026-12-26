@@ -27,7 +27,10 @@ async (page) => {
   out.dopoCampo = await conta();
   const tab = page.locator('.view a[href="#/orders/all"]').first();
   await tab.click(); await page.mouse.click(5, 5); await page.waitForTimeout(10);
-  const b = await tab.boundingBox(); await page.mouse.click(b.x + 5, b.y + 5, { clickCount: 1 }); await page.mouse.click(b.x + 6, b.y + 5);
+  // La coppia di clic ravvicinati si conta da sola (26/12, ticket 07): con il PC carico fra il clic sulla scheda e la
+  // coppia passano a volte più di 70 ms, e allora la coppia suona una volta, come deve; due suoni sarebbero l'errore.
+  const b = await tab.boundingBox(); out.primaCoppia = await conta();
+  await page.mouse.click(b.x + 5, b.y + 5, { clickCount: 1 }); await page.mouse.click(b.x + 6, b.y + 5);
   await page.waitForTimeout(300);
   out.dopoRaffica = await conta();
   // Settings › Appearance

@@ -47,6 +47,16 @@
       d.setAttribute('translate', 'no');
       window.__ilLingua = lingua;
       window.__ilLocale = lingua === 'it' ? 'it-IT' : 'en-GB';
+      /* Ticket 07 (UX-06, 26/12/2026): oggi, settimane, mesi, ore e date scritte seguono il fuso di Settings › Store, come il
+         server dei dati del negozio, non quello del computer (moduli/fuso.mjs). Il fuso del negozio arriva dopo il primo
+         disegno: qui vale l'ultimo letto, uno per i dati reali e uno per la demo, e moduli/moduli.js riapre la pagina se il
+         negozio ne ha un altro. Resta lo stesso per tutta la visita. Senza niente di salvato vale Europe/Rome, come nel server. */
+      var fuso = 'Europe/Rome';
+      try {
+        var salvato = localStorage.getItem(localStorage.getItem('ishtar:modalita-dati') === 'demo' ? 'ishtar:fuso-demo' : 'ishtar:fuso-reale');
+        if (salvato) { new Intl.DateTimeFormat('en-GB', { timeZone: salvato }); fuso = salvato; }
+      } catch (e) {}
+      window.__ilFuso = fuso;
       /* Ishtar Lab, 21/12/2026: Finance and Invoices left Analytics for their own
          pages. Old links are rewritten before the router reads the address
          (same rule as moduli/navigazione.mjs, which also covers hashchange). */

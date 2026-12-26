@@ -2,11 +2,13 @@
 // locale (/api/m/…). Le pagine restano quelle originali: qui si sostituiscono solo i dati e si traducono le azioni in
 // chiamate alle API. In modalità «demo» il pannello mostra i dati dimostrativi del browser come prima.
 import { wt as stato, it as cambia, F as avvisoKit } from '../assets/kit-BLRx7j0_.js';
-import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo } from './motore.mjs';
+import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo, disfaFalliti, testoSalvataggio } from './motore.mjs';
 import { modalitaDati, scritturaVietata } from './modalita.mjs';
-import { tieniTasti } from './finestre.js';
+import { tieniTasti, installaTastiera } from './finestre.js';
 import { dalServer } from '../lingua/server.mjs';
 import { sfasamento, riallineaDemo } from './demo-date.mjs';
+import { fusoDi } from './impostazioni.mjs';
+import { fusoValido } from './fuso.mjs';
 import ADATTATORI from './elenco.mjs';
 import { installaGuardie } from './guardie.js';
 import { installaAzioniOrdine } from './azioni-ordine.js';
@@ -55,6 +57,15 @@ class ModuliReali {
     this.applicando = false;
     this.inCorso = null;
     this.errore = '';
+    // Ticket 07: ora dell'ultima lettura riuscita di ogni elenco (i riquadri dicono «aggiornato alle…»), elenchi già reali
+    // la cui ultima lettura non è riuscita, letture da ripetere finché riescono, e la copia degli elenchi mai letti (server
+    // spento all'avvio) per accorgersi se una pagina li cambia: quelle modifiche non si possono salvare e lo si dice.
+    this.lettoAlle = new Map();
+    this.nonAggiornati = new Set();
+    this.daRileggere = new Set();
+    this.tentativi = 0;
+    this.ombre = new Map();
+    this.avvisatiOmbra = new Set();
   }
   get adattatori() { return ADATTATORI; }
   get modalita() { return modalitaDati(); }
@@ -144,8 +155,43 @@ class ModuliReali {
     this.chip();
     // Una copia al giorno, in silenzio: protegge i dati dimostrativi e le preferenze del browser.
     if (Date.now() - Number(leggi('ishtar:ultima-copia-browser') || 0) > 864e5) this.copiaBrowser().catch(() => {});
-    if (this.modalita !== 'reale') { this.togliSoloReali(); this.raddrizzaDemo(); return; }
+    if (this.modalita !== 'reale') { this.togliSoloReali(); this.raddrizzaDemo(); this.controllaFuso(); return; }
     await this.carica(ADATTATORI);
+  }
+
+  // Fuso del negozio (ticket 07, UX-06). Il pannello conta giorni, settimane, mesi e ore nel fuso di Settings › Store, come
+  // il server, non in quello del computer (moduli/fuso.mjs). index.html lo legge prima del primo disegno dall'ultima volta
+  // (uno per i dati reali, uno per la demo), perché il kit fissa «oggi» quando parte. Se il negozio ne ha un altro (prima
+  // visita, fuso cambiato qui o da un altro dispositivo) lo si ricorda e la pagina si riapre: coi dati reali solo dopo aver
+  // finito di salvare e solo se il database l'ha accettato; nella demo quando il kit ha salvato lo stato nel browser.
+  fusoDiverso() {
+    const fuso = fusoDi(stato.settings);
+    return fusoValido(fuso) && fuso !== globalThis.__ilFuso ? fuso : null;
+  }
+
+  controllaFuso(attesa = 0) {
+    if (this.riaprendo || !this.fusoDiverso()) return;
+    clearTimeout(this.timerFuso);
+    this.timerFuso = setTimeout(() => { this.timerFuso = null; this.allineaFuso().catch(() => { /* resta il fuso di prima fino al prossimo ricaricamento */ }); }, attesa);
+  }
+
+  async allineaFuso() {
+    const modo = this.modalita;
+    if (this.riaprendo || (modo === 'reale' && !this.reali.has('settings'))) return;
+    if (modo === 'reale') await this.salvaOra();
+    const fuso = this.fusoDiverso();
+    if (!fuso || this.modalita !== modo || (modo === 'reale' && !this.reali.has('settings'))) return;
+    const chiave = `ishtar:fuso-${modo}`;
+    scrivi(chiave, fuso);
+    // Spazio del browser non scrivibile: riaprire non cambierebbe niente. Catalogo con modifiche in coda: vale dalla prossima apertura.
+    if (leggi(chiave) !== fuso || (modo === 'reale' && await window.IshtarCatalog?.inAttesa?.())) return;
+    // Mai due volte di seguito: se dopo la riapertura il fuso fosse ancora diverso, la pagina resta com'è.
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('ishtar:fuso-riaperto') || 0) < 1e4) return;
+      sessionStorage.setItem('ishtar:fuso-riaperto', String(Date.now()));
+    } catch { return; }
+    this.riaprendo = true;
+    location.reload();
   }
 
   // Legge dal server gli elenchi indicati; un gruppo diventa reale solo quando tutti i suoi elenchi sono stati letti.
@@ -155,31 +201,99 @@ class ModuliReali {
     const esiti = await Promise.allSettled(adattatori.map(async a => [a.chiave, this.verso(await a.carica(api), true)]));
     if (this.modalita !== 'reale') return new Set(); // passati alla demo mentre il server rispondeva
     const letti = new Map();
-    const errori = [];
-    esiti.forEach((e, i) => { if (e.status === 'fulfilled') letti.set(e.value[0], e.value[1]); else errori.push(`${adattatori[i].etichetta || adattatori[i].chiave}: ${e.reason?.message}`); });
+    esiti.forEach((e, i) => {
+      if (e.status === 'fulfilled') letti.set(e.value[0], e.value[1]);
+      else this.motivoLettura = e.reason?.message || t('Server Ishtar Lab non raggiungibile');
+    });
     const giaReali = new Set([...this.reali].filter(k => !adattatori.some(a => a.chiave === k)));
     const pronte = chiaviPronte(ADATTATORI, new Set([...letti.keys(), ...giaReali]));
     const valori = {};
     const nuove = [...letti.keys()].filter(k => pronte.has(k));
     const intanto = cambiateIntanto(nuove, inviati, stato);
     this.salvaDemo(nuove);
+    const ora = Date.now();
     for (const k of nuove) {
       this.server.set(k, copia(letti.get(k)));
       this.reali.add(k);
+      this.lettoAlle.set(k, ora);
+      this.nonAggiornati.delete(k); this.ombre.delete(k); this.avvisatiOmbra.delete(k);
       if (intanto.has(k)) this.ancora = true; else valori[k] = letti.get(k);
     }
     if (Object.keys(valori).length) this.applica(valori, falliti);
-    this.errore = errori.length ? t('Alcuni moduli mostrano ancora i dati demo: {elenco}', { elenco: errori.join(' · ') }) : '';
-    this.chip();
-    if (errori.length && !this.avvisato) { this.avvisato = true; this.avviso(this.errore, true); }
+    // Letture non riuscite, o gruppo non completo: si ripetono finché riescono. Un elenco già reale resta coi valori letti
+    // l'ultima volta; uno mai letto mostra i dati che il browser aveva salvato (forse reali di un'altra volta, forse demo).
+    const mancati = adattatori.filter(a => !nuove.includes(a.chiave));
+    for (const a of mancati) {
+      if (this.reali.has(a.chiave)) this.nonAggiornati.add(a.chiave);
+      else if (!this.ombre.has(a.chiave)) this.ombre.set(a.chiave, JSON.stringify(stato[a.chiave] ?? null));
+    }
+    if (mancati.length) this.rileggiPoi(mancati);
+    else if (!this.daRileggere.size && !this.nonAggiornati.size && !this.ombre.size) this.tentativi = 0;
+    if (nuove.includes('settings')) this.controllaFuso();
+    this.statoLetture();
+    // I testi disegnati dai bundle (il sottotitolo della coda nella Dashboard) cambiano solo con lo stato: dopo una lettura
+    // fallita lo stato resta com'era, quindi si chiede un giro di disegno senza salvare niente (applica non fa partire invii).
+    if (mancati.length && !Object.keys(valori).length) this.applica({});
+    if (mancati.length && !this.avvisato) { this.avvisato = true; this.avviso(this.errore, true); }
     return new Set([...Object.keys(valori), ...intanto]);
+  }
+
+  // Origine dei dati per il chip e per i riquadri (ticket 07): quali elenchi non sono mai stati letti, quali non sono
+  // aggiornati. Prima diceva «mostrano ancora i dati demo» anche per elenchi coi dati reali di prima.
+  statoLetture() {
+    const nome = a => a.etichetta || a.chiave;
+    const mai = ADATTATORI.filter(a => !this.reali.has(a.chiave) && this.ombre.has(a.chiave)).map(nome);
+    const vecchi = ADATTATORI.filter(a => this.nonAggiornati.has(a.chiave)).map(nome);
+    const motivo = this.motivoLettura || t('Server Ishtar Lab non raggiungibile');
+    this.errore = [
+      mai.length ? t('Non letti dal database ({motivo}): {elenco}. Mostrano i dati salvati in questo browser, che possono essere vecchi, e le loro modifiche non si salvano.', { motivo, elenco: mai.join(', ') }) : '',
+      vecchi.length ? t('Non aggiornati ({motivo}): {elenco}. Mostrano gli ultimi valori letti dal database.', { motivo, elenco: vecchi.join(', ') }) : '',
+    ].filter(Boolean).join(' ');
+    this.chip();
+    window.dispatchEvent(new CustomEvent('ishtar:letture'));
+  }
+
+  // Letture non riuscite: si ripetono finché riescono, dopo 5, 10, 20 e 40 secondi e poi ogni minuto (ticket 07). Le
+  // scritture fallite invece non ripartono mai da sole. Se intanto la pagina ha cambiato un elenco, la sua modifica resta
+  // e parte col salvataggio successivo, come durante un salvataggio (cambiateIntanto).
+  rileggiPoi(adattatori) {
+    for (const a of adattatori) this.daRileggere.add(a);
+    if (this.timerRilettura) return;
+    const attesa = Math.min(60000, 5000 * 2 ** this.tentativi);
+    this.tentativi = Math.min(this.tentativi + 1, 4);
+    this.timerRilettura = setTimeout(async () => {
+      this.timerRilettura = null;
+      while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
+      const giro = [...this.daRileggere];
+      this.daRileggere.clear();
+      if (this.modalita !== 'reale' || !giro.length) return;
+      const inviati = new Map(giro.filter(a => this.reali.has(a.chiave)).map(a => [a.chiave, this.server.get(a.chiave)]));
+      try { await this.carica(giro, [], inviati); } catch { this.rileggiPoi(giro); return; }
+      if (this.ancora && !this.inCorso) { this.ancora = false; this.cambiato(); }
+    }, attesa);
   }
 
   // Una pagina ha cambiato lo stato: si inviano al server le differenze dei soli elenchi reali.
   cambiato() {
-    if (this.applicando || this.modalita !== 'reale' || !this.reali.size) return;
+    if (this.applicando || this.modalita !== 'reale') return;
+    if (this.ombre.size) this.controllaOmbre();
+    if (!this.reali.size) return;
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.invia(), 300);
+    this.timer = setTimeout(() => { this.timer = null; this.invia(); }, 300);
+  }
+
+  // Un elenco mai letto (server spento all'avvio) cambiato da una pagina: la modifica non può arrivare al database e
+  // sparirà alla prima lettura riuscita. Si dice subito, una volta per elenco (ticket 07): prima non si diceva niente.
+  controllaOmbre() {
+    clearTimeout(this.timerOmbre);
+    this.timerOmbre = setTimeout(() => {
+      for (const [k, prima] of this.ombre) {
+        if (this.avvisatiOmbra.has(k) || JSON.stringify(stato[k] ?? null) === prima) continue;
+        this.avvisatiOmbra.add(k);
+        const a = ADATTATORI.find(x => x.chiave === k);
+        this.avviso(t('Non salvato ({elenco}): il database non è ancora stato letto perché il server non risponde. La modifica resta solo in questo browser e sarà sostituita dai dati del database quando il server torna.', { elenco: a?.etichetta || k }), true);
+      }
+    }, 300);
   }
 
   async invia() {
@@ -198,35 +312,50 @@ class ModuliReali {
         if (passi.length) { toccati.push([a, passi]); inviati.set(a.chiave, dopo); }
       }
       if (!toccati.length) return;
-      const daRileggere = new Set(), falliti = [];
+      const daRileggere = new Set(), falliti = [], esitiDi = new Map();
       const contesto = { api: this.apiServer, stato, avviso: testo => this.avviso(testo), server: this.server, idServer: id => this.alias.get(String(id)) ?? id };
       for (const [a, passi] of toccati) {
         // Un elenco i cui passi sono tutti rimandati (RIMANDA) non si rilegge: la pagina tiene il valore che sta scrivendo.
+        // Esito di ogni passo: true (arrivato), RIMANDA (resta nella pagina, non è nel database) o l'errore.
         let rimandati = 0;
+        const esiti = [];
         for (const p of passi) {
           try {
             if (p.tipo === 'crea') { if (a.crea) this.aggiungiAlias(p.dopo.id, await a.crea(p.dopo, contesto)); else throw new NonSupportato(t('Non si possono aggiungere {elenco} da qui nei dati reali.', { elenco: a.etichetta || a.chiave })); }
-            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(t('Modifica di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); if (await a.aggiorna(p.prima, p.dopo, contesto) === RIMANDA) rimandati++; }
+            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(t('Modifica di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); if (await a.aggiorna(p.prima, p.dopo, contesto) === RIMANDA) { rimandati++; esiti.push(RIMANDA); continue; } }
             else if (p.tipo === 'elimina') { if (a.elimina) await a.elimina(p.prima, contesto); else throw new NonSupportato(t('Eliminazione di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); }
+            esiti.push(true);
           } catch (e) {
             if (p.tipo === 'crea') falliti.push(String(p.dopo.id));
-            const testo = e instanceof NonSupportato ? e.message : t('Non salvato ({elenco}): {errore}', { elenco: a.etichetta || a.chiave, errore: e.message });
-            this.avviso(t('{testo} Ripristinati i valori del database.', { testo }), true);
+            esiti.push(e ?? Error(t('errore sconosciuto')));
           }
         }
+        esitiDi.set(a.chiave, { a, passi, esiti });
         if (rimandati === passi.length) continue;
         daRileggere.add(a);
         for (const nome of a.rileggi || []) { const d = ADATTATORI.find(x => x.chiave === nome); if (d && this.reali.has(nome)) daRileggere.add(d); }
       }
       if (!daRileggere.size) return;
       const riletti = await this.carica([...daRileggere], falliti, inviati);
-      // Scritture riuscite ma rilettura non riuscita: la copia del server diventa lo stato attuale, così la stessa
-      // modifica non parte una seconda volta; la rilettura si ripete fra poco.
-      const mancanti = [...daRileggere].filter(a => this.reali.has(a.chiave) && !riletti.has(a.chiave));
-      if (mancanti.length) {
-        for (const a of mancanti) this.server.set(a.chiave, copia(stato[a.chiave]));
-        clearTimeout(this.timerRilettura);
-        this.timerRilettura = setTimeout(() => this.carica(mancanti).catch(() => {}), 5000);
+      // Rilettura non riuscita (server spento, ticket 07): la copia del server diventa ciò che è arrivato davvero, così ciò
+      // che è salvato non riparte, e nel pannello si disfano le scritture fallite, così niente sembra salvato senza esserlo.
+      // Prima la copia del server diventava lo stato attuale, scritture fallite comprese: sparivano senza essere salvate.
+      // La rilettura si ripete finché riesce (carica → rileggiPoi).
+      const torna = {};
+      for (const a of daRileggere) {
+        const k = a.chiave, e = esitiDi.get(k);
+        if (!e || !this.reali.has(k) || riletti.has(k)) continue;
+        const opzioni = { tipo: a.tipo, prima: this.server.get(k) };
+        this.server.set(k, disfaFalliti(inviati.get(k), e.passi, e.esiti.map(x => x === true), opzioni));
+        if (e.esiti.every(x => x === true || x === RIMANDA)) continue;
+        torna[k] = disfaFalliti(copia(stato[k]), e.passi, e.esiti.map(x => x === true || x === RIMANDA), opzioni);
+      }
+      if (Object.keys(torna).length) this.applica(torna, falliti);
+      // Un avviso per elenco con scritture fallite, scritto dopo la rilettura: dice quante sono arrivate, perché le altre
+      // no e che cosa mostra adesso il pannello (prima diceva «Ripristinati i valori del database» anche senza rileggere).
+      for (const { a, esiti } of esitiDi.values()) {
+        const errori = esiti.filter(x => x !== true && x !== RIMANDA);
+        if (errori.length) this.avviso(testoSalvataggio({ elenco: a.etichetta || a.chiave, totale: esiti.length, errori, riletto: riletti.has(a.chiave) }), true);
       }
       // Ordini, cassa e resi cambiano le scorte sul server: il catalogo si rilegge.
       if ([...daRileggere].some(a => a.scorte)) window.IshtarCatalog?.leggi?.().catch(() => {});
@@ -240,7 +369,7 @@ class ModuliReali {
   // Salvataggio immediato, per i pulsanti che devono dire l'esito (azioni-ordine.js): attende il giro già in corso, poi
   // invia le differenze. Gli errori li segnala invia() con il suo avviso e il valore del database torna nello stato.
   async salvaOra() {
-    clearTimeout(this.timer);
+    clearTimeout(this.timer); this.timer = null;
     while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
     await this.invia();
     while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
@@ -266,6 +395,10 @@ class ModuliReali {
       if (sfasamento(foto)) { foto = riallineaDemo(foto); scrivi(FOTO_DEMO, JSON.stringify(foto)); }
       const valori = valoriDemo(foto, this.reali, SOLO_REALI, daReale);
       this.reali.clear(); this.server.clear();
+      clearTimeout(this.timerRilettura); this.timerRilettura = null;
+      this.daRileggere.clear(); this.nonAggiornati.clear(); this.ombre.clear(); this.avvisatiOmbra.clear(); this.lettoAlle.clear();
+      this.tentativi = 0; this.errore = '';
+      window.dispatchEvent(new CustomEvent('ishtar:letture'));
       if (Object.keys(valori).length) this.applica(valori);
       this.togliSoloReali();
       this.chip();
@@ -364,10 +497,13 @@ if (!window.IshtarModuli) {
   installaNavigazione();
   installaSuoni();
   installaSelettoreLingua();
-  window.addEventListener('ishtar:legacy-change', () => moduli.cambiato());
+  installaTastiera();
+  window.addEventListener('ishtar:legacy-change', () => { moduli.cambiato(); moduli.controllaFuso(1500); });
   // Modalità cambiata in un'altra finestra: questa mostrerebbe i dati di prima e si crederebbe nell'altra. Si riapre.
   window.addEventListener('storage', e => { if (e.key === MODALITA && e.newValue !== e.oldValue) location.reload(); });
-  window.addEventListener('beforeunload', e => { if (moduli.inCorso) { e.preventDefault(); e.returnValue = ''; } });
+  // Chiudendo o ricaricando con un salvataggio in corso o appena chiesto (i 300 ms prima dell'invio) il browser chiede
+  // conferma: altrimenti l'ultima modifica si perderebbe senza dirlo (ticket 07). Il catalogo ha la sua (catalogo.js).
+  window.addEventListener('beforeunload', e => { if (moduli.inCorso || moduli.timer) { e.preventDefault(); e.returnValue = ''; } });
   const via = () => moduli.avvia().catch(e => moduli.avviso(t('Dati reali non caricati: {errore}', { errore: e.message }), true));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();
 }
