@@ -300,7 +300,7 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
 | c502, c504: il ponte non arriva al server | «Non salvato (clienti): il server non risponde…» | perso con avviso | S02 |
 | cPersa: risposta persa dopo la scrittura | stesso avviso, ma il valore nuovo è nel database | arrivato ma dichiarato non salvato | S03 |
 | e: catalogo col server fermo, chiusura | «Le modifiche restano in attesa…», poi conferma | perso dopo la sola conferma del browser | S02 |
-| f: due finestre, stesso campo | B sovrascrive A, nessun avviso | vince l'ultima scrittura | domanda per il consulente |
+| f: due finestre, stesso campo | B sovrascrive A, nessun avviso | vince l'ultima scrittura | S02 (consulente, 27/12: conflitto mostrato per le modifiche in attesa, rilettura nelle altre finestre) |
 | f2: due finestre, campi diversi | si mandano solo i campi cambiati (server finto; il server dei dati, letto nel codice, non tocca i campi assenti) | restano tutti e due | - |
 | g1: crash con una modifica in coda | nessuna conferma | perso in silenzio | S02 |
 | g2: crash con la coda del catalogo | nessuna conferma | perso in silenzio | S02 |
@@ -311,3 +311,40 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     dati del browser: prima ogni profilo vuoto ne faceva una e le copie vere uscivano da `backup/browser`. Il browser di Playwright
     MCP la manda ancora, una al giorno (profilo che resta). Il ponte tiene le ultime 30 copie più l'ultima di ognuno degli ultimi
     30 giorni (`verifiche/test_ponte_copie.py`).
+- Salvataggi e app desktop, S01b (27/12, UX-03). Nel lancio unico:
+  - `frasi-successo` (`prova-frasi-successo.js`, in `reale`, circa 10 minuti): coi «Dati reali» nessuna frase di successo prima
+    della conferma del server dei dati del negozio; in demo le frasi partono subito, come prima. Ogni richiesta non GET è
+    fermata o trattenuta dalla prova; le letture sono quelle vere (l'unica finta è la scheda di un ordine finto). Tre parti:
+    Impostazioni › Negozio (risposta trattenuta 3 s poi rifiutata: nessuna «Dati del negozio salvati», resta «Non salvato»;
+    trattenuta 2 s poi confermata con un 200 finto: la frase arriva dopo la risposta); l'inventario, 30 frasi dei bundle più
+    quella della board degli ordini, ognuna con un gesto vero, prima in demo (frase entro tre secondi dall'ultimo gesto,
+    nessuna scrittura) poi coi dati reali, con le scritture trattenute 2 s e poi rifiutate (403): nessuna frase né
+    durante né dopo, il giro del motore tocca l'elenco della frase (o la coda del catalogo riceve la modifica) e la pagina
+    chiede la conferma con la chiave di quell'elenco (si annota la chiave che arriva a `confermato`: una coppia con la chiave
+    sbagliata farebbe sparire la frase anche quando il salvataggio riesce); con la scrittura trattenuta quella conferma deve
+    essere ancora aperta (aspetta il giro, non risponde «no» perché il giro non c'era ancora) e dopo il rifiuto chiusa entro
+    20 s; «Cliente nuovo» rifiutato deve mandare una sola richiesta di creazione; infine un
+    giro confermato per la coda del catalogo (prezzo di un prodotto) e uno per i moduli (board degli ordini). Gli elenchi
+    vuoti nel database (ordini, clienti, sconti, carte regalo, ingrosso, campagne, pagine, collezioni, team) si riempiono
+    con la copia della demo, data al motore come se l'avesse letta dal server: nessuna scrittura per metterli.
+  - Controllate invece che premute: la pagina App originale, nascosta dal ticket 21 (tre frasi: i suoi comandi ci sono ma
+    non si vedono), e coi dati reali l'interruttore «attivo» del team, che non c'è (il server non sospende gli accessi).
+    L'avviso del motore «Salvato solo in questo browser (…)» è ammesso per testo: tariffa, ritiro in negozio e barra degli
+    annunci sono campi che il database non ha (consulente, 27/12).
+  - Per chi la cambia: prima di ogni caso si chiudono le finestre rimaste aperte (pulsante «Chiudi») e si torna alla Home,
+    perché una finestra aperta copre i pulsanti del caso dopo; i campi delle finestre si cercano dentro la finestra visibile,
+    con l'etichetta presa dall'inizio («Percentuale» non deve prendere «Tipo: Sconto percentuale»); il tempo della frase in demo si conta dall'ultimo gesto (`premi`); l'unico prodotto in vendita è esaurito, quindi
+    per «Nuovo ordine» la prova aggiunge prima un pezzo (in demo resta nel browser, coi dati reali con un 200 finto della
+    prova). «Cliente nuovo» e «Nuovo ordine» non usano la copia finta dei clienti: con quella una creazione rifiutata
+    ripartiva a ogni giro (170 richieste, tutte fermate dalla prova). Coi dati reali il database non ha clienti e senza
+    cliente «Crea ordine» non crea niente: per quel caso la prova controlla che la finestra resti aperta, senza scritture né
+    frase. Quattro casi coi dati reali provano solo «nessuna scrittura, nessuna frase» (`ordine-nuovo`, `carta-sospesa`,
+    `campagna-invia`, `campagna-duplica`: la pagina o il server rifiutano prima di scrivere); bastano, perché altri casi
+    trattengono scritture sugli stessi elenchi (consulente, 27/12).
+  - Trovato dalla prova (27/12): la conferma salvava subito invece di aspettare i 300 ms del motore, e le ultime modifiche
+    della pagina chiedevano un secondo giro mentre il primo era in volo; con un server lento una creazione rifiutata partiva
+    due volte. Ora `confermato` aspetta il giro normale (`fermo()` in `moduli.js`): un cliente nuovo con la risposta trattenuta
+    2 s manda una sola richiesta, come prima di S01b.
+  - Inventario, classi e scelte nella issue 01 della mappa `.scratch/salvataggi-desktop`; l'aiuto che decide la frase è
+    `moduli/esiti.mjs` (test in `verifiche/moduli-esiti.test.mjs`), le coppie dei bundle in `tools/bundle-s01b.mjs` (test in
+    `verifiche/bundle-s01b.test.mjs`, con lo scanner che trova ogni chiamata all'avviso del kit nei bundle).

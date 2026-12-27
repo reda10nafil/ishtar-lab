@@ -2,7 +2,7 @@
 // locale (/api/m/…). Le pagine restano quelle originali: qui si sostituiscono solo i dati e si traducono le azioni in
 // chiamate alle API. In modalità «demo» il pannello mostra i dati dimostrativi del browser come prima.
 import { wt as stato, it as cambia, F as avvisoKit } from '../assets/kit-BLRx7j0_.js';
-import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo, disfaFalliti, testoSalvataggio } from './motore.mjs';
+import { MODALITA, FOTO_DEMO, copia, uguali, differenzeElenco, piano, chiaviPronte, NonSupportato, RIMANDA, cambiateIntanto, valoriDemo, disfaFalliti, testoSalvataggio, eScrittura, elencoPulito, esitoDopo } from './motore.mjs';
 import { modalitaDati, scritturaVietata } from './modalita.mjs';
 import { tieniTasti, installaTastiera } from './finestre.js';
 import { dalServer } from '../lingua/server.mjs';
@@ -66,6 +66,10 @@ class ModuliReali {
     this.tentativi = 0;
     this.ombre = new Map();
     this.avvisatiOmbra = new Set();
+    // S01b dei salvataggi (UX-03): giri di salvataggio numerati, con gli elenchi toccati e per ognuno l'esito (passi arrivati,
+    // scritture partite) e gli errori del giro. Le frasi di successo delle pagine li leggono con confermato() (esiti.mjs).
+    this.giri = 0;
+    this.esitiGiri = [];
   }
   get adattatori() { return ADATTATORI; }
   get modalita() { return modalitaDati(); }
@@ -301,6 +305,9 @@ class ModuliReali {
 
   async invia() {
     if (this.inCorso) { this.ancora = true; return; }
+    const giro = { n: ++this.giri, toccati: new Set(), elenchi: new Map(), errori: false, finito: false };
+    this.esitiGiri.push(giro);
+    if (this.esitiGiri.length > 30) this.esitiGiri.shift();
     this.inCorso = (async () => {
       const toccati = [];
       const inviati = new Map();
@@ -315,18 +322,21 @@ class ModuliReali {
         if (passi.length) { toccati.push([a, passi]); inviati.set(a.chiave, dopo); }
       }
       if (!toccati.length) return;
+      for (const [a] of toccati) giro.toccati.add(a.chiave);
       const daRileggere = new Set(), falliti = [], esitiDi = new Map();
       const contesto = { api: this.apiServer, stato, avviso: testo => this.avviso(testo), server: this.server, idServer: id => this.alias.get(String(id)) ?? id };
       for (const [a, passi] of toccati) {
         // Un elenco i cui passi sono tutti rimandati (RIMANDA) non si rilegge: la pagina tiene il valore che sta scrivendo.
         // Esito di ogni passo: true (arrivato), RIMANDA (resta nella pagina, non è nel database) o l'errore.
-        let rimandati = 0;
+        // Ogni elenco ha la sua api, che conta le scritture partite (S01b): un passo arrivato senza scritture non è pulito.
+        let rimandati = 0, scritture = 0;
         const esiti = [];
+        const ctx = { ...contesto, api: (percorso, metodo, corpo) => { if (eScrittura(metodo)) scritture++; return this.apiServer(percorso, metodo, corpo); } };
         for (const p of passi) {
           try {
-            if (p.tipo === 'crea') { if (a.crea) this.aggiungiAlias(p.dopo.id, await a.crea(p.dopo, contesto)); else throw new NonSupportato(t('Non si possono aggiungere {elenco} da qui nei dati reali.', { elenco: a.etichetta || a.chiave })); }
-            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(t('Modifica di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); if (await a.aggiorna(p.prima, p.dopo, contesto) === RIMANDA) { rimandati++; esiti.push(RIMANDA); continue; } }
-            else if (p.tipo === 'elimina') { if (a.elimina) await a.elimina(p.prima, contesto); else throw new NonSupportato(t('Eliminazione di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); }
+            if (p.tipo === 'crea') { if (a.crea) this.aggiungiAlias(p.dopo.id, await a.crea(p.dopo, ctx)); else throw new NonSupportato(t('Non si possono aggiungere {elenco} da qui nei dati reali.', { elenco: a.etichetta || a.chiave })); }
+            else if (p.tipo === 'aggiorna') { if (!a.aggiorna) throw new NonSupportato(t('Modifica di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); if (await a.aggiorna(p.prima, p.dopo, ctx) === RIMANDA) { rimandati++; esiti.push(RIMANDA); continue; } }
+            else if (p.tipo === 'elimina') { if (a.elimina) await a.elimina(p.prima, ctx); else throw new NonSupportato(t('Eliminazione di {elenco} non disponibile nei dati reali.', { elenco: a.etichetta || a.chiave })); }
             esiti.push(true);
           } catch (e) {
             if (p.tipo === 'crea') falliti.push(String(p.dopo.id));
@@ -334,6 +344,8 @@ class ModuliReali {
           }
         }
         esitiDi.set(a.chiave, { a, passi, esiti });
+        giro.elenchi.set(a.chiave, { pulito: elencoPulito(esiti, scritture), scritture });
+        if (esiti.some(x => x !== true && x !== RIMANDA)) giro.errori = true;
         if (rimandati === passi.length) continue;
         daRileggere.add(a);
         for (const nome of a.rileggi || []) { const d = ADATTATORI.find(x => x.chiave === nome); if (d && this.reali.has(nome)) daRileggere.add(d); }
@@ -364,6 +376,7 @@ class ModuliReali {
       if ([...daRileggere].some(a => a.scorte)) window.IshtarCatalog?.leggi?.().catch(() => {});
     })();
     try { await this.inCorso; } finally {
+      giro.finito = true;
       this.inCorso = null;
       if (this.ancora) { this.ancora = false; this.invia(); }
     }
@@ -376,6 +389,28 @@ class ModuliReali {
     while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
     await this.invia();
     while (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
+  }
+
+  // Frase di successo di una pagina coi dati reali (S01b, esiti.mjs): true solo se il primo giro partito dopo questa chiamata
+  // che ha toccato l'elenco è pulito (motore.mjs, esitoDopo). Si aspetta il giro normale del motore, 300 ms dopo l'ultima
+  // modifica della pagina (cambiato()), e la sua fine. Salvare subito (salvaOra) faceva partire il giro prima delle ultime
+  // modifiche della pagina, che ne chiedevano un secondo mentre il primo era in volo: con una creazione rifiutata da un
+  // server lento partivano due richieste uguali (prova del 27/12, cliente nuovo con la risposta trattenuta 2 s).
+  async confermato(chiave) {
+    const dopo = this.giri;
+    await new Promise(r => setTimeout(r, 0));
+    if (this.modalita !== 'reale' || !this.reali.has(chiave)) return false;
+    await this.fermo();
+    return esitoDopo(this.esitiGiri, dopo, chiave) === 'pulito';
+  }
+
+  // Motore fermo: nessun giro in corso né in attesa del timer di cambiato(). Un giro che finisce con «ancora» ne fa partire
+  // subito un altro (invia), quindi fra un giro e il successivo inCorso non resta mai vuoto.
+  async fermo() {
+    while (this.timer || this.inCorso) {
+      if (this.inCorso) { try { await this.inCorso; } catch { /* già segnalato */ } }
+      else await new Promise(r => setTimeout(r, 50));
+    }
   }
 
   // Passaggio fra dati reali e dimostrativi. Tornando alla demo si rimettono i dati del browser salvati prima: tutti quelli

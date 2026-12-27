@@ -49,8 +49,10 @@ export default {
     return clienti.map(daServer);
   },
   async crea(x, { api, avviso }) {
+    const id = (await api('/api/m/clienti', 'POST', versoServer(x))).id;
+    // S01b dei salvataggi (27/12/2026): l'avviso dice «Cliente aggiunto», quindi parte solo dopo la risposta del server.
     if (String(x.city ?? '').trim()) avviso?.(t('Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.'));
-    return (await api('/api/m/clienti', 'POST', versoServer(x))).id;
+    return id;
   },
   async aggiorna(prima, dopo, { api, avviso }) {
     const cambiati = campiCambiati(prima, dopo);

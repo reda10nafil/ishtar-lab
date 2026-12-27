@@ -137,3 +137,14 @@ export function modificaDaScheda(prima,dopo,nuovoId){
   if(Number.isInteger(dopo.stock)&&dopo.stock!==prima.stock)modifica.conteggio={id:nuovoId(),prima:[prima.stock],dopo:dopo.stock};
   return modifica;
 }
+
+// Frasi di successo coi dati reali (S01b dei salvataggi, UX-03, consulente 27/12/2026). Esito di una frase che aspetta il
+// salvataggio dei prodotti `ids`, a ogni giro della coda finito: true se ognuno è stato salvato (anche in giri diversi) e non
+// ha altre modifiche in coda; false se uno è stato rifiutato o non è ancora salvato. Un giro finito senza interruzione svuota
+// la coda (svuotaCoda), quindi il primo giro dopo la modifica decide: con la coda sospesa (server che non risponde) la
+// modifica resta in attesa e la frase non si dice; la dirà, se serve, l'avviso «le modifiche in attesa sono state salvate».
+export function esitoCoda({ids,salvati,scartati,inCoda}){
+  const tutti=[...ids];
+  if(!tutti.length||tutti.some(id=>scartati.has(id)))return false;
+  return tutti.every(id=>salvati.has(id)&&!inCoda.has(id));
+}

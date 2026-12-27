@@ -9,6 +9,8 @@ import { conferma, h, soldi, ICONE, oraPannello, creaBoard } from './board.js';
 import { COLONNE_ORDINI, colonneOrdini, mossaOrdine, conPasso, annullabile, avvisoSpostamento } from './board-ordini.mjs';
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-board.mjs.
 import { t, data as dataLingua, ora as oraLingua } from '../lingua/lingua.mjs';
+// S01b dei salvataggi (27/12/2026): coi dati reali l'avviso dello spostamento parte solo dopo la conferma del server.
+import { poi } from './esiti.mjs';
 
 const sullaScheda = () => /^#\/orders\/packing(\/|$)/.test(location.hash);
 const ordineDi = id => (stato.orders || []).find(o => String(o.id) === String(id));
@@ -61,7 +63,8 @@ export function installaBoardOrdini(moduli) {
     }));
   };
 
-  // Avviso del kit dopo lo spostamento, con numero e nuovo stato; «Annulla» solo dove la mossa inversa è ammessa
+  // Avviso del kit dopo lo spostamento, con numero e nuovo stato (coi dati reali dopo la conferma del server, esiti.mjs);
+  // «Annulla» solo dove la mossa inversa è ammessa
   // (fra da preparare e preparati). L'annullo passa dalla board (stessa animazione, stesso salvataggio: nei dati reali
   // /riapri o /avanza) e non mostra un secondo avviso; con la board chiusa cambia solo lo stato.
   function avvisaSpostamento(id, da, verso) {
@@ -70,7 +73,7 @@ export function installaBoardOrdini(moduli) {
     const undo = annullabile(o, da)
       ? () => { if (board) board.vai(id, da, { annullo: true }); else cambia(s => { s.orders = conPasso(s.orders || [], id, da, oraPannello()); }); }
       : null;
-    setTimeout(() => avvisoKit(avvisoSpostamento(o, verso), undo ? { undo } : {}), 0);
+    setTimeout(() => poi('orders', avvisoKit, avvisoSpostamento(o, verso), undo ? { undo } : {}), 0);
   }
 
   async function sposta(id, verso, esito, { annullo = false } = {}) {
