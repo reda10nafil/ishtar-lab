@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MODIFICHE_T24 } from '../tools/bundle-t24.mjs';
+import { MODIFICHE_S01B } from '../tools/bundle-s01b.mjs';
+import { superata } from './aiuto-bundle.mjs';
 import { traduciDaInglese as traduci } from '../frontend/ishtar-lab/lingua/lingua.mjs';
 import { leggiImporto, scriviImporto } from '../frontend/ishtar-lab/moduli/importi.mjs';
 import { htmlDistinta } from '../frontend/ishtar-lab/moduli/distinta.mjs';
@@ -74,7 +76,7 @@ test('ordini dimostrativi: corrieri inglesi tolti dal metodo e dalla cronologia,
 test('bundle serviti: modifiche del ticket 24 presenti una volta, testi non veri spariti', () => {
   for (const [f, coppie] of Object.entries(MODIFICHE_T24)) {
     const testo = leggi('assets/' + f);
-    for (const [, a] of coppie) assert.equal(testo.split(a).length - 1, 1, `${f}: «${a.slice(0, 60)}»`);
+    for (const [, a] of coppie) if (!superata(f, a, MODIFICHE_S01B)) assert.equal(testo.split(a).length - 1, 1, `${f}: «${a.slice(0, 60)}»`);
     assert.equal(/Ishtar Hub|Royal Mail|DPD next|saltmarsh|tracking emailed|emailed to them|within 2 hours|Kensington|workshop printer|home turf|\*17/.test(testo), false, f);
   }
   assert.equal(leggi('index.html').includes('â€'), false);

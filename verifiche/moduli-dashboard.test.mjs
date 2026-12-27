@@ -16,6 +16,7 @@ import { usaPresenti, usaPresenze, prossimo } from '../frontend/ishtar-lab/modul
 import { creaCruscotto } from '../frontend/ishtar-lab/moduli/cruscotto.js';
 import { MODIFICHE_T21 } from '../tools/bundle-t21.mjs';
 import { MODIFICHE_T24 } from '../tools/bundle-t24.mjs';
+import { MODIFICHE_S01B } from '../tools/bundle-s01b.mjs';
 import { superata } from './aiuto-bundle.mjs';
 
 const quando = (a, m, g, h = 12, min = 0) => new Date(a, m, g, h, min).getTime();
@@ -190,7 +191,7 @@ test('più venduti e spunto per la pagina: anche i prodotti in bozza, mai quelli
 // ── Bundle serviti ──
 test('bundle serviti: modifiche del ticket 16 presenti una volta, testi fissi e contatori vecchi tolti', () => {
   const testo = Object.fromEntries(Object.keys(MODIFICHE_T16).map(f => [f, readFileSync(new URL(`../frontend/ishtar-lab/assets/${f}`, import.meta.url), 'utf8')]));
-  for (const [f, coppie] of Object.entries(MODIFICHE_T16)) for (const [, a] of coppie) if (a && !superata(f, a, MODIFICHE_T21, MODIFICHE_T24)) assert.equal(testo[f].split(a).length - 1, 1, `${f}: «${a.slice(0, 70)}»`);
+  for (const [f, coppie] of Object.entries(MODIFICHE_T16)) for (const [, a] of coppie) if (a && !superata(f, a, MODIFICHE_T21, MODIFICHE_T24, MODIFICHE_S01B)) assert.equal(testo[f].split(a).length - 1, 1, `${f}: «${a.slice(0, 70)}»`);
   const casa = testo['home-Cg7QG5Xk.js'];
   for (const via of ['function J(', 'The Autumn Edit', 'Orders jumped', '2pm collection', 'last 7 days in', 'Pour', 'workshop list', 'people on today']) assert.ok(!casa.includes(via), via);
   assert.ok(!testo['index-Bjs79DLG.js'].includes('useState)(23)'), 'contatore della barra in alto');

@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MODIFICHE_T23 } from '../tools/bundle-t23.mjs';
+import { MODIFICHE_S01B } from '../tools/bundle-s01b.mjs';
+import { superata } from './aiuto-bundle.mjs';
 import { traduciDaInglese as traduci } from '../frontend/ishtar-lab/lingua/lingua.mjs';
 
 const leggi = f => readFileSync(new URL('../frontend/ishtar-lab/assets/' + f, import.meta.url), 'utf8');
@@ -11,7 +13,7 @@ const leggi = f => readFileSync(new URL('../frontend/ishtar-lab/assets/' + f, im
 test('bundle serviti: modifiche del ticket 23 presenti una volta, etichette «spedite per email» sparite', () => {
   for (const [f, coppie] of Object.entries(MODIFICHE_T23)) {
     const testo = leggi(f);
-    for (const [, a] of coppie) assert.equal(testo.split(a).length - 1, 1, `${f}: «${a.slice(0, 60)}»`);
+    for (const [, a] of coppie) if (!superata(f, a, MODIFICHE_S01B)) assert.equal(testo.split(a).length - 1, 1, `${f}: «${a.slice(0, 60)}»`);
   }
   assert.equal(/label emailed|back in the workshop/.test(leggi('index-Bjs79DLG.js')), false);
 });

@@ -137,7 +137,7 @@ export const PROVE = [
         '(da S02) c: 502 e 504 dal ponte, perso con avviso': ['c502', 'c504'].every(k => e[k]?.esito === 'perso con avviso' && e[k].arrivate === 1 && nonRisponde.test(e[k].avviso ?? '') && e[k].pannelloMostra === 'valore di prima'),
         '(da S03) c: risposta persa dopo la scrittura, arrivato ma dichiarato non salvato': e.cPersa?.esito === 'arrivato ma dichiarato non salvato' && nonRisponde.test(e.cPersa.avviso ?? '') && e.cPersa.pannelloMostra === 'valore nuovo',
         '(da S02) e: catalogo col server fermo, coda in attesa persa dopo la sola conferma del browser': dopoConferma(e.e) && e.e.tentata && e.e.inAttesaPrimaDellaChiusura === true && e.e.dopoRiapertura === 'valore di prima',
-        '(nessun ticket) f: stesso campo da due finestre, vince l’ultima scrittura, senza avviso': e.f?.esitoA === 'perso in silenzio' && e.f.nelDatabase === 'Finestra B (S01)' && e.f.bVedevaLaNotaDiA === false
+        '(da S02) f: stesso campo da due finestre, vince l’ultima scrittura, senza avviso':e.f?.esitoA === 'perso in silenzio' && e.f.nelDatabase === 'Finestra B (S01)' && e.f.bVedevaLaNotaDiA === false
           && uguale(e.f.scritture, ['fA: Finestra A (S01)', 'fB: Finestra B (S01)']) && vuoto(e.f.avvisiA) && vuoto(e.f.avvisiB),
         'f2: campi diversi da due finestre, restano tutti e due': e.f2?.esito === 'restano tutti e due' && uguale(e.f2.scritture, ['f2A: note', 'f2B: cognome+nome']),
         '(da S02) g1: chiusura senza conferma con una modifica in coda dietro un salvataggio, persa in silenzio': e.g1?.esito === 'perso in silenzio' && e.g1.primoPartito && e.g1.primoNelDatabase
@@ -147,6 +147,32 @@ export const PROVE = [
           && e.h.normale?.webdriver === false && e.h.normale.allaPrimaApertura === 1 && e.h.normale.allaSeconda === 0 && e.h.normale.colPulsante === 1 && e.h.normale.chiaviNellaCopia === true && e.h.disco?.uguali === true,
         'ops02: in «Dati reali» niente ripristino della demo': e.ops02?.modalita === 'reale' && e.ops02.ripristino === 0 && /Dati del negozio/.test(e.ops02.titolo ?? ''),
         'nessuna scrittura arrivata al server': fermate.length === 0,
+      };
+    } },
+  // S01b dei salvataggi (27/12/2026, UX-03): coi «Dati reali» nessuna frase di successo prima della conferma del server dei
+  // dati del negozio, in demo le frasi partono subito. Ogni richiesta non GET è fermata o trattenuta dalla prova; le letture
+  // sono quelle vere. Inventario e classificazione nella issue 01 della mappa .scratch/salvataggi-desktop.
+  { nome: 'frasi-successo', modo: 'reale', file: ['prova-frasi-successo.js'], minuti: 20, cosa: 'frasi di successo solo dopo la risposta del server coi dati reali, subito nella demo: Negozio e tutto l’inventario delle pagine che scrivono (34 frasi dei bundle, la board degli ordini)',
+    attesi: ({ esito: e, fermate }) => {
+      const inv = e.inventario || [], caso = id => inv.find(v => v.id === id), premuti = inv.filter(v => !v.reale?.soloDemo);
+      return {
+        'Negozio, dati reali, risposta trattenuta e poi rifiutata: nessuna «Dati del negozio salvati», resta «Non salvato»': e.rifiutata.arrivata && vuoto(e.rifiutata.durante) && e.rifiutata.successi === 0 && e.rifiutata.nonSalvato,
+        'Negozio, dati reali, risposta trattenuta e poi confermata: la frase arriva dopo la risposta': e.confermata.arrivata && e.confermata.successiDurante === 0 && e.confermata.frase === 'Dati del negozio salvati' && e.confermata.dopoLaRisposta === true,
+        'Negozio, demo: la frase subito, niente verso il server': e.demo.frase === 'Dati del negozio salvati' && e.demo.msDopoIlClic < 1000 && vuoto(e.demo.scritture),
+        'inventario, demo: 31 frasi (30 dei bundle più la board degli ordini), ognuna subito dopo il gesto e senza scritture': inv.length === 31 && inv.every(v => v.demo?.frase && v.demo.ms < 3000 && v.demo.scritture === 0),
+        'inventario, dati reali: nessuna frase di successo né con la risposta trattenuta né dopo il rifiuto': premuti.every(v => v.reale && !v.reale.errore && vuoto(v.reale.duranteSuccessi) && vuoto(v.reale.successi)),
+        'inventario, dati reali: ogni frase aspetta l’elenco che il clic cambia (giro del motore o coda del catalogo)': premuti.length === 30 && premuti.every(v => v.reale?.toccato === true || (v.id === 'ordine-nuovo' && v.senzaClienti?.clienti === 0)),
+        'dati reali, «Nuovo ordine» col database senza clienti: la finestra resta aperta, nessuna scrittura, nessuna frase (con dei clienti vale il giro qui sopra)': caso('ordine-nuovo')?.senzaClienti?.clienti > 0 || (caso('ordine-nuovo')?.senzaClienti?.clienti === 0 && caso('ordine-nuovo').senzaClienti.finestraAperta === true && vuoto(caso('ordine-nuovo').reale?.richieste)),
+        'inventario, dati reali: la pagina chiede la conferma solo con la chiave del suo elenco, e la chiede sempre quando scrive (nessuna chiave sbagliata o sconosciuta nelle coppie)': premuti.every(v => Array.isArray(v.reale?.chiavi) && v.reale.chiavi.every(k => k === v.chiave) && (!(v.reale.scritture > 0) || v.reale.chiavi.length > 0)),
+        'inventario, dati reali: con la scrittura trattenuta la conferma aspetta ancora il giro (non risponde «no» prima), dopo il rifiuto ogni conferma è chiusa (il motore non resta in attesa)': premuti.every(v => (!(v.reale?.scritture > 0) || v.reale.aperteDurante > 0) && v.reale?.aperteDopo === 0),
+        'dati reali, «Cliente nuovo» rifiutato: una sola richiesta di creazione (prima della correzione di S01b, con la conferma che salvava subito, a volte due)': caso('cliente-nuovo')?.reale?.richieste?.filter(x => x === '/api/m/clienti').length === 1,
+        'dati reali: l’interruttore «attivo» del team non c’è (il server non sospende gli accessi)': caso('attivo')?.reale?.soloDemo === true && caso('attivo').reale.comandi === 0,
+        'pagina App originale nascosta dal ticket 21 in demo e coi dati reali: i suoi interruttori ci sono ma non si vedono': [e.appDemo, e.appReale].every(a => a?.segno && a.esplora.nelDom + a.collegate.nelDom > 0 && a.esplora.visibili === 0 && a.collegate.visibili === 0),
+        'campi solo del browser (tariffa, ritiro in negozio, barra degli annunci): resta «Salvato solo in questo browser (…)»': ['tariffa', 'ritiro', 'annuncio'].every(id => caso(id)?.reale?.consentite?.length > 0),
+        'coda del catalogo, risposta confermata: la frase del prezzo arriva dopo la risposta': e.catalogoConfermato.arrivata && vuoto(e.catalogoConfermato.successiDurante) && e.catalogoConfermato.dopoLaRisposta === true,
+        'board degli ordini (modulo), risposta confermata: la frase arriva dopo la risposta': e.boardConfermata.arrivata && vuoto(e.boardConfermata.successiDurante) && e.boardConfermata.dopoLaRisposta === true,
+        '«Nuovo prodotto» apre la scheda del catalogo (dati reali) o l’avviso «solo dati reali» (demo): il dialog con «… saved as a draft» non si apre': e.nuovoProdottoReale.scheda === true && e.nuovoProdottoDemo.scheda === false,
+        'nessuna scrittura dalla demo; coi dati reali ogni scrittura fermata o trattenuta dalla prova': fermate.length > 0 && fermate.every(f => f.startsWith('reale: ')),
       };
     } },
   // Ticket 07 (OPS-10, OPS-05): stato del server coi dati veri e con risposte finte, soglie, campanella, interruttore per

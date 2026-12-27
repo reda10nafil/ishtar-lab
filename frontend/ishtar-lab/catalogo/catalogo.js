@@ -7,7 +7,7 @@ import {DA_ASSEGNARE,ultimeVersioni,colonneProfilo,applicaProfilo,profiloPerFile
 import {apriStrumenti,scaricaEsito,caricaFoto} from './strumenti.js';
 import {apriBlocco} from './blocco.js';
 import {impronta,differenze,decidi,firmaProdotti,soloCampi} from './sincronizza.mjs';
-import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda} from './collegamento.mjs';
+import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda,esitoCoda} from './collegamento.mjs';
 import {applicaStrato,registraStrato,leggiStrato,salvaStrato} from './demo.mjs';
 import {inDemo} from '../moduli/modalita.mjs';
 import {VERSIONE} from '../versione.mjs';
@@ -356,8 +356,21 @@ Catalogo.prototype.syncChanges=function(){
   }
   // Prezzo, costo e stato con il valore da cui si parte; scorte e merce in arrivo come variazioni (collegamento.mjs).
   for(const {id,campi} of trovate){const p=this.data.products.find(x=>x.id===id);registraModifica(this.pendingWrites,id,soloCampi(p),campi,nuovoId);Object.assign(p,campi);}
+  this.annota(trovate.map(x=>x.id).filter(id=>this.pendingWrites.has(id)));
   if(!this.pendingWrites.size)return;
   clearTimeout(this.changeTimer);this.changeTimer=setTimeout(()=>this.flush(),250);
+};
+// Frasi di successo coi dati reali (S01b dei salvataggi, moduli/esiti.mjs): prodotti entrati nella coda per le modifiche di
+// questo momento (stesso giro del ciclo degli eventi, dimenticati subito dopo), e promessa del loro esito, decisa al primo
+// giro della coda che finisce (collegamento.mjs, esitoCoda).
+Catalogo.prototype.annota=function(ids){
+  if(!ids.length)return;
+  if(!this.adesso){this.adesso=new Set();queueMicrotask(()=>{this.adesso=null;});}
+  for(const id of ids)this.adesso.add(id);
+};
+Catalogo.prototype.scrittiOra=function(){return [...(this.adesso||[])];};
+Catalogo.prototype.confermato=function(ids){
+  return new Promise(risolvi=>{(this.attese??=[]).push({ids:new Set(ids),salvati:new Set(),risolvi});});
 };
 // Coda dei salvataggi come promessa unica: readFile e la scheda prodotto la attendono. Il corpo parte sempre dopo
 // l'assegnazione (await iniziale) e libera this.flushing solo se è ancora la propria esecuzione, anche con la coda vuota.
@@ -421,6 +434,10 @@ Catalogo.prototype.riallinea=function(id,scheda){
 // Esito di un giro della coda: nuovo tentativo se il server non risponde, ripristino delle modifiche rifiutate e un solo
 // avviso finale (ogni nuovo avviso del pannello chiude il precedente: più avvisi di seguito non si leggerebbero).
 Catalogo.prototype.dopoSalvataggi=async function({salvati,scartati,sospeso,erroriServer},eraSospeso){
+  if(this.attese?.length){
+    const tolti=new Set(scartati.map(s=>s.id)),attese=this.attese;this.attese=[];
+    for(const a of attese){for(const s of salvati)if(a.ids.has(s.id))a.salvati.add(s.id);a.risolvi(esitoCoda({ids:a.ids,salvati:a.salvati,scartati:tolti,inCoda:this.pendingWrites||new Map()}));}
+  }
   this.erroriServer=sospeso?erroriServer:0;
   if(sospeso){
     this.salvataggioSospeso=true;this.motivoSalvataggio=frase(sospeso.message);

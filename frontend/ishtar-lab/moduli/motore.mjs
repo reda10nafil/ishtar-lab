@@ -163,3 +163,23 @@ export function testoSalvataggio({ elenco, totale, errori, riletto }) {
     : tipo === 'conflitto' ? t('Il pannello mostra la versione del database: rifai la modifica.') : t('Il pannello mostra i valori del database.');
   return `${testa} ${coda}`;
 }
+
+// Frasi di successo (S01b dei salvataggi, UX-03, consulente 27/12/2026). Una scrittura è una richiesta non GET.
+export const eScrittura = metodo => String(metodo || 'GET').toUpperCase() !== 'GET';
+
+// Esito di un elenco in un giro di salvataggio: pulito se tutti i suoi passi sono arrivati (né rimandati né falliti) e almeno
+// una scrittura è partita. Un passo «arrivato» senza scritture (registro delle attività, campi solo del browser) non basta:
+// nel database non c'è niente che lo confermi.
+export const elencoPulito = (esiti, scritture) => esiti.length > 0 && esiti.every(x => x === true) && scritture > 0;
+
+// Esito, per un elenco, del primo giro di salvataggio partito dopo il giro numero `dopo` che lo ha toccato (moduli.js,
+// esitiGiri: { n, toccati, elenchi, errori, finito }). «pulito»: elenco pulito e nessun errore in tutto il giro; «errore»
+// altrimenti; «attesa» se quel giro non è finito; «niente» se nessun giro partito dopo ha toccato l'elenco.
+export function esitoDopo(giri = [], dopo = 0, chiave) {
+  for (const g of giri) {
+    if (!(g.n > dopo) || !g.toccati?.has(chiave)) continue;
+    if (!g.finito) return 'attesa';
+    return g.elenchi?.get(chiave)?.pulito && !g.errori ? 'pulito' : 'errore';
+  }
+  return 'niente';
+}
