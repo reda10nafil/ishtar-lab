@@ -1,5 +1,6 @@
 // Contrasto del testo e albero di accessibilità di Chromium (piani, ticket 07, UX-05, 26/12/2026).
-// Le 36 pagine e sette finestre aperte, in «Dati demo», italiano, tema scuro e chiaro, a 1440: per ogni testo visibile il
+// Le 36 pagine e nove finestre aperte, in «Dati demo» (le modifiche in attesa in «Dati reali», l'unica modalità che le ha,
+// con clienti inventati), italiano, tema scuro e chiaro, a 1440: per ogni testo visibile il
 // rapporto di contrasto misurato sui punti. Due catture della stessa vista, una col testo e una col testo trasparente
 // (-webkit-text-fill-color, così anche il testo dipinto con uno sfondo ritagliato sparisce): i punti che cambiano sono le
 // lettere, lo sfondo è quello vero sotto le lettere. Colore del testo: quello calcolato, composto con l'alfa; dai punti se
@@ -27,6 +28,40 @@ const VIE = ['analytics/builder', 'analytics/sales', 'analytics/traffic', 'apps/
   'orders/drafts', 'orders/packing', 'orders/returns', 'products/catalogue', 'products/collections', 'products/inventory', 'settings/alerts',
   'settings/appearance', 'settings/data', 'settings/shipping', 'settings/store', 'settings/team'];
 const nuovoCodice = async p => { await p.locator('.view button', { hasText: 'Nuovo codice' }).first().click(); await p.waitForSelector('.modal', { timeout: 10000 }); };
+// Modifiche in attesa (S02 dei salvataggi): una partita senza risposta, una rifiutata e una in conflitto. Clienti inventati e
+// scritture mai inoltrate; la vista ha un profilo suo, così le altre restano nella demo.
+const cliente = (id, nome, cognome, note = '') => ({ id, nome, cognome, email: `${nome.toLowerCase()}@prova.test`, telefono: null, citta: null, creato_il: '2026-11-02T10:00:00.000Z', newsletter: false, note, rivenditore: false, gruppi: [] });
+const finti = new WeakMap();
+async function clientiFinti(p) {
+  const f = { clienti: [cliente('cus_f_1', 'Anna', 'Prova'), cliente('cus_f_2', 'Bruno', 'Esempio')], rifiuta: false };
+  finti.set(p, f);
+  const json = (corpo, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+  await p.addInitScript(() => localStorage.setItem('ishtar:lingua', 'it'));
+  await p.route(u => /^\/api\/m\/clienti(\/|$)/.test(u.pathname), r => r.fulfill(
+    r.request().method() === 'GET' ? json({ clienti: f.clienti, conteggio: f.clienti.length })
+      : f.rifiuta ? json({ message: 'Esiste già un cliente con questa email.' }, 422) : json({ message: 'x' }, 502)));
+}
+async function treAttese(p) {
+  const f = finti.get(p);
+  await p.waitForFunction(() => window.IshtarModuli?.reali?.size >= 20, null, { timeout: 30000 });
+  await p.evaluate(async () => { window.__cambia = (await import('/ishtar-lab/assets/kit-BLRx7j0_.js')).it; });
+  const passo = async (rifiuta, fn) => {
+    f.rifiuta = rifiuta;
+    await p.evaluate(x => window.__cambia(new Function('s', x)), fn);
+    await p.waitForTimeout(500);
+    await p.waitForFunction(() => !window.IshtarModuli.inCorso && !window.IshtarModuli.timer, null, { timeout: 20000 });
+  };
+  await passo(false, "Object.assign(s.customers.find(c => c.id === 'cus_f_1'), { note: 'Richiamare lunedì', tags: ['Wholesale'] })");
+  await passo(true, "s.customers.unshift({ id: 'c-nuovo-1', name: 'Dario Nuovo', email: 'dario@prova.test', city: '', tags: [], note: '', consent: false })");
+  await passo(false, "s.customers.find(c => c.id === 'cus_f_2').note = 'Consegna in negozio'");
+  f.clienti[1].note = 'Chiamare prima della consegna';
+  await p.locator('.il-modalita').first().click();
+  await p.locator('.il-modalita-dialog .il-attese__voce', { hasText: 'Bruno' }).locator('[data-invia]').click();
+  await p.waitForSelector('.il-modalita-dialog [data-conflitto]', { timeout: 10000 });
+  await p.waitForFunction(() => document.querySelectorAll('.il-modalita-dialog .il-attese__voce').length === 3, null, { timeout: 10000 });
+  await p.locator('.il-modalita-dialog summary').first().click();
+  await p.waitForTimeout(500);
+}
 // Finestre: si misura solo ciò che sta dentro lo strato in primo piano (e il collegamento per saltare al contenuto, che si
 // vede solo quando ha il fuoco).
 const FINESTRE = {
@@ -41,6 +76,7 @@ const FINESTRE = {
   'menu-nuovo': { via: 'home', strato: '[role=menu]', apri: async p => { await p.locator('.top button', { hasText: /Nuovo/ }).first().click(); await p.waitForSelector('[role=menu]', { timeout: 5000 }); } },
   'salta-al-contenuto': { via: 'home', strato: 'a.skip', apri: async p => { await p.keyboard.press('Tab'); await p.waitForFunction(() => document.activeElement?.matches('a.skip'), null, { timeout: 5000 }); await p.waitForTimeout(300); } },
   licenza: { via: 'home', strato: 'dialog[open]', apri: async p => { await p.locator('.side__foot .ishtar-license-link').click(); await p.waitForSelector('dialog[open]', { timeout: 5000 }); } },
+  attese: { via: 'home', strato: '.il-modalita-dialog', reale: true, prima: clientiFinti, apri: treAttese },
 };
 // Testi finti per --prova: uno troppo chiaro (colore calcolato), uno ritagliato su uno sfondo sfumato scuro (dai punti),
 // uno ritagliato chiaro, che deve passare.
@@ -371,11 +407,12 @@ try {
   await Promise.all(TEMI.map(async tema => {
     const c = await contesto({ storageState: profilo }, tema);
     for (const vista of VISTE) {
-      const p = await pagina(c);
+      const suo = vista.reale ? await contesto({}, tema) : null, p = await pagina(suo ?? c);
       try {
+        if (vista.prima) await vista.prima(p);
         await p.goto(`${PANNELLO}#/${vista.via}`);
         await p.waitForSelector('.view', { timeout: 20000 });
-        await p.waitForFunction(() => window.IshtarModuli?.modalita === 'demo', null, { timeout: 15000 });
+        await p.waitForFunction(m => window.IshtarModuli?.modalita === m, vista.reale ? 'reale' : 'demo', { timeout: 15000 });
         await p.waitForFunction(() => document.querySelector('.view')?.innerText.trim().length > 20, null, { timeout: 20000 });
         await p.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important }' });
         if (vista.stile) await p.addStyleTag({ content: vista.stile });
@@ -391,7 +428,7 @@ try {
         if (esito.lingua === null || r.lingua !== 'it') esito.lingua = r.lingua;
         if (tema === TEMI[0] && !prova) for (const s of (await albero(p, vista.nome)).senzaNome) { const k = `${s.ruolo} ${s.elemento}`; senzaNome.set(k, [...(senzaNome.get(k) ?? []), vista.nome]); }
       } catch (e) { esito.errori.push(`${tema} ${vista.nome}: ${String(e.message ?? e).split('\n')[0].slice(0, 160)}`); }
-      await p.close();
+      await p.close(); await suo?.close();
     }
     await c.close();
   }));

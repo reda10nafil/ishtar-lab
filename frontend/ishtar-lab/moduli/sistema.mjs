@@ -117,18 +117,27 @@ function localiDalBrowser() {
   catch { return localiDa(); }
 }
 let locali = null;   // ultimi valori solo-browser: sopravvivono alla rilettura dal server
-export const azzeraLocali = () => { locali = null; };
+// Ultime preferenze degli avvisi lette dal server. Se la lettura non riesce valgono queste, non quelle appena volute: un avviso non
+// salvato sembrava salvato, e la modifica usciva da quelle in attesa.
+let fontiLette = null;
+export const azzeraLocali = () => { locali = null; fontiLette = null; };
 
 export const impostazioni = {
   chiave: 'settings',
   tipo: 'oggetto',
   gruppo: 'impostazioni',
   etichetta: t('impostazioni'),
+  // Alcuni campi stanno solo in questo browser: un salvataggio senza scritture sul server è riuscito lo stesso (moduli.js, invia).
+  nelBrowser: true,
+  aVoci: ['alerts'],
   rileggi: ['notices'],
   async carica(api) {
-    const [imp, pref] = await Promise.all([api(`${P}/impostazioni`), api(`${P}/avvisi/preferenze`).catch(() => null)]);
+    // Finché le preferenze degli avvisi non si sono mai lette le impostazioni non sono lette: al loro posto c'era il valore del browser, e
+    // un avviso spento e non ancora salvato passava per già arrivato (30/12/2026). Dopo valgono le ultime lette.
+    const [imp, pref] = await Promise.all([api(`${P}/impostazioni`), api(`${P}/avvisi/preferenze`).catch(e => { if (!fontiLette) throw e; return null; })]);
     if (!locali) locali = localiDalBrowser();
-    return negozioDaServer(imp.negozio, pref?.fonti, locali);
+    if (pref) fontiLette = pref.fonti;
+    return negozioDaServer(imp.negozio, fontiLette, locali);
   },
   async aggiorna(prima, dopo, { api, avviso }) {
     locali = localiDa(dopo);
@@ -140,7 +149,9 @@ export const impostazioni = {
     const toccati = Object.keys(AVVISI_SERVER).filter(k => !!prima.alerts?.[k] !== !!dopo.alerts?.[k]);
     if (toccati.length) {
       const { fonti } = await api(`${P}/avvisi/preferenze`);
-      await api(`${P}/avvisi/preferenze`, 'POST', { disattivate: disattivateCon(fonti, Object.fromEntries(toccati.map(k => [AVVISI_SERVER[k], !!dopo.alerts?.[k]]))) });
+      const scelte = Object.fromEntries(toccati.map(k => [AVVISI_SERVER[k], !!dopo.alerts?.[k]]));
+      await api(`${P}/avvisi/preferenze`, 'POST', { disattivate: disattivateCon(fonti, scelte) });
+      fontiLette = (fonti || []).map(f => (f.id in scelte ? { ...f, attiva: scelte[f.id] } : f));
     }
     const soloBrowser = [
       ...cambiati.filter(k => LOCALI.includes(k)),
@@ -263,8 +274,10 @@ export function avvisoDaServer(a, adesso = Date.now()) {
   };
 }
 
-// «Segna tutto come letto» cambia decine di avvisi: alla prima modifica si inviano tutte le chiavi in un'unica richiesta.
-const giaLetti = new Set();
+// «Segna tutto come letto» cambia decine di avvisi: alla prima modifica si inviano tutte le chiavi in un'unica richiesta, e le
+// altre dello stesso giro di salvataggio (stesso `ctx`) ne aspettano l'esito. Prima, dalla seconda in poi, risultavano salvate
+// anche se la richiesta non era riuscita, e l'avviso contava modifiche che il database non aveva.
+const invii = new WeakMap();
 export function chiaviDaSegnare(statoAvvisi = [], serverAvvisi = [], id) {
   const prima = new Map(serverAvvisi.map(n => [String(n.id), n]));
   const chiavi = statoAvvisi.filter(n => n.read && prima.get(String(n.id))?.read === false).map(n => String(n.id));
@@ -276,22 +289,26 @@ export const avvisi = {
   chiave: 'notices',
   gruppo: 'avvisi',
   etichetta: t('avvisi'),
+  // S02 dei salvataggi (consulente, 27/12/2026): fuori dalle modifiche in attesa. Se il server non risponde gli avvisi tornano
+  // da leggere, che è già ciò che dice il database: dodici righe da inviare una per una non servirebbero a nessuno.
+  fuoriDiario: true,
   async carica(api) {
-    giaLetti.clear();
     const d = await api(`${P}/avvisi`);
     const adesso = Date.now();
     return (d.avvisi || []).map(a => avvisoDaServer(a, adesso));
   },
   async crea() { return null; },   // gli avvisi li genera il server
-  async aggiorna(prima, dopo, { api, stato, server }) {
-    const cambiati = campiCambiati(prima, dopo);
+  async aggiorna(prima, dopo, ctx) {
+    const { api, stato, server } = ctx, cambiati = campiCambiati(prima, dopo);
     if (cambiati.includes('read')) {
       if (!dopo.read) throw new NonSupportato(t('Un avviso già letto non torna da leggere nei dati reali.'));
-      if (!giaLetti.has(String(dopo.id))) {
+      let invio = invii.get(ctx);
+      if (!invio?.chiavi.includes(String(dopo.id))) {
         const chiavi = chiaviDaSegnare(stato?.notices, server?.get?.('notices'), dopo.id);
-        chiavi.forEach(k => giaLetti.add(k));   // anche se la richiesta fallisce: un solo invio e un solo avviso d'errore
-        for (let i = 0; i < chiavi.length; i += 1000) await api(`${P}/avvisi/letti`, 'POST', { chiavi: chiavi.slice(i, i + 1000) });
+        invio = { chiavi, fatto: (async () => { for (let i = 0; i < chiavi.length; i += 1000) await api(`${P}/avvisi/letti`, 'POST', { chiavi: chiavi.slice(i, i + 1000) }); })() };
+        invii.set(ctx, invio);
       }
+      await invio.fatto;
     }
     if (cambiati.some(k => k !== 'read')) throw new NonSupportato(t('Gli avvisi si possono solo segnare come letti.'));
   },
@@ -334,6 +351,8 @@ export const registro = {
   chiave: 'log',
   gruppo: 'registro',
   etichetta: t('registro attività'),
+  // S02 dei salvataggi: i passi del registro non scrivono mai sul server, quindi non entrano fra le modifiche in attesa.
+  nonScrive: true,
   async carica(api) {
     const [d, squadra] = await Promise.all([api(`${P}/registro`), api(`${P}/team`).catch(() => null)]);
     const perEmail = staffPerEmail(squadra || {});
@@ -374,6 +393,8 @@ export const assistenza = {
   chiave: 'tickets',
   gruppo: 'assistenza',
   etichetta: t('richieste di assistenza'),
+  // Nasce aperta: chiusa prima che la richiesta parta, la chiusura segue come modifica.
+  nasce: x => (x.status !== 'open' ? { status: 'open' } : {}),
   rileggi: ['notices'],
   async carica(api) {
     const d = await api(`${P}/assistenza/richieste?limit=100`);
@@ -464,6 +485,7 @@ export const collezioni = {
   chiave: 'collections',
   gruppo: 'collezioni',
   etichetta: t('collezioni'),
+  aVoci: ['products'],
   async carica(api) {
     const d = await api(`${P}/catalogo/collezioni`);
     return (d.collezioni || []).map(collezioneDaServer);
@@ -488,7 +510,12 @@ export const collezioni = {
     // perdere il nome appena scritto.
     const percorso = `${P}/catalogo/collezioni/${seg(prima.id)}`;
     if (Object.keys(corpo).length) await api(percorso, 'POST', corpo);
-    if (prodotti) await api(percorso, 'POST', { prodotti });
+    if (prodotti) {
+      // La rotta sostituisce l'elenco intero: si rilegge, e ciò che è stato aggiunto o tolto altrove resta com'è lì (come fanno gli avvisi).
+      const c = (await api(`${P}/catalogo/collezioni`)).collezioni?.find(x => x.id === prima.id), da = prima.products || [], suoi = c ? collezioneDaServer(c).products : da;
+      const altrove = suoi.filter(x => !da.includes(x) && !prodotti.includes(x));
+      await api(percorso, 'POST', { prodotti: [...prodotti.filter(x => !da.includes(x) || suoi.includes(x)), ...altrove] });
+    }
   },
   // La pagina non ha un comando per eliminare collezioni: se una sparisce è un errore dello stato e non si cancella
   // nulla. La rotta DELETE resta pronta per un pulsante futuro.

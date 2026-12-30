@@ -21,6 +21,8 @@ export const EN = {
   'La cassa non può ancora vendere: {motivi}': 'The till can’t sell yet: {motivi}',
   'Scegli un cliente: nei dati reali un ordine nuovo ne ha bisogno.': 'Choose a customer: in live data a new order needs one.',
   'L’ordine è rimasto come bozza D-{numero} (Orders › Drafts): {errore}': 'The order was kept as draft D-{numero} (Orders › Drafts): {errore}',
+  'L’ordine è nel database, ma il server non ha confermato l’ultimo passo: controllalo in Ordini.': 'The order is in the database, but the server didn’t confirm the last step: check it in Orders.',
+  'Non si sa se l’ordine è nato dalla bozza D-{numero}: controlla in Ordini e in Orders › Drafts.': 'It isn’t known whether draft D-{numero} became an order: check in Orders and in Orders › Drafts.',
   'La bozza {id} non è più nel database.': 'Draft {id} is no longer in the database.',
   'Scegli un cliente prima di trasformare la bozza in ordine.': 'Choose a customer before turning the draft into an order.',
   'Una vendita della cassa è già consegnata: la sua evasione non cambia.': 'A till sale is already handed over: its fulfilment can’t change.',

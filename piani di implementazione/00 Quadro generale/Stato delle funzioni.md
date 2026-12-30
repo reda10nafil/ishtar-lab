@@ -7,6 +7,17 @@ tags: [ishtar-lab]
 
 # Stato delle funzioni
 
+## Aggiornamento 30 dicembre 2026 (salvataggi, S02)
+
+Una modifica che il server dei dati del negozio non ha confermato non si perde più: resta su questo computer dopo una chiusura,
+un crash o un riavvio, si vede nel chip («Dati reali · 2 in attesa») e in «Origine dei dati», col valore voluto accanto a quello
+del database, e si manda con «Invia» o si toglie con «Scarta». Il catalogo riprende da solo. Se il database è cambiato nel
+frattempo la modifica è segnata «in conflitto» e chiede un secondo clic. Fra due finestre, dopo un salvataggio l'altra rilegge.
+Se la risposta si è persa ma il valore è già nel database, l'avviso lo dice. Provato a schermo caso per caso (prove `salvataggi` e
+`attese`, compreso il riavvio vero del browser). Restano a S03: una creazione con la risposta persa dice ancora «Non salvato» e,
+reinviata, può doppiarsi. Le finestre che scrivono da sole, fuori dal motore e dalla coda del catalogo, non conservano la modifica
+se si chiudono in quel momento.
+
 ## Aggiornamento 27 dicembre 2026, notte (salvataggi, S01b)
 
 Coi «Dati reali» il pannello dice «salvato» solo dopo la conferma del server dei dati del negozio: le frasi di successo delle
@@ -67,7 +78,7 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Branding Ishtar Lab e logo | Applicato | Nessun sottotitolo Ishtar Hub sotto il nome dell'app |
 | Design e navigazione | Operativo verificato (23/12) | Tutte le pagine a sei larghezze, da 1920 a 390, in due lingue; console pulita nelle due modalità. 40 prove a schermo in un lancio solo, con confronto automatico delle catture e prova al tocco emulata in Chromium (piani, ticket 02). Un dito su un telefono vero non è stato provato. |
 | Tastiera e contrasto | Tastiera verificata (26/12); contrasto da decidere | Coi tasti veri: il Tab resta nelle finestre e il fuoco torna dov'era, menu con stato aperto e chiuso, errori legati ai campi, board con le frecce, salto al contenuto (prova `tastiera`, in «Dati demo»; coi dati reali e le scritture fermate 19 controlli su 24, gli altri cercano dati demo o scrivono). Contrasto misurato sui punti in 44 viste nei due temi: 64 regole di colore originali sotto AA e due stili d'anello deboli, elencati al titolare («Accessibilità - colori sotto soglia»). Controllato sull'albero di accessibilità di Chromium, non con un lettore di schermo vero. |
-| Avvisi di salvataggio | Operativo verificato (27/12) | Rete assente, conflitto, successo parziale, server che torna o spento all'apertura, cambio di pagina con un salvataggio in attesa (prova `rete-assente`). Coi dati reali le frasi di successo partono solo dopo la conferma del server (S01b, prova `frasi-successo`). Perdite misurate caso per caso dalla prova `salvataggi` (26/12): chiusura confermata, crash, 502 e 504; da correggere in S02 e S03. |
+| Avvisi di salvataggio e modifiche in attesa | Operativo verificato (30/12) | Rete assente, conflitto, successo parziale, server che torna o spento all'apertura, cambio di pagina con un salvataggio in attesa (prova `rete-assente`). Coi dati reali le frasi di successo partono solo dopo la conferma del server (S01b, prova `frasi-successo`). Ciò che il server non ha confermato resta sul PC e si vede in «Origine dei dati», con «Invia» e «Scarta» (S02, prove `salvataggi` e `attese`: chiusura, crash, riavvio, 502 e 504, server fermo, anche all’apertura, due finestre, conflitto, creazioni ed eliminazioni). Una risposta persa dopo la scrittura si riconosce dalla rilettura; resta a S03 quella di una creazione. |
 | Stato dei servizi | Operativo verificato (25/12); destinatari mancanti | Database, archivio dei file, lavori in sottofondo e spazio su disco in Impostazioni › Dati e in Aiuto, soglie scritte dall'utente, campanella (prova `salute`). Email e Telegram per gli avvisi aspettano gli account. |
 | Prodotti e categorie | Operativo verificato (24/12) | 82 record DEMO in DB, otto categorie. Un dimostrativo non si pubblica finché il prezzo non è confermato (chi e quando); prezzi e costi non confermati restano fuori da margini, valore del magazzino e costo del venduto (piani, ticket 04). Gli 82 sono tutti da confermare: dalla scheda uno alla volta o, dal ticket 06, in blocco dalla barra dei prodotti scelti (solo se lo decide il titolare); dal ticket 05 si ferma anche l'importazione CSV della console Medusa. |
 | Creazione/modifica articolo | Operativo verificato | Prodotto temporaneo creato, verificato e rimosso. Dal 12/11 (proposta satria64) salvataggio «tutto o niente» in un solo workflow, provato con guasti provocati; lucchetto per prodotto e SKU. Dal 13/11 solo i campi cambiati, con conflitto se cambiati altrove |
@@ -100,7 +111,7 @@ Audit documentale e verifica locale limitata, non collaudo in produzione. Il bac
 | Finanze, spese e fatture | Operativo verificato (23/12) | Conto per periodo, spese con file della ricevuta, registro delle fatture ai rivenditori non fiscale (T12, T23). Versamenti e commissioni aspettano un fornitore di pagamenti. |
 | Costo d'acquisto e negozio online | Corretto il 12/11 (proposta satria64) | Costo solo con il permesso sui margini; scheda interna Ishtar fuori da `/store`; script di pulizia per i prodotti già salvati da eseguire una volta |
 | Ricerca mercato | Proposta | Mancano acquisizione, matching e storico delle fonti |
-| Backup completo recuperabile | Operativo verificato (21/11) | `tools/backup_ishtar.py`: DB + foto + configurazione; verifica di ripristino su DB e archivio temporanei superata. Copia giornaliera dei dati del browser in `backup/browser`: dal 26/12 non la fanno le prove a schermo e il ponte tiene le ultime 30 più l'ultima di ognuno degli ultimi 30 giorni (prova `salvataggi`, `test_ponte_copie.py`). Ripristino sull'istanza attiva non provato. |
+| Backup completo recuperabile | Operativo verificato (21/11) | `tools/backup_ishtar.py`: DB + foto + configurazione; verifica di ripristino su DB e archivio temporanei superata. Copia giornaliera dei dati del browser in `backup/browser`: dal 26/12 non la fanno le prove a schermo e il ponte tiene le ultime 30 più l'ultima di ognuno degli ultimi 30 giorni (prova `salvataggi`, `test_ponte_copie.py`); dal 30/12 comprende le modifiche in attesa. Ripristino sull'istanza attiva non provato. |
 | Licenza personale Ishtar | Testo compilato, perimetro limitato | Titolare Reda Zahloul e recapito presenti; diritti terzi e consegna/accettazione da verificare |
 
 Non risultano account esterni configurati. Le prove del 23/12 sono nei ticket del rifacimento e in CHANGELOG.md; le verifiche più vecchie citate sopra non sono state tutte ripetute. Per il piano completo e le condizioni di uscita: [[Piano collegamento end-to-end]], [[Verifiche e fonti]] e [[Backlog completo]].

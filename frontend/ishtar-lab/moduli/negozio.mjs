@@ -24,6 +24,7 @@ export const pagine = {
   chiave: 'pages',
   gruppo: 'negozio',
   etichetta: t('pagine del negozio'),
+  derivati: ['updated', 'views'],
   async carica(api) {
     const d = await api('/api/m/negozio-online');
     return (d.pagine || []).map(paginaDaServer);

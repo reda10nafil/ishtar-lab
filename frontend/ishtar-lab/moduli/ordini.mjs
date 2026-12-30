@@ -13,7 +13,7 @@
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-dati.mjs. Restano in inglese, come
 // dati dello stato confrontati dalla logica o dai test, method («Cash»…), gli eventi («Order created», «Converted from
 // draft …») e il resto in contanti letto dagli eventi.
-import { ms, unitoNome, campiCambiati, NonSupportato, unoAllaVolta } from './motore.mjs';
+import { ms, unitoNome, campiCambiati, NonSupportato, unoAllaVolta, tipoErrore } from './motore.mjs';
 import { t } from '../lingua/lingua.mjs';
 
 const enc = id => encodeURIComponent(String(id));
@@ -332,7 +332,19 @@ async function nuovoOrdine(o, ctx) {
   try {
     await ctx.api(`/api/m/ordini/bozze/${enc(bozza.id)}/conferma`, 'POST', {});
   } catch (e) {
-    ctx.avviso(t('L’ordine è rimasto come bozza D-{numero} (Orders › Drafts): {errore}', { numero: bozza.numero, errore: e.message }));
+    // L'errore può arrivare a cose fatte: il server collega l'azienda dopo aver trasformato la bozza in ordine, o la risposta si perde.
+    // Questa rotta non vede le bozze: se risponde, l'ordine c'è, e un «Invia» ne farebbe un secondo. Solo un 404 dice che non c'è: ogni
+    // altro errore lascia il dubbio (null), e allora non si dice che è rimasta la bozza (controllo del 30/12/2026).
+    const nato = await ctx.api(`/api/m/ordini/${enc(bozza.id)}`).then(r => !!r?.ordine, x => (x?.stato === 404 ? false : null));
+    if (nato) {
+      ctx.avviso(t('L’ordine è nel database, ma il server non ha confermato l’ultimo passo: controllalo in Ordini.'));
+      return bozza.id;
+    }
+    // Rifiutata: l'ordine resta fra le modifiche in attesa, quindi la bozza appena creata si toglie. Altrimenti ogni «Invia» ne creava
+    // un'altra, e confermandola da Orders › Drafts gli ordini diventavano due. Senza risposta no: l'ordine può esserci già.
+    if (tipoErrore(e) === 'rifiuto' && await ctx.api(`/api/m/ordini/bozze/${enc(bozza.id)}`, 'DELETE').then(() => true, () => false)) throw e;
+    ctx.avviso(nato === null ? t('Non si sa se l’ordine è nato dalla bozza D-{numero}: controlla in Ordini e in Orders › Drafts.', { numero: bozza.numero })
+      : t('L’ordine è rimasto come bozza D-{numero} (Orders › Drafts): {errore}', { numero: bozza.numero, errore: e.message }));
     throw e;
   }
   return bozza.id;
@@ -429,6 +441,9 @@ export const ordini = {
   gruppo: 'commercio',
   etichetta: t('ordini'),
   scorte: true,
+  derivati: ORDINE_DERIVATI,
+  // Un ordine nuovo nasce da preparare: se intanto è stato portato avanti, i passi partono dopo. Il pagamento no: incasserebbe da solo.
+  nasce: o => (o.channel === 'online' && o.fulfil !== 'unfulfilled' ? { fulfil: 'unfulfilled' } : {}),
   rileggi: ['customers', 'drafts', 'returns', 'discounts', 'cancelledMoney'],
   async carica(api) {
     const { dettagli, risolvi } = await commercio(api);
@@ -508,10 +523,13 @@ export const bozze = {
   async aggiorna(prima, dopo) {
     if (campiCambiati(prima, dopo).some(k => k !== 'lines')) throw new NonSupportato(t('Le bozze si modificano trasformandole in ordine.'));
   },
-  // Una bozza trasformata in ordine sparisce dal pannello: la conferma la fa l'adattatore degli ordini. Ogni altra bozza
-  // tolta si elimina dal database; il server rifiuta ciò che nel frattempo è già diventato un ordine.
+  // Una bozza trasformata in ordine sparisce dal pannello: la conferma la fa l'adattatore degli ordini. È una conseguenza
+  // dell'ordine, non una decisione a sé: fra le modifiche in attesa c'è solo l'ordine (con due righe, inviare prima quella
+  // della bozza la eliminava e l'ordine non si poteva più fare). Ogni altra bozza tolta si elimina dal database; il server
+  // rifiuta ciò che nel frattempo è già diventato un ordine.
+  conseguenza: (x, stato) => (stato?.orders || []).some(o => bozzaConvertita(o) === x.id),
   async elimina(x, ctx) {
-    if ((ctx.stato?.orders || []).some(o => bozzaConvertita(o) === x.id)) return;
+    if (bozze.conseguenza(x, ctx.stato)) return;
     await scrivendo(() => ctx.api(`/api/m/ordini/bozze/${enc(x.ref)}`, 'DELETE'));
   },
 };

@@ -71,6 +71,9 @@ async (page) => {
     await p.evaluate(m => localStorage.setItem('ishtar:modalita-dati', m), modalita);
     await p.goto(`${BASE}/ishtar-lab/${indirizzo}`);
     await p.waitForFunction(m => window.IshtarModuli?.modalita === m && (m === 'demo' || window.IshtarModuli.reali?.size >= 20), modalita, { timeout: 45000 });
+    // I casi sui prodotti prendono il primo prodotto del catalogo: col PC carico il catalogo arriva dopo i moduli (27/12: 3 s) e
+    // la prova lo leggeva vuoto. Si aspetta che sia pronto.
+    await p.waitForFunction(() => window.IshtarCatalog?.ready === true, null, { timeout: 45000 });
     await p.waitForTimeout(1200);
     return p;
   }
@@ -98,8 +101,15 @@ async (page) => {
   const vai = async (p, indirizzo) => {
     await p.keyboard.press('Escape').catch(() => {});
     for (const b of await p.locator('[role=dialog] button[aria-label="Chiudi"]:visible').all()) await b.click({ timeout: 2000 }).catch(() => {});
-    await p.evaluate(() => { location.hash = '#/home'; }); await p.waitForTimeout(400);
-    await p.evaluate(h => { location.hash = h; }, indirizzo); await p.waitForTimeout(1300);
+    // Il pannello toglie la pagina di prima con un'animazione e mette la nuova quando finisce. Col PC carico (27/12: memoria
+    // impegnata al 96%) i fotogrammi arrivano così di rado che l'animazione dura decine di secondi, e un altro cambio di pagina
+    // la fa ripartire: la prova restava ferma sulla pagina di prima. Si aspetta che la pagina sia cambiata davvero.
+    const passa = async h => {
+      const uguale = await p.evaluate(h => { const x = location.hash === h; window.__vista = document.querySelector('.view')?.firstElementChild ?? null; location.hash = h; return x; }, h);
+      if (!uguale) await attendi(() => p.evaluate(() => !!document.querySelector('.view')?.firstElementChild && !window.__vista?.isConnected), 45000);
+    };
+    await passa('#/home'); await p.waitForTimeout(400);
+    await passa(indirizzo); await p.waitForTimeout(1300);
   };
   // Ora dell'ultimo gesto di un caso (il tempo della frase in demo si conta da qui, non dalle finestre aperte prima).
   let clic = 0;

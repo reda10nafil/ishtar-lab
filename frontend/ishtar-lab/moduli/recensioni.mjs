@@ -45,6 +45,7 @@ export const recensioni = {
   chiave: 'reviews',
   gruppo: 'recensioni',
   etichetta: t('recensioni'),
+  derivati: ['publishedT', 'replyT'],
   rileggi: ['notices'],   // l'avviso «da approvare» sparisce quando la recensione si pubblica, si nasconde o si elimina
   async carica(api) {
     return ((await api(P)).recensioni || []).map(recensioneDaServer);

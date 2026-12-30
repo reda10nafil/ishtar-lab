@@ -80,6 +80,7 @@ export const campagne = {
   chiave: 'campaigns',
   gruppo: 'marketing',
   etichetta: t('campagne'),
+  derivati: DERIVATI_CAMPAGNA,
   async carica(api) {
     const d = await api('/api/m/marketing/campagne');
     return (d.campagne || []).filter(c => !c.dimostrativa).map(campagnaDaServer);
@@ -91,8 +92,11 @@ export const campagne = {
     const originale = originaleDi(x, server?.get?.('campaigns'));
     if (originale) {
       const { campagna } = await api(`/api/m/marketing/campagne/${enc(originale.id)}/duplica`, 'POST', {});
-      // La copia del server tiene codice e budget; la durata riparte dal nuovo inizio scelto qui.
-      if (x.ends) await api(`/api/m/marketing/campagne/${enc(campagna.id)}/offerta`, 'POST', offertaPerServer({ ends: x.ends }));
+      // La copia del server tiene codice e budget; la durata riparte dal nuovo inizio scelto qui. Se il server non prende la data la copia
+      // c'è già: farla passare per una creazione non riuscita ne creava un'altra a ogni «Invia» (riverifica del 30/12/2026). La riga nasce
+      // allora senza data, e la data riparte da sola come modifica della copia: se non riesce nemmeno così, resta in attesa col motivo.
+      if (x.ends) await api(`/api/m/marketing/campagne/${enc(campagna.id)}/offerta`, 'POST', offertaPerServer({ ends: x.ends }))
+        .catch(() => { x.ends = null; });
       if (nonInviata) avviso(`${t('Copia salvata come bozza.')}${nonInviata}`);
       return campagna.id;
     }
@@ -141,6 +145,7 @@ export const automazioni = {
   chiave: 'automations',
   gruppo: 'marketing',
   etichetta: t('automazioni'),
+  derivati: ['sent', 'revenue'],
   async carica(api) {
     const d = await api('/api/m/marketing/automazioni');
     return (d.automazioni || []).map(automazioneDaServer);

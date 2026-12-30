@@ -205,6 +205,7 @@ export const fatture = {
   chiave: 'invoices',
   gruppo: 'fatture',
   etichetta: t('fatture'),
+  derivati: DERIVATI,
   rileggi: [],
   async carica(api) {
     return ((await api(P)).fatture || []).map(fatturaDaServer);

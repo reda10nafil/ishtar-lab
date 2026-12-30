@@ -234,9 +234,15 @@ test('avvisi: «segna tutto come letto» invia una sola richiesta con tutte le c
   await assert.rejects(avvisi.aggiorna(server[0], { ...server[0], title: 'x' }, ctx), NonSupportato);
   assert.equal(await avvisi.crea({ id: 'n9', title: 'locale' }, ctx), null);
   assert.equal(chiamate.length, 1);
-  await avvisi.carica(api);   // la rilettura azzera le chiavi già inviate
-  await avvisi.aggiorna(server[0], stato.notices[0], ctx);
+  // Un altro giro di salvataggio (il motore dà un ctx nuovo a ogni giro) riparte da capo.
+  await avvisi.aggiorna(server[0], stato.notices[0], contesto(api, { stato, server: new Map([['notices', server]]) }));
   assert.equal(chiamate.filter(c => c.method === 'POST').length, 2);
+  // Una richiesta non riuscita vale per tutti gli avvisi del giro: prima, dal secondo in poi, risultavano salvati.
+  const spento = finta(() => { throw Object.assign(Error('spento'), { stato: 502 }); });
+  const rotto = contesto(spento.api, { stato, server: new Map([['notices', server]]) });
+  await assert.rejects(avvisi.aggiorna(server[0], stato.notices[0], rotto), /spento/);
+  await assert.rejects(avvisi.aggiorna(server[1], stato.notices[1], rotto), /spento/);
+  assert.equal(spento.chiamate.length, 1);
 });
 
 /* ───── registro ───── */
@@ -353,11 +359,16 @@ test('collezioni: si salvano solo i campi cambiati; nome vuoto mentre si scrive:
     ['/api/m/catalogo/collezioni/pcol_1', 'POST', { titolo: 'Estate 2027' }],
     ['/api/m/catalogo/collezioni/pcol_1', 'POST', { descrizione: null }],
     ['/api/m/catalogo/collezioni/pcol_1', 'POST', { visibile: true }],
+    ['/api/m/catalogo/collezioni', 'GET', undefined], // la rotta sostituisce l'elenco intero: prima si rilegge
     ['/api/m/catalogo/collezioni/pcol_1', 'POST', { prodotti: ['prod_a', 'prod_b'] }],
   ]);
   const h = finta();
   await collezioni.aggiorna(x, { ...x, name: 'Estate 2027', products: ['prod_b'] }, contesto(h.api));
-  assert.deepEqual(h.chiamate.map(c => c.body), [{ titolo: 'Estate 2027' }, { prodotti: ['prod_b'] }], 'prima il nome, poi i prodotti');
+  assert.deepEqual(h.chiamate.filter(c => c.method === 'POST').map(c => c.body), [{ titolo: 'Estate 2027' }, { prodotti: ['prod_b'] }], 'prima il nome, poi i prodotti');
+  // Aggiunto e tolto altrove da quando la pagina l'ha letta: resta com'è lì.
+  const altrove = finta(p => (p.endsWith('/collezioni') ? { collezioni: [{ id: 'pcol_1', prodotti: [{ id: 'prod_c' }, { id: 'prod_d' }] }] } : {}));
+  await collezioni.aggiorna({ ...x, products: ['prod_a', 'prod_c'] }, { ...x, products: ['prod_a', 'prod_c', 'prod_b'] }, contesto(altrove.api));
+  assert.deepEqual(altrove.chiamate.at(-1).body, { prodotti: ['prod_c', 'prod_b', 'prod_d'] });
   const g = finta();
   assert.equal(await collezioni.aggiorna(x, { ...x, name: '' }, contesto(g.api)), RIMANDA);
   assert.equal(g.chiamate.length, 0, 'il nome vuoto non si invia: il campo resta com\'è mentre si scrive');

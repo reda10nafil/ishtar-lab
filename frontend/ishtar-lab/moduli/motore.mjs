@@ -90,6 +90,61 @@ export function cambiateIntanto(chiavi, inviati, stato) {
   return new Set((inviati ? chiavi : []).filter(k => inviati.has(k) && !uguali(stato?.[k], inviati.get(k))));
 }
 
+// Rilettura di un elenco che la pagina ha cambiato mentre si leggeva (S02 dei salvataggi, consulente 27/12/2026). Prima la
+// pagina teneva le sue righe intere: con la rilettura chiesta da un'altra finestra il giro dopo avrebbe riscritto i record
+// appena salvati di là coi valori vecchi, e una creazione rifiutata ripartiva a ogni giro. Ora: le righe del database con
+// sopra le sole modifiche della pagina fatte dopo la base (ciò che il giro ha inviato, o l'ultima copia del server), campo
+// per campo; sullo stesso campo vince la pagina. Una riga creata altrove resta; una tolta dalla pagina resta tolta (parte
+// l'eliminazione); una creata dalla pagina e non ancora inviata resta al suo posto; una che il database non ha e che era
+// nella base (tolta altrove, o creazione non riuscita) cade senza ripartire. `caduti`: righe cadute che la pagina aveva
+// cambiato: le loro modifiche restano fra quelle in attesa (attese.mjs).
+// Un campo a voci (`aVoci`: attese.mjs) si rifonde voce per voce. Della pagina restano quelle diverse da ciò che è partito (b) o da
+// com'erano nel database prima (`prima`: anche un passo non riuscito); una cambiata altrove resta com'è lì.
+const aMappa = v => (Array.isArray(v) ? new Map(v.map(x => [String(x), x])) : v && typeof v === 'object' ? new Map(Object.entries(v)) : null);
+function rifondi(riga, b, p, v) {
+  const r = aMappa(riga), da = aMappa(b), a = aMappa(p), era = aMappa(v) ?? da;
+  if (!r || !da || !a) return undefined;
+  for (const x of new Set([...da.keys(), ...a.keys(), ...era.keys()])) {
+    if (uguali(da.get(x), a.get(x)) && uguali(era.get(x), a.get(x))) continue;
+    if (a.has(x)) r.set(x, a.get(x)); else r.delete(x);
+  }
+  return copia(Array.isArray(riga) ? [...r.values()] : Object.fromEntries(r));
+}
+export function ribasa(letti, base, attuale, { tipo, aVoci = [], prima } = {}) {
+  const sopra = (riga, b, p, v) => {
+    for (const c of new Set([...Object.keys(b || {}), ...Object.keys(p || {})])) {
+      if (uguali(p?.[c], b?.[c])) continue;
+      const fuso = aVoci.includes(c) ? rifondi(riga[c], b?.[c], p?.[c], v?.[c]) : undefined;
+      if (fuso !== undefined) riga[c] = fuso;
+      else if (p?.[c] === undefined) delete riga[c];
+      else riga[c] = copia(p[c]);
+    }
+    return riga;
+  };
+  if (tipo === 'oggetto') {
+    if (!attuale || typeof attuale !== 'object') return { valore: copia(letti), caduti: [] };
+    return { valore: sopra(copia(letti ?? {}), base, attuale, prima), caduti: [] };
+  }
+  const id = x => String(x?.id);
+  const nelDb = new Set((letti || []).map(id)), inBase = new Map((base || []).map(x => [id(x), x])), inPagina = new Map((attuale || []).map(x => [id(x), x]));
+  const valore = [], caduti = [];
+  for (const x of letti || []) {
+    const k = id(x), b = inBase.get(k), p = inPagina.get(k);
+    if (b && !p) continue;
+    if (!p) valore.push(copia(x));
+    else if (!b) valore.push(copia(p));
+    else valore.push(sopra(copia(x), b, p, (Array.isArray(prima) ? prima : []).find(y => id(y) === k)));
+  }
+  (attuale || []).forEach((x, i) => {
+    const k = id(x);
+    if (nelDb.has(k)) return;
+    const b = inBase.get(k);
+    if (!b) valore.splice(Math.min(i, valore.length), 0, copia(x));
+    else if (!uguali(b, x)) caduti.push(k);
+  });
+  return { valore, caduti };
+}
+
 // Una pagina non toglie mai più record insieme: se succede è un errore, e annullare o eliminare record veri non si
 // può disfare.
 export function unoAllaVolta(ctx, chiave, cosa) {
@@ -149,10 +204,30 @@ export function disfaFalliti(attuale, passi, riusciti, { tipo, prima } = {}) {
   return elenco;
 }
 
+// Copia del server con sopra un passo appena confermato (S02 dei salvataggi): finché la rilettura non arriva, il diario
+// confronta la pagina con questa. Altrimenti ciò che il server ha già tornerebbe «mai partito», e dopo un crash si invierebbe
+// due volte (una spesa: il suo id nel database il pannello non lo conosce).
+export function conPasso(valore, p, { tipo } = {}) {
+  const fondi = x => {
+    const r = copia(x) ?? {};
+    for (const k of campiCambiati(p.prima ?? {}, p.dopo ?? {})) { if (p.dopo?.[k] === undefined) delete r[k]; else r[k] = copia(p.dopo[k]); }
+    return r;
+  };
+  if (tipo === 'oggetto') return fondi(valore);
+  const id = x => String(x?.id), elenco = Array.isArray(valore) ? valore : [];
+  if (p.tipo === 'crea') return [...elenco.filter(x => id(x) !== id(p.dopo)), copia(p.dopo)];
+  if (p.tipo === 'elimina') return elenco.filter(x => id(x) !== id(p.prima));
+  return elenco.map(x => (id(x) === id(p.dopo) ? fondi(x) : x));
+}
+
 // Avviso dopo un salvataggio non riuscito del tutto (ticket 07): quante modifiche sono arrivate, perché le altre no e che
 // cosa mostra adesso il pannello. «Valori del database» solo se la rilettura è riuscita davvero; senza rilettura il
 // pannello mostra gli ultimi valori letti, con le modifiche arrivate, e li aggiorna quando il server torna.
-export function testoSalvataggio({ elenco, totale, errori, riletto }) {
+// S02 dei salvataggi: `resta` = modifiche di questo salvataggio rimaste davvero fra quelle in attesa dopo la rilettura
+// (attese.mjs): l'avviso lo dice. Con la risposta persa il database ha già il valore, la modifica esce e la frase non c'è.
+export const fraseAttese = n => (n === 1 ? t('La modifica resta fra quelle in attesa, in «Origine dei dati».') : t('Le {n} modifiche restano fra quelle in attesa, in «Origine dei dati».', { n }));
+
+export function testoSalvataggio({ elenco, totale, errori, riletto, resta = 0 }) {
   const e = errori[0], tipo = tipoErrore(e), fatti = totale - errori.length;
   const motivo = tipo === 'rete' ? t('il server non risponde') : tipo === 'conflitto' ? t('nel frattempo è stato cambiato altrove')
     : String(e?.message || t('errore sconosciuto')).trim().replace(/\.$/, '');
@@ -161,7 +236,7 @@ export function testoSalvataggio({ elenco, totale, errori, riletto }) {
       : tipo === 'non-supportato' ? `${motivo}.` : t('Non salvato ({elenco}): {motivo}.', { elenco, motivo });
   const coda = !riletto ? t('Il pannello mostra di nuovo gli ultimi valori letti dal database e li aggiorna quando il server risponde.')
     : tipo === 'conflitto' ? t('Il pannello mostra la versione del database: rifai la modifica.') : t('Il pannello mostra i valori del database.');
-  return `${testa} ${coda}`;
+  return `${testa} ${coda}${resta > 0 ? ` ${fraseAttese(resta)}` : ''}`;
 }
 
 // Frasi di successo (S01b dei salvataggi, UX-03, consulente 27/12/2026). Una scrittura è una richiesta non GET.

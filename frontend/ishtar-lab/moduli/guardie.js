@@ -34,7 +34,7 @@ function finestraRivenditore(moduli) {
     try {
       await moduli.apiServer('/api/m/ingrosso/rivenditori', 'POST', corpo);
       chiudi();
-      await moduli.carica(moduli.adattatori.filter(a => a.gruppo === 'ingrosso'));
+      await moduli.rileggi(moduli.adattatori.filter(a => a.gruppo === 'ingrosso'));
       moduli.avviso(t('Rivenditore «{nome}» salvato. Ora puoi creare la trattativa.', { nome: corpo.nome }));
     } catch (err) { errore.textContent = err.message; pulsante.disabled = false; }
   };

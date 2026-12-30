@@ -148,6 +148,7 @@ export const EN = {
   'Una recensione si elimina solo dal suo pulsante, dopo la conferma.': 'A review can only be deleted from its own button, after you confirm.',
   'La città si salva aggiungendo un indirizzo al cliente: non è stata modificata.': 'The town is saved by adding an address to the customer: it wasn’t changed.',
   'Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.': 'Customer added without the town: the database saves it with a full address.',
+  'Le etichette non si cambiano da qui: il database tiene quella dei rivenditori e i gruppi del cliente.': 'Tags can’t be changed from here: the database keeps the stockist tag and the customer’s groups.',
   'Questa modifica del cliente non si può salvare nei dati reali.': 'This change to the customer can’t be saved in live data.',
 };
 

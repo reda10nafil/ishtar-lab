@@ -96,7 +96,8 @@ export const spese = {
   },
   async crea(x, { api }) {
     controlla(x);
-    await api(P, 'POST', Object.assign({}, ...Object.values(CAMPI).map(f => f(x))));
+    // L'id del database: senza, una spesa tolta o corretta prima della rilettura sembrava un'altra, e l'eliminazione si perdeva.
+    return (await api(P, 'POST', Object.assign({}, ...Object.values(CAMPI).map(f => f(x))))).spesa?.id;
   },
   // Solo i campi cambiati; id e data di registrazione non si toccano.
   async aggiorna(prima, dopo, { api }) {
