@@ -60,6 +60,7 @@ export const rivenditori = {
   chiave: 'stockists',
   gruppo: 'ingrosso',
   etichetta: t('rivenditori'),
+  derivati: DERIVATI_RIVENDITORE,
   async carica(api) {
     // Tutti i rivenditori: ogni trattativa del pannello deve ritrovare il suo (la pagina ne legge il nome).
     const tutti = [];
@@ -95,6 +96,7 @@ export const trattative = {
   chiave: 'deals',
   gruppo: 'ingrosso',
   etichetta: t('trattative all\'ingrosso'),
+  derivati: ['t'],
   // Dopo una scrittura si rilegge anche l'elenco dei rivenditori, così ogni trattativa ritrova il suo.
   rileggi: ['stockists'],
   async carica(api) {

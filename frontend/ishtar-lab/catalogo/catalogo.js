@@ -6,10 +6,12 @@ import {improntaFile} from './lotti.mjs';
 import {DA_ASSEGNARE,ultimeVersioni,colonneProfilo,applicaProfilo,profiloPerFile} from './profili.mjs';
 import {apriStrumenti,scaricaEsito,caricaFoto} from './strumenti.js';
 import {apriBlocco} from './blocco.js';
-import {impronta,differenze,decidi,firmaProdotti,soloCampi} from './sincronizza.mjs';
-import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda,esitoCoda} from './collegamento.mjs';
+import {impronta,differenze,decidi,soloCampi} from './sincronizza.mjs';
+import {attesaRiprova,conModificheInAttesa,svuotaCoda,registraModifica,sovrapponi,vuota,modificaDaScheda,esitoCoda} from './collegamento.mjs';
 import {applicaStrato,registraStrato,leggiStrato,salvaStrato} from './demo.mjs';
 import {inDemo} from '../moduli/modalita.mjs';
+import {FINESTRA,diario,nuovoN,annuncia,adottaOrfane} from '../moduli/attese.js';
+import {allineaCoda,attesaDaScarto,recordCoda,codaRipresa,adotta,famiglia,chiaveCoda,entro} from '../moduli/attese.mjs';
 import {VERSIONE} from '../versione.mjs';
 import {tieniTasti} from '../moduli/finestre.js';
 import {dalServer} from '../lingua/server.mjs';
@@ -55,12 +57,22 @@ async function api(path='/api/catalogo',body){
   let response;
   try{response=await fetch(path,{method:body?'POST':'GET',headers:{'X-Ishtar-Local':'1',...(body&&!form?{'Content-Type':'application/json'}:{})},...(body?{body:form?body:JSON.stringify(body)}:{})});}
   catch{throw fallito(t('Server del catalogo non raggiungibile'),0);}
-  let data;try{data=await response.json();}catch{throw fallito(t('Richiesta non riuscita ({stato})',{stato:response.status}),response.status);}
-  if(!response.ok)throw fallito(dalServer(data.message)||t('Errore {stato}',{stato:response.status}),response.status,data);return data;
+  // Una risposta riuscita ma interrotta vale come nessuna risposta (0): la modifica può essere arrivata e si ripete senza danni.
+  // Con lo stato della risposta (200) contava come un rifiuto, e chi rifaceva «+3» raddoppiava le scorte (riverifica del 30/12/2026).
+  let data;try{data=await response.json();}catch{throw response.ok?fallito(t('La risposta del server si è interrotta'),0):fallito(t('Richiesta non riuscita ({stato})',{stato:response.status}),response.status);}
+  if(!response.ok)throw fallito(dalServer(data.message)||t('Errore {stato}',{stato:response.status}),response.status,data);
+  // S02 dei salvataggi: ciò che arriva al database lo rileggono anche le altre finestre (rileggiAltrove), da qualunque comando
+  // parta: coda, scheda, CSV, modifiche in blocco, foto e annullamenti dei lotti.
+  if(body&&(path==='/api/catalogo'||body.annulla))annuncia({tipo:'salvato',catalogo:true});
+  return data;
 }
 
 class Catalogo extends HTMLElement {
-  connectedCallback(){this.data={products:[],fields:[],categories:[]};this.search='';this.filter='';this.busy=false;this.renderLoading();this.load();
+  connectedCallback(){this.data={products:[],fields:[],categories:[]};this.search='';this.filter='';this.busy=false;this.renderLoading();
+    // S02 dei salvataggi: i prodotti che il browser aveva salvato, per riconoscere ciò che si cambia prima della prima lettura,
+    // e le code lasciate da finestre chiuse, che si vedono anche se il server non risponde.
+    this.foto=new Map((legacy.products||[]).map(p=>[p.id,soloCampi(p)]));this.commercio=impronta(legacy);
+    this.adottaCoda();this.load();
     this.route=()=>this.render();window.addEventListener('hashchange',this.route);}
   disconnectedCallback(){window.removeEventListener('hashchange',this.route);this.dialog?.close();}
   renderLoading(){this.innerHTML=`<div class="il-message" role="status">${t('Collegamento al catalogo Ishtar Lab…')}</div>`;}
@@ -68,7 +80,7 @@ class Catalogo extends HTMLElement {
     if(this.loading)return;this.loading=true;
     // Senza limite di tentativi: attesa crescente fino a 30 s, più un tentativo immediato al ritorno della rete o della pagina.
     try{await this.leggi();}
-    catch(e){if(!this.ready)this.firmaDemo??=firmaProdotti(legacy.products);if(!this.retries)this.notice(e.message,true);this.offline=true;this.motivoLettura=frase(e.message);
+    catch(e){if(!this.retries)this.notice(e.message,true);this.offline=true;this.motivoLettura=frase(e.message);if(!this.ready&&this.pendingWrites?.size)this.salvaCoda();
       this.retries=(this.retries||0)+1;clearTimeout(this.retryTimer);this.retryTimer=setTimeout(()=>this.load(),attesaRiprova(this.retries-1));}
     finally{this.loading=false;this.statoCollegamento?.();}
   }
@@ -329,13 +341,7 @@ Catalogo.prototype.allineaCampoPrezzo=function(prezzo){
 };
 Catalogo.prototype.syncChanges=function(){
   if(this.syncing)return;
-  // Catalogo non caricato perché il server non risponde: una modifica di scorte, prezzi o stato resta solo nella demo e lo si
-  // dice subito. L'avviso parte dopo quello del pannello («… is now …»), perché ogni nuovo avviso chiude il precedente.
-  if(!this.ready){
-    const firma=firmaProdotti(legacy.products),cambiata=this.firmaDemo!==undefined&&firma!==this.firmaDemo;this.firmaDemo=firma;
-    if(cambiata&&this.offline&&/^#\/products(\/|$)/.test(location.hash))setTimeout(()=>nativeToast(t('Catalogo non collegato al server: la modifica non è stata salvata.'),{warn:true}),0);
-    return;
-  }
+  if(!this.ready){this.primaDellaLettura();return;}
   this.pendingWrites??=new Map();
   // Solo le modifiche della pagina Prodotti che non toccano ordini, resi o bozze arrivano al database (sincronizza.mjs):
   // cassa, nuovi ordini e resi dimostrativi non cambiano le scorte reali e i valori del database tornano nello stato demo.
@@ -356,9 +362,34 @@ Catalogo.prototype.syncChanges=function(){
   }
   // Prezzo, costo e stato con il valore da cui si parte; scorte e merce in arrivo come variazioni (collegamento.mjs).
   for(const {id,campi} of trovate){const p=this.data.products.find(x=>x.id===id);registraModifica(this.pendingWrites,id,soloCampi(p),campi,nuovoId);Object.assign(p,campi);}
+  // S02 dei salvataggi: la coda entra subito nel diario di questa finestra, su questo computer (moduli/attese.js).
+  this.salvaCoda();
   this.annota(trovate.map(x=>x.id).filter(id=>this.pendingWrites.has(id)));
   if(!this.pendingWrites.size)return;
   clearTimeout(this.changeTimer);this.changeTimer=setTimeout(()=>this.flush(),250);
+};
+// Catalogo non ancora letto (prima lettura in corso, o server che non risponde): la pagina mostra i prodotti che il browser
+// aveva salvato. S02 dei salvataggi: una modifica di scorte, prezzi o stato entra in coda col valore da cui si è partiti e parte
+// dopo la prima lettura, con le regole di sempre (il server scrive un prezzo solo se è ancora quello di partenza, e le scorte
+// come variazione). In demo il database non si tocca e resta solo nel browser. Si dice subito, dopo l'avviso del pannello
+// («… is now …»), perché ogni nuovo avviso chiude il precedente.
+Catalogo.prototype.primaDellaLettura=function(){
+  const prima=this.commercio,dopo=impronta(legacy);this.commercio=dopo;
+  const base=[...this.foto].map(([id,v])=>({id,...v})),trovate=differenze(legacy.products||[],base);
+  this.foto=new Map((legacy.products||[]).map(p=>[p.id,soloCampi(p)]));
+  if(!trovate.length)return;
+  const demo=inDemo();
+  if(!demo){
+    if(decidi({rotta:location.hash,prima,dopo,differenze:trovate})!=='scrivi')return;
+    this.pendingWrites??=new Map();
+    for(const {id,campi} of trovate)registraModifica(this.pendingWrites,id,soloCampi(base.find(x=>x.id===id)),campi,nuovoId);
+    // Un prodotto salvato nel browser senza tutti i campi sembra cambiato a ogni gesto: se in coda non entra niente non si avvisa.
+    const entrate=trovate.map(x=>x.id).filter(id=>this.pendingWrites.has(id));
+    this.salvaCoda();this.annota(entrate);
+    if(!entrate.length)return;
+  }
+  if(this.offline&&/^#\/products(\/|$)/.test(location.hash))setTimeout(()=>nativeToast(demo?t('Catalogo non collegato al server: la modifica non è stata salvata.')
+    :t('Catalogo non collegato al server: la modifica resta in attesa e parte da sola appena il server risponde.'),{warn:true}),0);
 };
 // Frasi di successo coi dati reali (S01b dei salvataggi, moduli/esiti.mjs): prodotti entrati nella coda per le modifiche di
 // questo momento (stesso giro del ciclo degli eventi, dimenticati subito dopo), e promessa del loro esito, decisa al primo
@@ -379,26 +410,51 @@ Catalogo.prototype.confermato=function(ids){
 // Si rilegge dopo, a coda salvata: prima, una variazione già ricevuta ma ancora in coda comparirebbe due volte.
 Catalogo.prototype.flush=function(){
   if(this.flushing)return this.flushing;
+  if(!this.ready)return Promise.resolve(); // i prodotti non sono ancora letti: la coda parte alla prima lettura (leggi)
   const corsa=(async()=>{await null;
     const eraSospeso=!!this.salvataggioSospeso;let esito={salvati:[],scartati:[],sospeso:null,erroriServer:this.erroriServer||0};
     try{
       if(this.pendingWrites?.size){
+        // All'apertura si aspetta di aver preso le code delle finestre chiuse: ciò che si è cambiato qui sopra i loro valori deve
+        // partire insieme a loro (riprendi). Con un disco lento partiva prima la modifica più recente, e restava la più vecchia.
+        const adozione=this.adozione;this.adozione=null;
+        if(adozione)await entro(adozione,10000).catch(()=>{});
+        this.inviando=true;
+        // S02: prima di ogni invio la coda, coi segni di invio appena messi (svuotaCoda), è scritta sul disco: dopo un crash la
+        // finestra che la riprende la reinvia come ripetizione, che il server riconosce.
         esito=await svuotaCoda({coda:this.pendingWrites,prodotto:id=>this.data.products.find(x=>x.id===id),
-          invia:corpo=>api('/api/catalogo',corpo),aggiorna:(id,scheda)=>this.riallinea(id,scheda),erroriServer:this.erroriServer||0});
+          invia:async corpo=>{await this.salvaCoda();return api('/api/catalogo',corpo);},aggiorna:(id,scheda)=>this.riallinea(id,scheda),
+          scarta:s=>this.scartata(s),siLegge:()=>api().then(()=>true,()=>false),erroriServer:this.erroriServer||0});
+        // Un errore interno conta contro la modifica solo se nello stesso momento il catalogo si legge: col database spento non
+        // si legge niente, e dopo mezzo minuto ogni modifica in testa alla coda veniva scartata.
+        if(esito.sospeso?.stato===500)try{await api();}catch{esito.erroriServer=0;}
       }
     }catch(e){esito={...esito,sospeso:e};}
-    finally{if(this.flushing===corsa)this.flushing=null;}
+    finally{this.inviando=false;if(this.flushing===corsa)this.flushing=null;}
     await this.dopoSalvataggi(esito,eraSospeso);
-    if(eraSospeso&&!esito.sospeso&&!esito.scartati.length&&!this.pendingWrites?.size)await this.leggi().catch(()=>{});
+    // Se non riesce ci pensa load: riprova da solo e lo dice (come rileggiAltrove).
+    if(eraSospeso&&!esito.sospeso&&!esito.scartati.length&&!this.pendingWrites?.size)await this.leggi().catch(()=>this.load());
   })();
   this.flushing=corsa;
   return corsa;
 };
+// S02 dei salvataggi: ciò che il server rifiuta, o che riguarda un prodotto che non c'è più, entra fra le modifiche in attesa
+// (solo «Scarta») nella stessa scrittura che lo toglie dalla coda: chiudendo adesso non si perde.
+Catalogo.prototype.scartata=function(s){
+  if(s.mancante){s.motivo=t('Il prodotto non c’è più nel catalogo.');s.nome=diario.registri.get(chiaveCoda(FINESTRA,s.id))?.nome||s.nome;}
+  if(inDemo())return;
+  // Un campo cambiato di nuovo durante l'invio non lascia niente di rifiutato: il valore nuovo parte da solo.
+  if(Object.keys(s.parte.campi).length||s.parte.movimenti.length)diario.scrivi({metti:[attesaDaScarto({finestra:FINESTRA,n:nuovoN(),scarto:s,ora:Date.now()})]});
+  this.salvaCoda();
+};
 // Legge il catalogo dal server; i nuovi tentativi li decide chi la chiama. I prodotti con modifiche in coda restano come
 // modificati; la copia del server serve a ripristinare una modifica rifiutata anche quando poi il server non risponde.
 Catalogo.prototype.leggi=async function(){
-  const inizio=this.versione||0;
+  const inizio=this.versione||0,mia=this.partite=(this.partite||0)+1;
   const dati=await api();
+  // Due letture possono finire in ordine inverso: una risposta più vecchia dell'ultima applicata si butta.
+  if(mia<(this.applicata||0))return;
+  this.applicata=mia;const primaVolta=!this.ready;
   // Prodotti riallineati da un salvataggio confermato mentre questa lettura era in corso: vale la copia più recente.
   const recenti=new Map([...(this.riallineati||[])].filter(([id,v])=>v>inizio&&this.server?.has(id)).map(([id])=>[id,this.server.get(id)]));
   dati.products=(dati.products||[]).map(p=>structuredClone(recenti.get(p.id)??p));
@@ -406,6 +462,80 @@ Catalogo.prototype.leggi=async function(){
   dati.products=inDemo()?applicaStrato(dati.products||[],leggiStrato()):conModificheInAttesa(dati.products||[],this.pendingWrites);
   this.data=dati;this.ready=true;this.offline=false;this.retries=0;clearTimeout(this.retryTimer);
   this.querySelector('.il-error')?.remove();this.render();
+  // Code di finestre chiuse: alla prima lettura si guarda di nuovo (dopo un ricaricamento il lucchetto della pagina di prima può
+  // cadere un attimo dopo), poi quelle già prese possono entrare in coda.
+  if(primaVolta){
+    this.adozione=this.adottaCoda();
+    if(this.pendingWrites?.size){clearTimeout(this.changeTimer);this.changeTimer=setTimeout(()=>this.flush(),250);}
+    if(this.dopoPronto){this.dopoPronto=false;this.rileggiAltrove();}
+  }
+  this.riprendi();
+};
+// S02 dei salvataggi (UX-10, consulente 27/12/2026): la coda di questa finestra nel diario sul computer, com'è («in coda», o
+// «in riprova» col salvataggio sospeso), così una chiusura, un crash o un riavvio non la perdono.
+Catalogo.prototype.salvaCoda=function(){
+  if(inDemo())return Promise.resolve();
+  const nome=id=>{const p=this.data?.products?.find(x=>x.id===id)??legacy.products?.find(x=>x.id===id);return p?.name||p?.sku||id;};
+  const fermo=this.salvataggioSospeso||(!this.ready&&this.offline),motivo=!fermo?'':this.salvataggioSospeso?this.motivoSalvataggio:this.motivoLettura;
+  return diario.scrivi(allineaCoda(diario.registri,{finestra:FINESTRA,coda:this.pendingWrites||new Map(),nome,stato:fermo?'in-riprova':'in-coda',motivo,ora:Date.now()}));
+};
+// Code di finestre chiuse (moduli/attese.js, adottaOrfane): passano al diario di questa finestra e restano da parte (attese.mjs,
+// codaRipresa) finché riprendi() le può mettere in coda; le parti rifiutate restano fra le modifiche in attesa. All'apertura,
+// quando un'altra finestra si chiude e ogni 30 secondi (moduli.js).
+Catalogo.prototype.adottaCoda=async function(){
+  if(inDemo())return;
+  try{await adottaOrfane('catalogo',r=>famiglia(r)==='coda'?codaRipresa(r,{finestra:FINESTRA,n:nuovoN(),ora:Date.now()}):adotta(r,FINESTRA,nuovoN()));}
+  catch(e){diario.errore(e);return;}
+  this.riprendi();
+};
+// Le voci da parte entrano nella coda, coi loro segni di invio, quando il catalogo è letto e qui quel prodotto non ha già
+// modifiche in coda. Se le ha, e sono state fatte dopo e sopra quelle della finestra chiusa, diventano una voce sola
+// (collegamento.mjs, sovrapponi); se sono alternative non si fondono e quella presa aspetta che l'altra sia salvata. Un prodotto
+// che questa copia del catalogo non ha può essere nato in un'altra finestra: si rilegge, e solo una lettura partita dopo averlo
+// visto mancare può dire che non c'è più; allora la modifica si può solo scartare.
+Catalogo.prototype.riprendi=function(){
+  if(inDemo()||!this.ready)return;
+  const metti=[],togli=[],prese=new Map(),ora=Date.now();let rileggi=false;
+  // Dalla più recente: ogni voce più vecchia va sotto quella già in coda, e una catena di sessioni chiuse diventa una voce sola.
+  // Nell'ordine contrario l'ultimo prezzo scelto perdeva contro il primo, in silenzio (controllo del 30/12/2026).
+  for(const r of diario.mie(FINESTRA).filter(r=>r.ripresa).sort((a,b)=>(b.creata||0)-(a.creata||0))){
+    const propria=this.pendingWrites?.get(r.id),dopo=propria&&((prese.get(r.id)??diario.registri.get(chiaveCoda(FINESTRA,r.id)))?.creata??ora)>=(r.creata||0);
+    const unita=dopo&&!this.inviando&&this.server.has(r.id)?sovrapponi(r.voce,propria):null;
+    if(propria&&!unita)continue;
+    if(this.server.has(r.id)){
+      const voce=unita??structuredClone(r.voce);prese.set(r.id,r);togli.push(r.chiave);
+      if(vuota(voce))this.pendingWrites?.delete(r.id);else (this.pendingWrites??=new Map()).set(r.id,voce);
+      continue;
+    }
+    const vista=(this.mancanti??=new Map()).get(r.chiave);
+    if(vista===undefined||this.applicata<=vista){if(vista===undefined)this.mancanti.set(r.chiave,this.partite);rileggi=true;continue;}
+    this.mancanti.delete(r.chiave);togli.push(r.chiave);
+    metti.push(attesaDaScarto({finestra:FINESTRA,n:nuovoN(),scarto:{id:r.id,nome:r.nome,motivo:t('Il prodotto non c’è più nel catalogo.'),mancante:true,conflitto:false,parte:r.voce},ora}));
+  }
+  // Nel diario va ciò che resta in coda alla fine: di una catena che torna al valore di partenza non resta niente.
+  for(const r of prese.values()){const voce=this.pendingWrites?.get(r.id);
+    if(voce)metti.push(recordCoda({finestra:FINESTRA,id:r.id,nome:r.nome,voce,ora,creata:r.creata}));else togli.push(chiaveCoda(FINESTRA,r.id));}
+  if(togli.length)diario.scrivi({metti,togli});
+  if(rileggi)this.rileggiAltrove();
+  if(!prese.size)return;
+  for(const r of prese.values()){
+    if(this.pendingWrites?.has(r.id))(this.riprese??=new Map()).set(r.id,r.nome);
+    const i=this.data.products.findIndex(x=>x.id===r.id);if(i>=0)this.data.products[i]=conModificheInAttesa([structuredClone(this.server.get(r.id))],this.pendingWrites)[0];
+  }
+  this.render();
+  clearTimeout(this.changeTimer);this.changeTimer=setTimeout(()=>this.flush(),250);
+};
+// Un'altra finestra ha salvato prodotti (o scorte, con ordini, cassa e resi): si rilegge il catalogo a coda vuota, come dopo
+// un salvataggio sospeso (una variazione ancora in coda comparirebbe due volte), al più ogni 2 secondi: un'importazione di
+// là ne salva centinaia di fila. L'ultima lettura parte comunque dopo l'ultimo messaggio.
+Catalogo.prototype.rileggiAltrove=function(){
+  if(inDemo())return;
+  if(!this.ready){this.dopoPronto=true;return;} // la prima lettura può essere partita prima di quel salvataggio
+  if(this.timerAltrove)return;
+  this.timerAltrove=setTimeout(()=>{this.timerAltrove=null;
+    if(this.flushing||this.pendingWrites?.size||this.salvataggioSospeso){this.rileggiAltrove();return;}
+    // Se non riesce ci pensa load: riprova da solo e lo dice. Prima la pagina teneva prezzi e scorte vecchi senza avvisare.
+    this.altroveAlle=Date.now();this.leggi().catch(()=>this.load());},Math.max(300,(this.altroveAlle||0)+2000-Date.now()));
 };
 // «Ripristina i dati demo»: i prodotti tornano ai valori del database.
 Catalogo.prototype.azzeraDemo=function(){
@@ -444,30 +574,49 @@ Catalogo.prototype.dopoSalvataggi=async function({salvati,scartati,sospeso,error
     this.tentativiSalvataggio=(this.tentativiSalvataggio||0)+1;
     clearTimeout(this.changeTimer);this.changeTimer=setTimeout(()=>this.flush(),attesaRiprova(this.tentativiSalvataggio-1));
   }else{this.salvataggioSospeso=false;this.tentativiSalvataggio=0;this.motivoSalvataggio='';}
+  // S02: la coda nel diario («in riprova» se sospesa); le parti rifiutate ci sono già (scartata).
+  this.salvaCoda();
+  const nomi=l=>[...new Set(l.map(s=>s.nome))],elenco=l=>nomi(l).slice(0,3).map(n=>`«${n}»`).join(', ')+(nomi(l).length>3?' '+t('e altri {n}',{n:nomi(l).length-3}):'');
+  // Modifiche riprese da una finestra chiusa e salvate adesso: partono da sole, quindi si dice di quali prodotti sono. Nel
+  // frattempo il titolare può aver deciso altro (consulente, 27/12/2026).
+  const tornate=salvati.filter(s=>this.riprese?.has(s.id)).map(s=>({nome:this.riprese.get(s.id)}));
+  for(const s of [...salvati,...scartati])this.riprese?.delete(s.id);
+  const riprese=tornate.length?t('Salvate le modifiche ai prodotti rimaste da una finestra chiusa: {elenco}. Controlla che siano ancora giuste.',{elenco:elenco(tornate)}):'';
   let avviso=null;
-  if(scartati.length){
-    // Le modifiche rifiutate tornano subito ai valori del server, poi (se risponde) si rilegge il catalogo.
-    for(const s of scartati){const p=this.data.products.find(x=>x.id===s.id),orig=this.server?.get(s.id);if(p&&orig&&!this.pendingWrites.has(s.id))Object.assign(p,soloCampi(orig));}
+  // Le modifiche rifiutate tornano subito ai valori del server, con sopra ciò che è ancora in coda per quel prodotto (il resto della
+  // stessa modifica può essere sospeso: la pagina teneva il valore rifiutato come se valesse); poi, se risponde, si rilegge.
+  for(const s of scartati){const p=this.data.products.find(x=>x.id===s.id),orig=this.server?.get(s.id);if(!p||!orig)continue;
+    Object.assign(orig,s.attuali);Object.assign(p,soloCampi(conModificheInAttesa([orig],this.pendingWrites)[0]));}
+  // Un valore corretto di nuovo mentre la richiesta era in viaggio non lascia niente di rifiutato: quello nuovo è già in coda.
+  const rifiuti=scartati.filter(s=>s.mancante||Object.keys(s.parte.campi).length||s.parte.movimenti.length);
+  if(rifiuti.length){
     this.render();
-    const elenco=l=>l.slice(0,3).map(s=>`«${s.nome}»`).join(', ')+(l.length>3?' '+t('e altri {n}',{n:l.length-3}):'');
-    const conflitti=scartati.filter(s=>s.conflitto),rifiutati=scartati.filter(s=>!s.conflitto),parti=[];
+    if(!sospeso)await this.load();
+    const riletto=!sospeso&&!this.offline,conflitti=rifiuti.filter(s=>s.conflitto),rifiutati=rifiuti.filter(s=>!s.conflitto),parti=[];
     // Valore cambiato altrove (412): non si salva, si dice il valore attuale e si ricarica il catalogo.
     if(conflitti.length===1)parti.push(frase(conflitti[0].motivo).replace(/^Modifica non salvata:/,t('Modifica di «{nome}» non salvata:',{nome:conflitti[0].nome})));
     else if(conflitti.length)parti.push(t('Modifiche non salvate per {elenco}: valori cambiati altrove nel frattempo.',{elenco:elenco(conflitti)}));
-    if(conflitti.length)parti.push(t('Catalogo ricaricato con i valori attuali.'));
+    if(conflitti.length&&riletto)parti.push(t('Catalogo ricaricato con i valori attuali.'));
     if(rifiutati.length)parti.push(t('Salvataggio non riuscito per {elenco}: {motivi} Ripristinati i valori del database.',{elenco:elenco(rifiutati),motivi:[...new Set(rifiutati.map(s=>frase(s.motivo)))].join(' ')}));
+    if(riprese)parti.push(riprese);
     avviso=[parti.join(' '),{warn:true}];
-    if(!sospeso)await this.load();
   }else if(sospeso&&this.tentativiSalvataggio===1)avviso=[`${t('Le modifiche restano in attesa e verranno salvate appena possibile.')} ${this.motivoSalvataggio}`.trim(),{warn:true}];
-  else if(eraSospeso&&!sospeso&&salvati.length&&!this.pendingWrites?.size)avviso=[t('Server di nuovo raggiungibile: le modifiche in attesa sono state salvate.'),{}];
-  if(avviso)nativeToast(...avviso);
+  else if(eraSospeso&&!sospeso&&salvati.length&&!this.pendingWrites?.size)avviso=[[t('Server di nuovo raggiungibile: le modifiche in attesa sono state salvate.'),riprese].filter(Boolean).join(' '),riprese?{warn:true}:{}];
+  else if(riprese)avviso=[riprese,{warn:true}];
+  // L'avviso sui prodotti ripresi e quello del motore sulle modifiche in attesa si aspettano a vicenda (moduli.js, avvisaDopo): ognuno
+  // chiude il precedente, e all'apertura il primo restava a schermo un attimo.
+  const dopo=riprese?Math.max(0,(window.IshtarModuli?.avvisoAlle??0)+4500-Date.now()):0;
+  if(riprese)this.avvisoAlle=Date.now()+dopo;
+  if(avviso&&dopo)setTimeout(()=>nativeToast(...avviso),dopo);else if(avviso)nativeToast(...avviso);
   this.statoCollegamento();
+  this.riprendi();
 };
 // Avviso fisso e discreto nella pagina Prodotti finché il catalogo non è collegato o ci sono modifiche in attesa, con il motivo.
 Catalogo.prototype.statoCollegamento=function(){
   let el=this.querySelector('.il-collegamento');
   const attesa=this.pendingWrites?.size||0,unisci=(...parti)=>[...parti,t('Nuovo tentativo in corso…')].filter(Boolean).join(' ');
-  const testo=this.offline&&!this.ready?unisci(t('Catalogo non collegato al server: la pagina mostra i dati dimostrativi del browser e le modifiche non vengono salvate.'),this.motivoLettura)
+  const testo=this.offline&&!this.ready?unisci(inDemo()?t('Catalogo non collegato al server: la pagina mostra i dati dimostrativi del browser e le modifiche non vengono salvate.')
+      :t('Catalogo non collegato al server: la pagina mostra i prodotti salvati in questo browser, le modifiche restano in attesa e partono da sole appena il server risponde.'),this.motivoLettura)
     :this.salvataggioSospeso&&attesa?unisci(attesa===1?t('{n} modifica in attesa di salvataggio.',{n:attesa}):t('{n} modifiche in attesa di salvataggio.',{n:attesa}),this.motivoSalvataggio)
     :this.offline?unisci(t('Catalogo non aggiornato: la rilettura dal server non è riuscita.'),this.motivoLettura):'';
   if(!testo||!/^#\/products(\/|$)/.test(location.hash)){el?.remove();return;}

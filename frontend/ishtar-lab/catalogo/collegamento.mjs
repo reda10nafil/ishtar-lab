@@ -19,7 +19,14 @@ export const esitoErrore=(stato,erroriServer=0)=>DA_RIPETERE.includes(stato)||(s
 const normale=v=>v===undefined||v===null?'':v;
 const uguale=(a,b)=>JSON.stringify(normale(a))===JSON.stringify(normale(b));
 const RAPIDI=['price','cost','status','reorder'];
-const vuota=voce=>!Object.keys(voce.campi).length&&!voce.movimenti.length;
+// Valori di partenza che il server accetta per ogni campo (schema.ts, `prima`): oltre, rifiuta tutta la modifica. A server spento un
+// prezzo ritoccato più volte li accumula: si tengono quello da cui si è partiti, il primo provato (se il server è caduto lì, può averlo
+// salvato lui e la risposta si è persa) e gli ultimi.
+const MASSIMO_PRIMA=20;
+const accorcia=prima=>{if(prima.length>MASSIMO_PRIMA)prima.splice(2,prima.length-MASSIMO_PRIMA);};
+// Variazioni che il server accetta in una sola modifica (schema.ts, `movimenti`): le altre partono subito dopo.
+const MASSIMO_MOVIMENTI=200;
+export const vuota=voce=>!Object.keys(voce.campi).length&&!voce.movimenti.length;
 
 // Registra in coda un'azione della pagina Prodotti: prima e dopo sono i valori rapidi del prodotto (sincronizza.mjs).
 // Voce in coda: {campi:{campo:{prima:[…],dopo,inviato?}},movimenti:[{id,differenza,in_arrivo,motivo,inviato?}]}.
@@ -45,6 +52,24 @@ export function registraModifica(coda,id,prima,dopo,nuovoId){
     else voce.movimenti.push({id:nuovoId(),differenza,in_arrivo,motivo});
   }
   if(vuota(voce))coda.delete(id);else coda.set(id,voce);
+}
+
+// Due voci dello stesso prodotto: quella di una finestra chiusa (`sotto`) e quella fatta dopo in questa (`sopra`). Se la seconda
+// parte dai valori della prima, perché la pagina riaperta li mostrava già, sono una voce sola, come se la finestra non si fosse
+// mai chiusa. Tenute separate, la prima partiva dopo la seconda: a server spento un prezzo portato a 15, poi riaperto e corretto
+// a 16, restava 15 (riverifica del 30/12/2026). Due scelte alternative dello stesso campo non si fondono: null, decide il server.
+export function sovrapponi(sotto,sopra){
+  const campi=structuredClone(sotto.campi);
+  for(const [k,c] of Object.entries(sopra.campi)){
+    const s=campi[k];
+    if(!s){campi[k]=structuredClone(c);continue;}
+    if(!uguale(c.prima[0],s.dopo))return null;
+    for(const v of c.prima.slice(1))if(!s.prima.some(x=>uguale(x,v)))s.prima.push(v);
+    accorcia(s.prima);s.dopo=c.dopo;
+    if(c.inviato)s.inviato=true;
+    if(!s.inviato&&uguale(s.dopo,s.prima[0]))delete campi[k];
+  }
+  return {campi,movimenti:structuredClone([...sotto.movimenti,...sopra.movimenti])};
 }
 
 // Catalogo riletto mentre alcune modifiche aspettano ancora di essere salvate: quei campi restano come modificati e le
@@ -75,36 +100,53 @@ function parteRifiutata(e,inviati,partiti,voce){
   return {campi,movimenti};
 }
 
+// I pezzi di una voce, senza i segni di invio.
+const pezzi=(campi,movimenti)=>({campi:Object.fromEntries(Object.entries(campi).map(([k,c])=>[k,{prima:[...c.prima],dopo:c.dopo}])),
+  movimenti:movimenti.map(({id,differenza,in_arrivo,motivo})=>({id,differenza,in_arrivo,motivo}))});
+
 // Invia la coda in ordine. prodotto(id) restituisce la copia più recente nel pannello (per SKU e nome); invia(corpo) salva
 // e restituisce {product} con la scheda aggiornata, oppure lancia un errore con .stato; aggiorna(id,scheda) riallinea
 // subito la copia del pannello. Si ferma al primo errore da ripetere (sospeso) lasciando la coda intatta; di una modifica
 // rifiutata (dato non valido o 412) esce solo la parte rifiutata (parteRifiutata) e il resto riparte subito, con le stesse
 // variazioni. erroriServer conta gli errori interni (500) già ricevuti dalla modifica in testa: oltre
 // LIMITE_ERRORI_SERVER viene scartata.
-export async function svuotaCoda({coda,prodotto,invia,aggiorna=()=>{},erroriServer=0}){
-  const salvati=[],scartati=[];
+// S02 dei salvataggi (27/12/2026): scarta(s) si chiama nello stesso momento in cui la parte rifiutata esce dalla coda, così
+// chi la conserva (catalogo.js) scrive le due cose insieme: prima, chiudendo durante gli invii seguenti, spariva. Vale anche
+// per un prodotto che il catalogo non ha più (mancante). Se il rifiuto prende una variazione di scorte e altro, la voce si
+// rimanda un pezzo alla volta (voce.singola: prima i campi, poi ogni variazione), e si scarta solo ciò che è rifiutato da
+// solo: una variazione già ricevuta dal server, con la risposta persa, veniva dichiarata rifiutata. Dopo un errore interno (500)
+// ripetuto fino al limite ogni pezzo ha un tentativo solo ('ultima'): coi suoi sei a testa, un prodotto che il server non riesce a
+// salvare teneva fermi gli altri fino a un quarto d'ora (riverifica del 30/12/2026).
+// siLegge(): il catalogo risponde? L'errore interno che farebbe scartare una modifica conta solo se si legge: con tutto il database che
+// cade o riparte non è colpa sua, e la coda aspetta.
+export async function svuotaCoda({coda,prodotto,invia,aggiorna=()=>{},scarta=()=>{},siLegge=async()=>true,erroriServer=0}){
+  const salvati=[],scartati=[],rifiuta=s=>{scartati.push(s);scarta(s);};
   while(coda.size){
     const [id,voce]=coda.entries().next().value;
     const base=prodotto(id);
-    if(!base){coda.delete(id);continue;}
-    const corpo={modifica:{id,sku:base.sku,
-      campi:Object.fromEntries(Object.entries(voce.campi).map(([k,c])=>[k,{prima:[...c.prima],dopo:c.dopo}])),
-      movimenti:voce.movimenti.map(({id,differenza,in_arrivo,motivo})=>({id,differenza,in_arrivo,motivo}))}};
+    if(!base){coda.delete(id);rifiuta({id,nome:id,motivo:'',mancante:true,conflitto:false,parte:pezzi(voce.campi,voce.movimenti)});erroriServer=0;continue;}
+    const conCampi=Object.keys(voce.campi).length>0,campi=voce.singola&&!conCampi?{}:voce.campi,movimenti=!voce.singola?voce.movimenti.slice(0,MASSIMO_MOVIMENTI):conCampi?[]:voce.movimenti.slice(0,1);
+    const corpo={modifica:{id,sku:base.sku,...pezzi(campi,movimenti)}};
     // Da qui il server potrebbe avere i valori inviati anche se la risposta non arriva: valgono come partenza per un
     // invio successivo, e le variazioni partite non si sommano più ad altre.
     const inviati={};
-    for(const [k,c] of Object.entries(voce.campi)){c.inviato=true;inviati[k]=c.dopo;if(!c.prima.some(v=>uguale(v,c.dopo)))c.prima.push(c.dopo);}
-    const partiti=new Set(voce.movimenti.map(m=>{m.inviato=true;return m.id;}));
+    for(const [k,c] of Object.entries(campi)){c.inviato=true;inviati[k]=c.dopo;if(!c.prima.some(v=>uguale(v,c.dopo)))c.prima.push(c.dopo);accorcia(c.prima);}
+    const partiti=new Set(movimenti.map(m=>{m.inviato=true;return m.id;}));
     let risposta;
     try{risposta=await invia(corpo);}
     catch(e){
       const stato=e.stato??500;
-      if(esitoErrore(stato,erroriServer)==='riprova')return {salvati,scartati,sospeso:e,erroriServer:erroriServer+(stato===500?1:0)};
+      if(esitoErrore(stato,voce.singola==='ultima'?LIMITE_ERRORI_SERVER:erroriServer)==='riprova')return {salvati,scartati,sospeso:e,erroriServer:erroriServer+(stato===500?1:0)};
+      if(stato===500&&!(await siLegge()))return {salvati,scartati,sospeso:e,erroriServer:0};
       const rifiutata=parteRifiutata(e,inviati,partiti,voce);
+      if(!voce.singola&&rifiutata.movimenti.size&&rifiutata.campi.size+rifiutata.movimenti.size>1){voce.singola=stato===500?'ultima':true;erroriServer=0;continue;}
+      const parte=pezzi(Object.fromEntries([...rifiutata.campi].filter(k=>voce.campi[k]).map(k=>[k,voce.campi[k]])),voce.movimenti.filter(m=>rifiutata.movimenti.has(m.id)));
       for(const k of rifiutata.campi)delete voce.campi[k];
       voce.movimenti=voce.movimenti.filter(m=>!rifiutata.movimenti.has(m.id));
       if(vuota(voce)&&coda.get(id)===voce)coda.delete(id);
-      scartati.push({id,nome:base.name||base.sku,motivo:e.message,conflitto:stato===412});
+      // `attuali`: ciò che il server dice di avere nei campi in conflitto; se non si riesce a rileggere è l'unica copia buona.
+      const attuali=Object.fromEntries((stato===412&&Array.isArray(e.conflitti)?e.conflitti:[]).filter(c=>c.attuale!==undefined&&[...RAPIDI,'stock','incoming'].includes(c.campo)).map(c=>[c.campo,c.attuale]));
+      rifiuta({id,nome:base.name||base.sku,motivo:e.message,conflitto:stato===412,parte,...(Object.keys(attuali).length?{attuali}:{})});
       erroriServer=0;continue;
     }
     // Salvata: resta solo ciò che è cambiato durante l'invio. Un campo inviato e poi cambiato parte dal valore appena

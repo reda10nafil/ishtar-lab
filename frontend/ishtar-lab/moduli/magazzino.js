@@ -256,7 +256,7 @@ export function creaMagazzino(k) {
         const nuovo = reale ? verbaleDa(await api('/conteggio', 'POST', corpo), contate, bozza.nota) : nellaDemo(contate);
         nelBrowser(`${VERBALE}:${modo}`, nuovo); metti(bozzaVuota()); mettiVerbale(nuovo); vai('verbale');
         k.avvisa(T.registrato);
-        if (reale) await window.IshtarCatalog?.leggi?.().catch(() => {}); // il conteggio è già scritto: se la rilettura non riesce la rifà il catalogo
+        if (reale) await window.IshtarCatalog?.leggi?.().catch(() => window.IshtarCatalog.load()); // il conteggio è già scritto: se la rilettura non riesce la rifà il catalogo
       } catch (e) {
         // Niente è stato scritto: le righe in conflitto si ricontano, le altre restano pronte.
         const conflitti = new Map((e.dati?.conflitti ?? []).map(c => [`${c.articolo_id}@${c.deposito_id}`, c.attuale]));

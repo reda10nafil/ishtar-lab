@@ -346,7 +346,7 @@ export function installaFinanza(moduli) {
     try {
       if (reale()) await moduli.salvaOra();
       if (file) await inviaFile(moduli, id, file); else await togliFile(moduli, id);
-      if (reale()) await moduli.carica([adattatoreSpese]);
+      if (reale()) await moduli.rileggi([adattatoreSpese]);
       else cambia(s => { const x = (s.expenses || []).find(v => String(v.id) === String(id)); if (x) { x.file = file ? { name: file.name, type: file.type, size: file.size } : null; x.receipt = Boolean(file); } });
       riuscita = true;
       moduli.avviso(messaggio);

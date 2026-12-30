@@ -5,7 +5,7 @@
 // database e quanti ne sono stati letti, per l'avviso di People e Segments (con `tutte=1` il server li manda tutti).
 // Testi con t() (fase 2, lingue): inglese in lingua/testi/moduli-clienti.mjs. Il tag 'Stockist' e i valori per il
 // server non si traducono.
-import { divisoNome, unitoNome, ms, campiCambiati, NonSupportato } from './motore.mjs';
+import { divisoNome, unitoNome, ms, campiCambiati, uguali, NonSupportato } from './motore.mjs';
 import { t } from '../lingua/lingua.mjs';
 
 export const daServer = c => ({
@@ -22,6 +22,14 @@ export const daServer = c => ({
   tags: [...(c.rivenditore ? ['Stockist'] : []), ...(c.gruppi || []).map(g => g.nome)],
 });
 
+// Delle etichette il database registra solo quella dei rivenditori; le altre vengono dai gruppi, che da qui non si modificano.
+// Una etichetta scritta a mano spariva alla rilettura senza che nessuno lo dicesse (riverifica di S02, 30/12/2026).
+const eRivenditore = tag => /^(stockist|wholesale|rivenditore)$/i.test(tag);
+const libere = x => (x?.tags || []).filter(tag => !eRivenditore(tag)).map(String).sort();
+// La pagina mette da sola «New» a ogni cliente che nasce: non è scritta a mano.
+const scritteAMano = x => libere(x).filter(tag => tag !== 'New');
+const NIENTE_ETICHETTE = () => t('Le etichette non si cambiano da qui: il database tiene quella dei rivenditori e i gruppi del cliente.');
+
 export function versoServer(x) {
   const { nome, cognome } = divisoNome(x.name);
   return {
@@ -29,7 +37,7 @@ export function versoServer(x) {
     nome: nome || String(x.email ?? '').split('@')[0] || 'Cliente',
     cognome,
     newsletter: !!x.consent,
-    rivenditore: (x.tags || []).some(tag => /^(stockist|wholesale|rivenditore)$/i.test(tag)),
+    rivenditore: (x.tags || []).some(eRivenditore),
   };
 }
 
@@ -40,6 +48,7 @@ export default {
   chiave: 'customers',
   gruppo: 'commercio',
   etichetta: t('clienti'),
+  derivati: ['priorOrders', 'priorSpent', 'since'],
   // Le carte regalo legano il destinatario per email: si rileggono quando cambiano i clienti.
   rileggi: ['giftcards'],
   async carica(api) {
@@ -49,9 +58,13 @@ export default {
     return clienti.map(daServer);
   },
   async crea(x, { api, avviso }) {
-    const id = (await api('/api/m/clienti', 'POST', versoServer(x))).id;
+    // La nota si può scrivere sulla scheda prima che la creazione parta (un altro salvataggio in corso, «Invia» di una creazione
+    // in attesa): viaggia con lei, altrimenti la rilettura la cancellava.
+    const note = String(x.note ?? '').slice(0, 2000);
+    const id = (await api('/api/m/clienti', 'POST', { ...versoServer(x), ...(note.trim() ? { note } : {}) })).id;
     // S01b dei salvataggi (27/12/2026): l'avviso dice «Cliente aggiunto», quindi parte solo dopo la risposta del server.
     if (String(x.city ?? '').trim()) avviso?.(t('Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.'));
+    if (scritteAMano(x).length) avviso?.(NIENTE_ETICHETTE());
     return id;
   },
   async aggiorna(prima, dopo, { api, avviso }) {
@@ -60,7 +73,11 @@ export default {
     if (cambiati.includes('name')) { corpo.nome = s.nome; corpo.cognome = s.cognome; }
     if (cambiati.includes('email')) corpo.email = s.email;
     if (cambiati.includes('consent')) corpo.newsletter = s.newsletter;
-    if (cambiati.includes('tags')) corpo.rivenditore = s.rivenditore;
+    if (cambiati.includes('tags')) {
+      if (s.rivenditore !== versoServer(prima).rivenditore) corpo.rivenditore = s.rivenditore;
+      // Anche un secondo nome dell'etichetta dei rivenditori («wholesale» a chi è già «Stockist») non cambia niente.
+      if (corpo.rivenditore === undefined || !uguali(libere(prima), libere(dopo))) avviso(NIENTE_ETICHETTE());
+    }
     if (cambiati.includes('note')) corpo.note = String(dopo.note ?? '').slice(0, 2000);
     if (cambiati.includes('city')) avviso(t('La città si salva aggiungendo un indirizzo al cliente: non è stata modificata.'));
     const ignorati = cambiati.filter(k => !['name', 'email', 'consent', 'tags', 'note', 'city', 'priorOrders', 'priorSpent', 'since'].includes(k));

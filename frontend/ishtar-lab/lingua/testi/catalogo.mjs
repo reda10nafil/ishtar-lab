@@ -160,6 +160,10 @@ export const EN = {
   "Catalogo ricaricato: ripetere l'importazione.": 'Catalogue reloaded: run the import again.',
   'Scegli CSV inventario': 'Choose inventory CSV',
   // Collegamento al server e salvataggi in coda
+  'Catalogo non collegato al server: la modifica resta in attesa e parte da sola appena il server risponde.': 'Catalogue not connected to the server: the change is pending and goes out by itself as soon as the server responds.',
+  'Catalogo non collegato al server: la pagina mostra i prodotti salvati in questo browser, le modifiche restano in attesa e partono da sole appena il server risponde.':
+    'Catalogue not connected to the server: the page shows the products saved in this browser; changes stay pending and go out by themselves as soon as the server responds.',
+  'Salvate le modifiche ai prodotti rimaste da una finestra chiusa: {elenco}. Controlla che siano ancora giuste.': 'Saved the product changes left by a closed window: {elenco}. Check that they are still right.',
   'Catalogo non collegato al server: la modifica non è stata salvata.': 'Catalogue not connected to the server: the change was not saved.',
   'In «Dati demo» il catalogo vero non si tocca: per creare, importare o modificare la scheda di un prodotto passa a «Dati reali».': 'In “Demo data” the real catalogue isn’t touched: switch to “Real data” to create, import or edit a product.',
   'Azione dimostrativa: scorte e prezzi reali del catalogo non sono stati modificati.': 'Demo action: real catalogue stock and prices were not changed.',
@@ -486,6 +490,8 @@ export const EN = {
   'Annullare la modifica in blocco «{azione}»?': 'Undo the bulk edit “{azione}”?',
   'I valori scritti tornano a quelli di prima dove nessuno li ha cambiati dopo; una conferma dei prezzi si ritira se nessuno ha pubblicato il prodotto o confermato di nuovo. Il resto resta ed è indicato nel resoconto.': 'The values written go back to the earlier ones where nobody changed them afterwards; a price confirmation is withdrawn if nobody published the product or confirmed it again. Everything else stays and is shown in the report.',
   'Modifica annullata. Prodotti ripercorsi: {n}; lasciati in tutto o in parte: {lasciate}.': 'Edit undone. Products gone through: {n}; left in full or in part: {lasciate}.',
+  // S02 dei salvataggi: voce della coda di una finestra chiusa per un prodotto che non c'è più.
+  'Il prodotto non c’è più nel catalogo.': 'The product is no longer in the catalog.',
 };
 
 export const IT = {

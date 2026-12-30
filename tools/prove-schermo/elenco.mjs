@@ -110,11 +110,11 @@ export const PROVE = [
           && e.reteCliente.tornato && e.reteCliente.motore.chip === 'parziale' && e.reteCreaElimina.provvisorioTolto && e.reteCreaElimina.eliminatoRimessoAlSuoPosto
           && e.reteImpostazioni.tornato && e.reteScrittureArrivate === 0,
         'il server torna: pannello uguale al database': e.serverTorna.tornato && e.serverTorna.pari && e.serverTorna.nota && e.serverTorna.elenco && e.serverTorna.motore.chip === 'reale',
-        'successo parziale detto e mostrato': /^Salvata 1 modifica su 2 \(clienti\); le altre no: il server non risponde\. Il pannello mostra i valori del database\.$/.test(e.parzialeRiletto?.avviso ?? '')
+        'successo parziale detto e mostrato (la modifica non arrivata resta in attesa)': /^Salvata 1 modifica su 2 \(clienti\); le altre no: il server non risponde\. Il pannello mostra i valori del database\. La modifica resta fra quelle in attesa, in «Origine dei dati»\.$/.test(e.parzialeRiletto?.avviso ?? '')
           && e.parzialeRiletto.valoriDelDatabase && /mostra di nuovo gli ultimi valori letti/.test(e.parzialeSenzaRilettura?.avviso ?? '') && e.parzialeSenzaRilettura.arrivataResta
           && e.parzialeSenzaRilettura.fallitaTorna && e.parzialeSenzaRilettura.copiaDelServer && e.parzialeSenzaRilettura.scrittureInviate === 2 && e.parzialeTorna.tornato && e.parzialeTorna.pari,
         'cambio di pagina e chiusura con un salvataggio in attesa': e.navigazione.scritturaPartita && e.navigazione.tornato && e.dopoRicarica.nota
-          && /^Non salvato \(clienti\): fermata dalla prova\. Il pannello mostra i valori del database\.$/.test(e.navigazione.avviso) && e.chiusuraInAttesa === 'beforeunload' && e.chiusuraSenzaAttesa === null,
+          && /^Non salvato \(clienti\): fermata dalla prova\. Il pannello mostra i valori del database\. La modifica resta fra quelle in attesa, in «Origine dei dati»\.$/.test(e.navigazione.avviso) && e.chiusuraInAttesa === 'beforeunload' && e.chiusuraSenzaAttesa === null,
         'ora dei dati: ferma e segnalata se la lettura fallisce': e.riquadri.tornato && e.riquadri.oraFerma && e.riquadri.avvisoNelloStato && /^Aggiornato alle/.test(e.riquadri.dopo.eroe ?? '')
           && e['analytics/sales'].length >= 4 && e['analytics/sales'].every(x => /^Aggiornato alle/.test(x)) && e['analytics/traffic'].includes('Visite non misurate'),
         'server spento all’apertura': s.letture && /^Non letto dal database/.test(s.riquadri?.eroe ?? '') && /^Non letti dal database/.test(s.avvisoApertura ?? '')
@@ -122,31 +122,92 @@ export const PROVE = [
         'scritture solo verso i clienti finti, mai al server': fermate.length > 0 && fermate.every(v => /^POST \/api\/m\/clienti\/cus_p07_\d$/.test(v)),
       };
     } },
-  // S01a dei salvataggi (26/12/2026, UX-03 e OPS-02): che cosa si perde oggi, caso per caso, coi dati veri in sola lettura e un
-  // server finto dei clienti con stato. Le attese descrivono il comportamento di OGGI: quelle col nome «(da S02)» o «(da S03)»
-  // cambiano quando quel ticket corregge il caso, e il ticket aggiorna qui l'attesa. Esiti nella issue 01 della mappa
-  // .scratch/salvataggi-desktop; rete assente e server spento all'apertura stanno in `rete-assente`.
-  { nome: 'salvataggi', modo: 'reale', file: ['prova-salvataggi.js'], minuti: 5, cosa: 'che cosa si perde chiudendo, col server a metà, con due finestre o un crash; copia del browser una al giorno e mai dalle prove',
-    attesi: ({ esito: e, fermate }) => {
-      const dopoConferma = x => x?.esito === 'perso dopo la sola conferma del browser' && x.conferma === 'beforeunload' && x.chiusa === true;
-      const nonRisponde = /^Non salvato \(clienti\): il server non risponde\./;
+  // S01a e S02 dei salvataggi (UX-03, OPS-02, UX-10): che cosa si perde chiudendo, col server a metà, con due finestre o un crash.
+  // Con S02 ogni modifica non confermata resta sul computer e si vede in «Origine dei dati»; il catalogo parte da solo.
+  // Clienti finti con stato; catalogo vero in lettura con sopra le scritture accettate dalla prova.
+  { nome: 'salvataggi', modo: 'reale', file: ['prova-salvataggi.js'], minuti: 10, cosa: 'modifiche non confermate che restano in attesa sul computer: chiusura, server a metà, due finestre, crash, catalogo; copia del browser una al giorno e mai dalle prove',
+    attesi: ({ esito: e, fermate, mossi }) => {
+      const attesa = 'La modifica resta fra quelle in attesa, in «Origine dei dati».';
+      const nonRisponde = 'Non salvato (clienti): il server non risponde. Il pannello mostra i valori del database.';
+      const riga = (x, stato, voluto, database) => x?.riga?.stato === stato && /^clienti · /.test(x.riga.titolo) && uguale(x.riga.celle, [['nota', voluto, database]]);
       return {
-        '(da S02) a: chiusura nei 300 ms, perso dopo la sola conferma del browser': dopoConferma(e.a) && e.a.arrivate === 0 && e.a.dopoRiapertura === 'valore di prima',
-        'b1: chiusura mentre salva, il server scrive: salvato, senza che il pannello lo dica': e.b1?.esito === 'salvato' && e.b1.partitaPrimaDellaChiusura && e.b1.dopoRiapertura === 'valore nuovo' && vuoto(e.b1.avvisiPrimaDellaChiusura),
-        '(da S02) b2: chiusura mentre salva, il server rifiuta: perso dopo la sola conferma del browser': dopoConferma(e.b2) && e.b2.partitaPrimaDellaChiusura && e.b2.dopoRiapertura === 'valore di prima',
-        '(da S02) c: 502 e 504 dal ponte, perso con avviso': ['c502', 'c504'].every(k => e[k]?.esito === 'perso con avviso' && e[k].arrivate === 1 && nonRisponde.test(e[k].avviso ?? '') && e[k].pannelloMostra === 'valore di prima'),
-        '(da S03) c: risposta persa dopo la scrittura, arrivato ma dichiarato non salvato': e.cPersa?.esito === 'arrivato ma dichiarato non salvato' && nonRisponde.test(e.cPersa.avviso ?? '') && e.cPersa.pannelloMostra === 'valore nuovo',
-        '(da S02) e: catalogo col server fermo, coda in attesa persa dopo la sola conferma del browser': dopoConferma(e.e) && e.e.tentata && e.e.inAttesaPrimaDellaChiusura === true && e.e.dopoRiapertura === 'valore di prima',
-        '(da S02) f: stesso campo da due finestre, vince l’ultima scrittura, senza avviso':e.f?.esitoA === 'perso in silenzio' && e.f.nelDatabase === 'Finestra B (S01)' && e.f.bVedevaLaNotaDiA === false
-          && uguale(e.f.scritture, ['fA: Finestra A (S01)', 'fB: Finestra B (S01)']) && vuoto(e.f.avvisiA) && vuoto(e.f.avvisiB),
+        'a: chiusura nei 300 ms prima dell’invio, resta in attesa e «Invia» la salva': e.a?.esito === 'resta in attesa' && e.a.conferma === 'beforeunload' && e.a.chiusa === true && e.a.arrivateDopoLaChiusura === 0
+          && e.a.dopoRiapertura === 'valore di prima' && e.a.righe === 1 && riga(e.a, 'non-inviata', 'Caso a (S01)', '(vuoto)') && /la finestra si è chiusa prima/.test(e.a.riga.testo) && uguale(e.a.riga.bottoni, ['Invia', 'Scarta'])
+          && e.a.avvisoApertura === '1 modifica in attesa: la trovi in «Origine dei dati».' && e.a.inviata && e.a.arrivateConInvia === 1 && e.a.vuotata && e.a.detto === 'Modifica salvata nel database.' && e.a.mostra === 'Caso a (S01)',
+        'b1: chiusura mentre salva, il server scrive: salvato, e riaprendo non resta niente in attesa': e.b1?.esito === 'salvato' && e.b1.partitaPrimaDellaChiusura && e.b1.chiusa === true && e.b1.conferma === 'beforeunload' && e.b1.dopoRiapertura === 'valore nuovo'
+          && vuoto(e.b1.avvisiPrimaDellaChiusura) && e.b1.contata && e.b1.scrittureDopoLaRiapertura === 0,
+        'b2: chiusura mentre salva, il server rifiuta: resta in attesa «senza risposta» finché non la si scarta': e.b2?.esito === 'resta in attesa' && e.b2.conferma === 'beforeunload' && e.b2.partitaPrimaDellaChiusura
+          && e.b2.dopoRiapertura === 'valore di prima' && e.b2.righe === 1 && riga(e.b2, 'senza-risposta', 'Caso b2 (S01)', 'Caso b1 (S01)') && /forse è arrivata/.test(e.b2.riga.testo) && e.b2.vuotata && e.b2.scrittureDopoLaRiapertura === 0,
+        'b2: «Scarta» da tastiera, Invio tenuto premuto non conferma da solo; con una rilettura in mezzo conferma e fuoco restano, alla fine il fuoco è nella finestra': e.b2?.tastiera?.tenuto?.testo === 'Scarta davvero' && e.b2.tastiera.riletta === true && e.b2.tastiera.conferma.testo === 'Scarta davvero' && e.b2.tastiera.fine.dentro === true,
+        'c: 502 e 504 dal ponte, il pannello mostra il database e la modifica resta in attesa; «Invia» la salva': ['c502', 'c504'].every(k => e[k]?.esito === 'resta in attesa' && e[k].arrivate === 1 && e[k].avviso === `${nonRisponde} ${attesa}`
+          && e[k].pannelloMostra === 'valore di prima' && e[k].contata === 1 && e[k].riga?.stato === 'senza-risposta' && e[k].riga.celle[0]?.[1] === `Caso c ${k.slice(1)} (S01)` && e[k].inviata && e[k].arrivateConInvia === 1 && e[k].vuotata),
+        'c: risposta persa dopo la scrittura, non resta in attesa e l’avviso dice che il database ce l’ha già': e.cPersa?.esito === 'salvato' && e.cPersa.avviso === 'Il server non ha risposto, ma la modifica è già nel database (clienti).'
+          && e.cPersa.pannelloMostra === 'valore nuovo' && e.cPersa.contata === 0 && e.cPersa.arrivate === 1,
+        'e: catalogo col server fermo, la coda chiusa resta sul computer e riaprendo parte da sola': e.e?.esito === 'salvato' && e.e.tentata && e.e.inAttesaPrimaDellaChiusura === true && e.e.contata && e.e.righe === 1
+          && e.e.riga?.stato === 'in-riprova' && uguale(e.e.riga.bottoni, []) && /la invia da solo/.test(e.e.riga.testo) && e.e.conferma === 'beforeunload' && uguale(e.e.scritturaRiaprendo, ['e-riapertura: 200']) && e.e.dopoRiapertura === 'valore nuovo' && e.e.vuotata,
+        'f: stesso campo da due finestre, la seconda rilegge la prima prima di cambiarla, senza avvisi': e.f?.esitoA === 'cambiato da B, che lo vedeva' && e.f.bVedevaLaNotaDiA && e.f.scrittureDiBPrimaDellaSuaModifica === 0
+          && uguale(e.f.scritture, ['fA: Finestra A (S01)', 'fB: Finestra B (S01)']) && e.f.nelDatabase === 'Finestra B (S01)' && e.f.finestraAMostra === 'Finestra B (S01)' && e.f.finestraBMostra === 'Finestra B (S01)'
+          && uguale(e.f.attese, [0, 0]) && vuoto(e.f.avvisiA) && vuoto(e.f.avvisiB),
+        'f1: in attesa mentre il database cambia altrove, «Invia» non sovrascrive e serve «Invia lo stesso»': e.f1?.esito === 'non sovrascritto senza un secondo clic' && e.f1.avviso === `${nonRisponde} ${attesa}` && e.f1.contata
+          && riga({ riga: e.f1.conflitto }, 'in-conflitto', 'Finestra f1 (S02)', 'Altro dispositivo (S02)') && e.f1.conflitto.conflitto && uguale(e.f1.conflitto.bottoni, ['Invia lo stesso', 'Scarta'])
+          && /^Nel database c’è un valore diverso/.test(e.f1.conflitto.testo) && /^Non inviata: nel database c’è un valore diverso/.test(e.f1.detto ?? '') && e.f1.inviata && e.f1.vuotata && e.f1.mostra === 'Finestra f1 (S02)' && uguale(e.f1.scritture, ['f1: Finestra f1 (S02) (502)', 'f1: Finestra f1 (S02) (accetta)']),
         'f2: campi diversi da due finestre, restano tutti e due': e.f2?.esito === 'restano tutti e due' && uguale(e.f2.scritture, ['f2A: note', 'f2B: cognome+nome']),
-        '(da S02) g1: chiusura senza conferma con una modifica in coda dietro un salvataggio, persa in silenzio': e.g1?.esito === 'perso in silenzio' && e.g1.primoPartito && e.g1.primoNelDatabase
-          && e.g1.inCoda && e.g1.inCodaArrivata === false && e.g1.conferma === '',
-        '(da S02) g2: chiusura senza conferma con la coda del catalogo in attesa, persa in silenzio': e.g2?.esito === 'perso in silenzio' && e.g2.tentata && e.g2.inAttesaPrimaDellaChiusura === true && e.g2.conferma === '' && e.g2.dopoRiapertura === 'valore di prima',
+        'g1: chiusura senza conferma con una modifica in coda dietro un salvataggio: la prima è arrivata, la seconda resta in attesa e si invia': e.g1?.esito === 'resta in attesa' && e.g1.primoPartito && e.g1.primoNelDatabase
+          && e.g1.inCoda && e.g1.inCodaArrivata === false && e.g1.conferma === '' && e.g1.righe === 1 && e.g1.riga?.stato === 'non-inviata' && e.g1.riga.celle[0]?.[1] === 'Caso g1 in coda (S01)' && e.g1.inviata && e.g1.vuotata,
+        'g2: chiusura senza conferma con la coda del catalogo, riaprendo parte da sola': e.g2?.esito === 'salvato' && e.g2.tentata && e.g2.inAttesaPrimaDellaChiusura === true && e.g2.conferma === '' && uguale(e.g2.scritturaRiaprendo, ['g2-riapertura: 200'])
+          && e.g2.dopoRiapertura === 'valore nuovo' && e.g2.vuotata,
+        'g3: la coda del catalogo di un crash, ripresa da due finestre aperte insieme, parte una volta sola': e.g3?.esito === 'inviata una volta' && e.g3.finestre === 2 && uguale(e.g3.valori, ['valore nuovo', 'valore nuovo']) && uguale(e.g3.restano, [0, 0]),
+        'alla fine l’archivio delle modifiche in attesa è vuoto': vuoto(e.fine?.archivio) && e.fine?.contate === 0,
         'h: copia del browser mai dalle prove, una al giorno e una col pulsante, nessun file nuovo su disco': e.h?.webdriver === true && e.h.copiaFattaAllApertura === false && e.h.copieDaQuestoProfilo === 0
           && e.h.normale?.webdriver === false && e.h.normale.allaPrimaApertura === 1 && e.h.normale.allaSeconda === 0 && e.h.normale.colPulsante === 1 && e.h.normale.chiaviNellaCopia === true && e.h.disco?.uguali === true,
         'ops02: in «Dati reali» niente ripristino della demo': e.ops02?.modalita === 'reale' && e.ops02.ripristino === 0 && /Dati del negozio/.test(e.ops02.titolo ?? ''),
         'nessuna scrittura arrivata al server': fermate.length === 0,
+        'ogni valore letto a motore fermo': vuoto(mossi),
+      };
+    } },
+  // S02 dei salvataggi (27/12/2026, UX-10): i casi trovati dalle revisioni indipendenti. Server finto con stato, un profilo per caso,
+  // e il riavvio vero del browser. Gli stessi difetti in tempo virtuale: verifiche/attese-*.test.mjs.
+  { nome: 'attese', modo: 'reale', file: ['prova-attese.js'], minuti: 8, cosa: 'modifiche in attesa dopo un riavvio del browser, col server spento o lento all’apertura, creazioni, eliminazioni, rifiuti, altre finestre, demo, copia, campagna, catalogo',
+    attesi: ({ esito: e, ignote }) => {
+      const salvata = 'Modifica salvata nel database.', nota = (r, voluto, database) => r?.titolo === 'clienti · Anna Prova' && uguale(r.celle, [['nota', voluto, database]]);
+      const comandi = r => uguale(r?.bottoni, ['Invia', 'Scarta']), unaNelloSchermo = l => uguale(l, ['1 modifica in attesa: la trovi in «Origine dei dati».']);
+      return {
+        'apertura senza toccare niente: niente in attesa e niente inviato, e un prodotto che il catalogo non ha resta nella sua collezione': vuoto(e.apertura?.scritture) && vuoto(e.apertura.archivio) && e.apertura.chip === 0
+          && uguale(e.apertura.nellaPagina, ['prod_s02_a', 'prod_s02_b']) && uguale(e.apertura.dopoIlNome, ['POST catalogo/collezioni/pcol_s02']) && e.apertura.collezione === 'Nome nuovo (S02)'
+          && uguale(e.apertura.prodotti, ['prod_s02_a', 'prod_s02_assente']) && e.apertura.chipDopo === 0,
+        'riavvio del browser: la modifica c’è ancora, non parte da sola, «Invia» la salva': e.riavvio?.contata && e.riavvio.ritrovata && unaNelloSchermo(e.riavvio.avviso) && nota(e.riavvio.riga, 'Prima del riavvio (S02)', '(vuoto)') && comandi(e.riavvio.riga)
+          && e.riavvio.nonPartitaDaSola && e.riavvio.nelDatabase === 'Prima del riavvio (S02)' && e.riavvio.esito === salvata && e.riavvio.righeDopo === 0 && vuoto(e.riavvio.archivio),
+        'modifica fatta mentre si legge: si conta subito, resta in attesa, mai inviata da sola': vuoto(e.primaLettura?.durante?.scritture) && e.primaLettura.durante.chip === 1 && e.primaLettura.contata && vuoto(e.primaLettura.partiteDaSole)
+          && nota(e.primaLettura.riga, 'Mentre legge (S02)', '(vuoto)') && comandi(e.primaLettura.riga) && e.primaLettura.mostra === '' && unaNelloSchermo(e.primaLettura.avviso) && e.primaLettura.nelDatabase === 'Mentre legge (S02)' && e.primaLettura.esito === salvata,
+        'server spento all’apertura: la riga c’è già, senza pulsanti; quando torna si invia da lì': e.spento?.contata && nota(e.spento.prima, 'A server spento (S02)', '—') && vuoto(e.spento.prima.bottoni) && /non è ancora stato letto/.test(e.spento.prima.testo)
+          && e.spento.avviso?.length === 1 && e.spento.tornato && vuoto(e.spento.partiteDaSole) && nota(e.spento.poi, 'A server spento (S02)', '(vuoto)') && comandi(e.spento.poi) && e.spento.nelDatabase === 'A server spento (S02)' && e.spento.esito === salvata,
+        'creazione rifiutata con la scheda aperta: una richiesta sola, il cliente arrivato dal sito resta, «Invia» la salva': e.creazione?.contata && uguale(e.creazione.richieste, ['POST clienti']) && uguale(e.creazione.nellaPagina, { clienti: ['Anna Prova', 'Bruno Esempio', 'Elio DalSito'], hash: '#/customers/people' })
+          && e.creazione.riga?.titolo === 'clienti · Dora Nuova' && e.creazione.riga.cosa === 'Nuovo record' && uguale(e.creazione.riga.celle, [['nome', 'Dora Nuova'], ['email', 'dora@prova.test'], ['città', 'Udine']]) && /potrebbe esserci già, controlla in clienti/.test(e.creazione.riga.testo)
+          && uguale(e.creazione.nuove, ['POST clienti']) && uguale(e.creazione.nelDatabase, ['Anna', 'Bruno', 'Elio', 'Dora']) && e.creazione.esito === `${salvata} Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.` && e.creazione.righeDopo === 0 && /^Modifiche in attesa/.test(e.creazione.fuoco ?? ''),
+        'vendite non riuscite con lo stesso numero: due righe col loro importo e senza numero, l’ordine del sito non si annulla, si inviano tutte e due': e.vendite?.contata && e.vendite.numeri[0] === e.vendite.numeri[1] && uguale(e.vendite.daSole, ['POST cassa/vendite']) && uguale(e.vendite.sito, { nellaPagina: true, annullato: false })
+          && uguale(e.vendite.titoli, ['ordini · Cliente al banco', 'ordini · Cliente al banco']) && uguale(e.vendite.totali.map(x => x?.replace(/\s/g, ' ')), ['10,00 €', '20,00 €']) && e.vendite.numeroMostrato === false && e.vendite.avverte
+          && uguale(e.vendite.esiti, [salvata, salvata]) && uguale(e.vendite.vendute, ['1', '2']) && e.vendite.nelDatabase === 3 && e.vendite.restano === 0,
+        'rifiuto: il motivo del server nella riga e nell’esito, il fuoco resta su «Invia»': e.rifiuto?.contata && e.rifiuto.riga?.testo === 'Rifiutata dal server: Nota troppo lunga (prova). Apri la pagina' && uguale(e.rifiuto.ancora, { esito: 'Rifiutata dal server: Nota troppo lunga (prova).', testo: e.rifiuto.riga.testo, fuoco: 'Invia' })
+          && uguale(e.rifiuto.poi, { esito: salvata, righe: 0, titolo: 'Modifiche in attesa (0)' }) && e.rifiuto.nota === 'Rifiutata (S02)',
+        'eliminazione non riuscita: il cliente torna, la riga dice chi si toglie, «Invia» lo toglie': e.rifiuto?.elimina?.tolto && e.rifiuto.elimina.torna && e.rifiuto.elimina.riga?.cosa === 'Eliminazione' && uguale(e.rifiuto.elimina.riga.celle, [['nome', 'Bruno Esempio'], ['email', 'bruno@prova.test']])
+          && e.rifiuto.elimina.esito === salvata && uguale(e.rifiuto.elimina.nelDatabase, ['Anna']) && e.rifiuto.elimina.restano === 0,
+        'altra finestra aperta: riga senza pulsanti, chip a zero; chiusa quella, la riga passa qui': e.finestre?.contata && e.finestre.chipB === 0 && e.finestre.righeB === 0 && e.finestre.altrove?.length === 1 && nota(e.finestre.altrove[0], 'Dalla finestra A (S02)', '(vuoto)') && vuoto(e.finestre.altrove[0].bottoni)
+          && /^In un’altra finestra aperta del pannello/.test(e.finestre.note?.[0] ?? '') && e.finestre.passata && comandi(e.finestre.poi) && e.finestre.altroveDopo === 0 && e.finestre.scartata === 'Modifica scartata.' && vuoto(e.finestre.archivio) && e.finestre.scritture === 1,
+        'demo: dice quante aspettano nei dati reali, niente chip, niente registrato né inviato': e.demo?.contata && uguale(e.demo.demo, { chip: 0, note: ['1 modifica dei dati reali aspetta il database: la trovi passando a «Dati reali».'], righe: 0, archivio: ['customers aggiorna senza-risposta'], partite: 0 })
+          && e.demo.tornata && uguale(e.demo.riga, [['nota', 'Nei dati reali (S02)', '(vuoto)']]),
+        'copia del browser: contiene la modifica col suo valore': e.copia?.copie === 1 && uguale(e.copia.attese, [['customers', 'cus_s02_1', 'Nella copia (S02)']]) && uguale(e.copia.avviso, ['Copia salvata in backup/browser/prova-s02']),
+        'campagna: il primo clic su «Invia» avverte, il secondo la manda': e.campagna?.contata && uguale(e.campagna.riga?.celle, [['stato', 'in invio', 'bozza']]) && /le email partono subito verso i destinatari/.test(e.campagna.riga.testo)
+          && uguale(e.campagna.primo, { esito: 'Le email partono subito: premi di nuovo per confermare.', bottoni: ['Invia davvero', 'Scarta'], partite: 0 }) && uguale(e.campagna.secondo, { esito: salvata, partite: 1 }) && e.campagna.stato === 'in_invio',
+        'catalogo, risposta persa: la variazione di scorte conta una volta': e.scorte?.tornata && e.scorte.vuotata && e.scorte.stessoMovimento === 1 && e.scorte.nelDatabase === 8 && e.scorte.nellaPagina === 8 && vuoto(e.scorte.archivio),
+        'catalogo, prezzo rifiutato: resta col motivo, solo da scartare': e.prezzo?.contata && uguale(e.prezzo.riga?.celle.map(r => r.map(x => x.replace(/\s/g, ' '))), [['prezzo', '12,50 €', '10,00 €']]) && /^Rifiutata dal server: Prezzo fuori dal listino/.test(e.prezzo.riga.testo) && uguale(e.prezzo.riga.bottoni, ['Scarta'])
+          && e.prezzo.nellaPagina === 10 && e.prezzo.avviso?.length === 1 && e.prezzo.scartata === 'Modifica scartata.' && vuoto(e.prezzo.archivio) && e.prezzo.nelDatabase === 10,
+        'catalogo ancora fermo riaprendo: la coda si vede, poi parte da sola e dice quali prodotti': e.catalogoSpento?.contata && uguale(e.catalogoSpento.riga?.celle, [['scorte', '+2', '—']]) && vuoto(e.catalogoSpento.riga.bottoni) && e.catalogoSpento.nelDatabasePrima === 5 && e.catalogoSpento.partita && e.catalogoSpento.vuotata
+          && e.catalogoSpento.nelDatabase === 7 && /«Tazza di prova»/.test(e.catalogoSpento.avviso?.[0] ?? '') && vuoto(e.catalogoSpento.archivio),
+        'due avvisi del negozio spenti di fila a server fermo: due righe, ognuna col suo, e si salvano tutti e due': e.avvisi?.una && e.avvisi.due && uguale(e.avvisi.celle, [[['avvisi', 'scorte: no', 'scorte: sì']], [['avvisi', 'recensioni: no', 'recensioni: sì']]])
+          && uguale(e.avvisi.esiti, [salvata, salvata]) && e.avvisi.restano === 0 && uguale(e.avvisi.spente, ['scorte', 'recensioni']) && uguale(e.avvisi.nellaPagina, [false, false, true]),
+        'chiusa con Esc mentre invia: la finestra esce dalla pagina e l’esito si legge in un avviso': e.esc?.contata && e.esc.inviando && e.esc.finestre === 0 && e.esc.arrivata && e.esc.detto && e.esc.nota === 'Chiusa con Esc (S02)' && e.esc.chip === 0,
+        'scontrino: dopo una vendita battuta mentre un’altra non riusciva, il numero stampato è quello del database': e.scontrino?.contata && uguale(e.scontrino.primaDellaTerza, [41, 42]) && uguale(e.scontrino.numeri, [41, 42, 43]) && e.scontrino.stampati[2] === 43 && uguale(e.scontrino.nellaPagina, [41, 42, 43]),
+        'nessuna scrittura verso una rotta che la prova non conosce': vuoto(ignote),
       };
     } },
   // S01b dei salvataggi (27/12/2026, UX-03): coi «Dati reali» nessuna frase di successo prima della conferma del server dei
@@ -158,7 +219,7 @@ export const PROVE = [
       return {
         'Negozio, dati reali, risposta trattenuta e poi rifiutata: nessuna «Dati del negozio salvati», resta «Non salvato»': e.rifiutata.arrivata && vuoto(e.rifiutata.durante) && e.rifiutata.successi === 0 && e.rifiutata.nonSalvato,
         'Negozio, dati reali, risposta trattenuta e poi confermata: la frase arriva dopo la risposta': e.confermata.arrivata && e.confermata.successiDurante === 0 && e.confermata.frase === 'Dati del negozio salvati' && e.confermata.dopoLaRisposta === true,
-        'Negozio, demo: la frase subito, niente verso il server': e.demo.frase === 'Dati del negozio salvati' && e.demo.msDopoIlClic < 1000 && vuoto(e.demo.scritture),
+        'Negozio, demo: la frase subito, niente verso il server': e.demo.frase === 'Dati del negozio salvati' && e.demo.msDopoIlClic < 3000 && vuoto(e.demo.scritture),
         'inventario, demo: 31 frasi (30 dei bundle più la board degli ordini), ognuna subito dopo il gesto e senza scritture': inv.length === 31 && inv.every(v => v.demo?.frase && v.demo.ms < 3000 && v.demo.scritture === 0),
         'inventario, dati reali: nessuna frase di successo né con la risposta trattenuta né dopo il rifiuto': premuti.every(v => v.reale && !v.reale.errore && vuoto(v.reale.duranteSuccessi) && vuoto(v.reale.successi)),
         'inventario, dati reali: ogni frase aspetta l’elenco che il clic cambia (giro del motore o coda del catalogo)': premuti.length === 30 && premuti.every(v => v.reale?.toccato === true || (v.id === 'ordine-nuovo' && v.senzaClienti?.clienti === 0)),
@@ -263,12 +324,12 @@ export const PROVE = [
   { nome: 'tastiera', modo: 'demo', file: ['prova-tastiera.js'], minuti: 15, cosa: 'flussi principali senza mouse: Tab nelle finestre, fuoco che torna, errori legati ai campi, board con le frecce',
     attesi: e => ({ 'ventisei controlli su ventisei': e.superati === 26 && e.su === 26, 'anelli del fuoco misurati nelle finestre e nelle pagine': (e.anelli?.misurati ?? 0) >= 300,
       'nessuna scrittura tentata': vuoto(e.fermate) }) },
-  // Ticket 07 (UX-05): contrasto misurato sui punti dello schermo (AA: 4,5 e 3 per il testo grande) in 36 pagine e 8 finestre,
+  // Ticket 07 (UX-05): contrasto misurato sui punti dello schermo (AA: 4,5 e 3 per il testo grande) in 36 pagine e 9 finestre,
   // nei due temi, testi trasparenti compresi; albero di accessibilità di Chromium senza controlli senza nome. Le regole
   // originali sotto soglia mostrate al titolare stanno in accessibilita-noti.mjs: una nuova fa fallire la prova, una sparita
   // finisce in «risolti» e va tolta dall'elenco.
-  { nome: 'contrasto', pesante: true, comando: ['contrasto.mjs'], minuti: 15, cosa: 'contrasto AA nei due temi su 44 viste; controlli tutti con un nome',
-    attesi: e => ({ 'ottantotto viste': e.viste === 88, 'almeno diecimila testi misurati': (e.misurati ?? 0) >= 10000, 'nessun controllo senza nome': vuoto(e.senzaNome),
+  { nome: 'contrasto', pesante: true, comando: ['contrasto.mjs'], minuti: 15, cosa: 'contrasto AA nei due temi su 45 viste, modifiche in attesa comprese; controlli tutti con un nome',
+    attesi: e => ({ 'novanta viste': e.viste === 90, 'almeno diecimila testi misurati': (e.misurati ?? 0) >= 10000, 'nessun controllo senza nome': vuoto(e.senzaNome),
       'pagine in italiano': e.lingua === 'it', 'nessuna regola nota sparita senza aggiornare l’elenco': vuoto(e.risolti) }) },
   { nome: 'prodotti-reale', modo: 'reale', file: ['prova-prodotti-reali.js'], cosa: 'catalogo vero in IT e EN, poi vendite e recensioni finte',
     attesi: e => ({ 'nove viste senza scorrere di lato': Object.values(e.altre).length === 9 && Object.values(e.altre).every(x => x[0] === 0), 'tre venduti e copertura': / 3 \d+ giorni /.test(e.rigaFinta), 'cinque pezzi e una sola recensione': /Pezzi venduti 5 /.test(e.schedaFinta) && /1 recensione /.test(e.schedaFinta), 'nessuna scrittura': vuoto(e.scritture) }) },

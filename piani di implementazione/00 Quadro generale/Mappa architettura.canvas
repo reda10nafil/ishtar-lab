@@ -12,7 +12,7 @@
     {
       "id": "titolo",
       "type": "text",
-      "text": "# Mappa dei componenti di Ishtar Lab\nStato al **26 dicembre 2026**, verificato nel codice e sui servizi accesi, in sola lettura. Sostituisce la mappa del 7 novembre.\n\nTutto gira su questo PC e ascolta solo su `127.0.0.1`: da Internet non si entra, e i collegamenti esterni previsti sono chiamate in uscita. I contenitori Docker sono del progetto `ishtar-lab-redx`; la «versione 2», con i contenitori accesi sullo stesso PC su altre porte, è un'istanza separata.\n\n**Colori** · viola: si vede nel browser · verde: attivo e provato sul PC · arancio: dati dimostrativi · azzurro: sicurezza e continuità · giallo: pronto nel codice, non collegato · rosso: assente · grigio: presente ma spento.\n\nDettagli: [[Architettura e dati]] · funzioni: [[Stato delle funzioni]] · piano: [[Piano collegamento end-to-end]]",
+      "text": "# Mappa dei componenti di Ishtar Lab\nStato al **30 dicembre 2026**, verificato nel codice e sui servizi accesi, in sola lettura. Sostituisce la mappa del 7 novembre.\n\nTutto gira su questo PC e ascolta solo su `127.0.0.1`: da Internet non si entra, e i collegamenti esterni previsti sono chiamate in uscita. I contenitori Docker sono del progetto `ishtar-lab-redx`; la «versione 2», con i contenitori accesi sullo stesso PC su altre porte, è un'istanza separata.\n\n**Colori** · viola: si vede nel browser · verde: attivo e provato sul PC · arancio: dati dimostrativi · azzurro: sicurezza e continuità · giallo: pronto nel codice, non collegato · rosso: assente · grigio: presente ma spento.\n\nDettagli: [[Architettura e dati]] · funzioni: [[Stato delle funzioni]] · piano: [[Piano collegamento end-to-end]]",
       "x": -100,
       "y": -640,
       "width": 1580,
@@ -21,11 +21,11 @@
     {
       "id": "memoria",
       "type": "text",
-      "text": "## Memoria del browser\n- profilo **Dati demo**: copia dimostrativa con l'orologio fermo al 30/10/2026; nessuna scrittura verso il database\n- in demo si leggono dal server solo i prodotti (con le modifiche in uno strato locale), lo stato dei servizi e l'elenco delle App\n- lingua, tema, corrispondenza fra gli id del pannello e quelli del database\n- una copia al giorno va su disco tramite il ponte",
+      "text": "## Memoria del browser\n- profilo **Dati demo**: copia dimostrativa con l'orologio fermo al 30/10/2026; nessuna scrittura verso il database\n- in demo si leggono dal server solo i prodotti (con le modifiche in uno strato locale), lo stato dei servizi e l'elenco delle App\n- lingua, tema, corrispondenza fra gli id del pannello e quelli del database\n- modifiche che il server dei dati non ha ancora confermato (IndexedDB `ishtar-attese`): restano dopo una chiusura o un crash e si vedono in «Origine dei dati»\n- una copia al giorno va su disco tramite il ponte",
       "x": -800,
       "y": -240,
       "width": 440,
-      "height": 350,
+      "height": 430,
       "color": "2"
     },
     {

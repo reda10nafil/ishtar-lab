@@ -268,7 +268,7 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     ciò che Chromium passa ai lettori di schermo ma **non** un lettore di schermo vero. Misura anche l'anello del fuoco (almeno 3:1
     sui punti cambiati fra una fermata e le vicine, `misuraFuoco` in `contrasto-conti.mjs`) nelle finestre e in cinque pagine nei
     due temi: gli anelli deboli sono un elenco per il titolare (stili del bundle), non un errore (UX-05).
-  - `contrasto` (`contrasto.mjs`, a sé, pesante, circa 6 minuti): 36 pagine e 8 finestre nei due temi, in «Dati demo» stabilizzati
+  - `contrasto` (`contrasto.mjs`, a sé, pesante, circa 6 minuti): 36 pagine e 9 finestre nei due temi, in «Dati demo» stabilizzati (le modifiche in attesa in «Dati reali», con clienti inventati)
     come le catture. Ogni testo si misura sui punti dello schermo: due foto, col testo e col testo nascosto, i punti cambiati sono
     le lettere; col colore calcolato quando il testo è pieno, dai soli punti quando è trasparente, sfumato o sotto opacità e
     filtri; dai punti decide la colonna di 24 px peggiore, ma non una con meno di un quarto dei punti della mediana (il bordo
@@ -283,29 +283,58 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
     26/12, nella nota «Accessibilità - colori sotto soglia» del vault dei piani). Una regola nuova fa fallire `contrasto`; una
     sparita finisce in «risolti» e va tolta da qui. Se il titolare sceglie di portare i colori alla soglia, si svuota.
   - A mano, fuori dal lancio: `censimento-riquadri.js` elenca i riquadri e la loro riga di fonte e ora (ANA-05), in demo e in reale.
-- Salvataggi e app desktop, S01a (26/12, UX-03 e OPS-02). Nel lancio unico:
-  - `salvataggi` (`prova-salvataggi.js`, in `reale`, clienti finti con stato, circa un minuto): che cosa si perde oggi, caso per
-    caso, con l'esito ricavato dai fatti (scritture arrivate al server finto, valore dopo la riapertura, avvisi del pannello,
-    conferma del browser). Ogni caso apre il pannello in una finestra sua (`window.open` da una pagina vuota, così può chiudersi
-    da sola) e scrive dallo stato del pannello; modifica e chiusura stanno nello stesso `evaluate`, perché fra due chiamate di
-    Playwright passano i 300 ms del motore. Le attese descrivono il comportamento di oggi: quelle col nome «(da S02)» o
-    «(da S03)» le cambia il ticket che corregge il caso. Rete assente e server spento all'apertura restano in `rete-assente`.
-    Esiti del 26/12 (issue 01 della mappa `.scratch/salvataggi-desktop`):
+- Salvataggi e app desktop, S01a (26/12, UX-03 e OPS-02) e S02 (30/12, UX-10). Nel lancio unico:
+  - `salvataggi` (`prova-salvataggi.js`, in `reale`, clienti finti con stato e catalogo vero in lettura con sopra le scritture
+    accettate dalla prova, circa 3 minuti): che cosa resta di una modifica quando il pannello si chiude, il server risponde a
+    metà, due finestre cambiano lo stesso cliente o la finestra si blocca. L'esito è ricavato dai fatti: scritture arrivate al
+    server finto, valore dopo la riapertura, righe di «Modifiche in attesa» in «Origine dei dati» (coi pulsanti veri «Invia»,
+    «Invia lo stesso» e «Scarta»), avvisi del pannello, conferma del browser. Ogni caso apre il pannello in una finestra sua
+    (`window.open` da una pagina vuota, così può chiudersi da sola) e scrive dallo stato del pannello; modifica e chiusura stanno
+    nello stesso `evaluate`, perché fra due chiamate di Playwright passano i 300 ms del motore. Ogni caso invia o scarta ciò che
+    ha lasciato in attesa: alla fine l'archivio sul computer (IndexedDB `ishtar-attese`) dev'essere vuoto. La rete assente resta in
+    `rete-assente`; riavvio del browser, server spento all'apertura, creazioni, rifiuti e altre finestre sono in `attese`.
+    Fino a S01a queste modifiche si perdevano (dopo la sola conferma del browser, con un avviso o in silenzio); le attese segnate
+    «(da S02)» sono diventate queste (issue 02 della mappa `.scratch/salvataggi-desktop`):
 
-| Caso | Oggi | Esito | Chi lo cambia |
-|---|---|---|---|
-| a: chiusura nei 300 ms | il browser chiede conferma, nessuna scrittura parte | perso dopo la sola conferma del browser | S02 |
-| b1: chiusura mentre salva, il server scrive | nessun avviso | salvato, senza che il pannello lo dica | - |
-| b2: chiusura mentre salva, il server rifiuta | conferma del browser | perso dopo la sola conferma del browser | S02 |
-| c502, c504: il ponte non arriva al server | «Non salvato (clienti): il server non risponde…» | perso con avviso | S02 |
-| cPersa: risposta persa dopo la scrittura | stesso avviso, ma il valore nuovo è nel database | arrivato ma dichiarato non salvato | S03 |
-| e: catalogo col server fermo, chiusura | «Le modifiche restano in attesa…», poi conferma | perso dopo la sola conferma del browser | S02 |
-| f: due finestre, stesso campo | B sovrascrive A, nessun avviso | vince l'ultima scrittura | S02 (consulente, 27/12: conflitto mostrato per le modifiche in attesa, rilettura nelle altre finestre) |
-| f2: due finestre, campi diversi | si mandano solo i campi cambiati (server finto; il server dei dati, letto nel codice, non tocca i campi assenti) | restano tutti e due | - |
-| g1: crash con una modifica in coda | nessuna conferma | perso in silenzio | S02 |
-| g2: crash con la coda del catalogo | nessuna conferma | perso in silenzio | S02 |
-| h: copia del browser | nessuna dalle prove, una al giorno, una col pulsante, nessun file nuovo | come voluto | - |
-| ops02: «Dati reali», pagina dei dati | niente «Ripristina i dati demo» | come voluto | - |
+| Caso | Comportamento |
+|---|---|
+| a: chiusura nei 300 ms | riaprendo: «1 modifica in attesa», riga «non inviata»; «Invia» la salva |
+| b1: chiusura mentre salva, il server scrive | riaprendo il database ha già il valore: niente resta in attesa |
+| b2: chiusura mentre salva, il server rifiuta | riga «partita senza risposta: forse è arrivata»; qui si scarta (due clic) |
+| c502, c504: il ponte non arriva al server | avviso «Non salvato … La modifica resta fra quelle in attesa», il pannello mostra il database; «Invia» la salva |
+| cPersa: risposta persa dopo la scrittura | il database ha il valore: niente resta in attesa, e l'avviso dice «Il server non ha risposto, ma la modifica è già nel database» (dal 30/12) |
+| e, g2: coda del catalogo, chiusura confermata o crash | riga senza pulsanti («parte da sola»); riaprendo il catalogo la invia da solo |
+| f: due finestre, stesso campo | la seconda rilegge la prima prima di cambiarla; poi la prima vede il valore della seconda |
+| f1: in attesa mentre un altro dispositivo cambia il campo | «Invia» rilegge e non sovrascrive: riga in conflitto coi due valori, serve «Invia lo stesso» |
+| f2: due finestre, campi diversi | restano tutti e due |
+| g1: crash con una modifica in coda dietro un'altra | la prima è arrivata, la seconda riga «non inviata» con «Invia» |
+| g3: la stessa coda ripresa da due finestre aperte insieme | un solo invio (lucchetto del browser), tutte e due mostrano il valore |
+| h: copia del browser | nessuna dalle prove, una al giorno, una col pulsante (dal 27/12 con dentro anche le modifiche in attesa) |
+| ops02: «Dati reali», pagina dei dati | niente «Ripristina i dati demo» |
+
+  - `attese` (`prova-attese.js`, in `reale`, circa 2 minuti): i casi trovati il 27/12 e il 30/12 dalle revisioni indipendenti, nel
+    pannello vero. Solo alcuni casi: `ISHTAR_CASI=esc,scontrino` davanti a `node tools/prove-schermo/esegui.mjs reale …`.
+    Clienti, ordini, cassa, campagne, una collezione e il catalogo vengono da un server finto con stato, che si può spegnere (502 su
+    tutto), rallentare o far rifiutare; le altre letture sono quelle vere, nessuna scrittura esce dalla prova. Ogni caso ha un profilo
+    suo (contesto nuovo); il riavvio usa una cartella temporanea e chiude davvero il processo del browser. Gli stessi difetti, col
+    motore vero ma in tempo virtuale (chiusure in ogni istante, letture sovrapposte, disco pieno), sono in
+    `verifiche/attese-motore.test.mjs`, `attese-catalogo.test.mjs` e `attese-elenco.test.mjs`: un secondo l'uno, da lanciare per primi.
+
+| Caso di `attese` | Comportamento |
+|---|---|
+| apertura | senza toccare niente non resta né parte niente, anche con un prodotto che il catalogo non ha; quel prodotto resta nella collezione |
+| riavvio | chiuso e riaperto il browser, la modifica c'è, non parte da sola, «Invia» la salva |
+| primaLettura, spento | ciò che si cambia prima della prima lettura si vede subito e poi si invia; mai da solo |
+| creazione | rifiutata con la scheda aperta mentre la pagina cambia ancora: una richiesta sola, e il cliente arrivato intanto dal sito resta (prima partivano la sua eliminazione e una seconda creazione) |
+| vendite | due non riuscite con lo stesso numero provvisorio: due righe col loro importo, tutte e due si inviano; l'ordine arrivato intanto dal sito non si annulla |
+| rifiuto | motivo del server nella riga e nell'esito, il fuoco resta su «Invia»; un'eliminazione dice chi si toglie |
+| finestre | le righe di un'altra finestra aperta si leggono senza pulsanti; chiusa quella, passano qui |
+| demo, copia | la demo dice solo quante aspettano; la copia del browser le contiene col loro valore |
+| campagna | si invia solo al secondo clic |
+| scorte, prezzo, catalogoSpento | variazione contata una volta con la risposta persa; prezzo rifiutato col motivo; coda visibile riaprendo a catalogo fermo |
+| avvisi | due avvisi del negozio spenti di fila a server fermo: due righe, ognuna col suo avviso, e si salvano tutti e due (prima il primo spariva) |
+| esc | finestra chiusa con Esc mentre «Invia» sta inviando: esce dalla pagina e l'esito si legge in un avviso |
+| scontrino | in cassa, dopo una vendita battuta mentre la precedente non riusciva, il numero stampato è quello del database |
 
   - Dal 26/12 i browser delle prove (`navigator.webdriver` vero: `esegui.mjs`, `browser.mjs`) non mandano la copia del giorno dei
     dati del browser: prima ogni profilo vuoto ne faceva una e le copie vere uscivano da `backup/browser`. Il browser di Playwright

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {attesaRiprova,esitoErrore,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda,LIMITE_ERRORI_SERVER} from '../frontend/ishtar-lab/catalogo/collegamento.mjs';
+import {attesaRiprova,esitoErrore,conModificheInAttesa,svuotaCoda,registraModifica,modificaDaScheda,sovrapponi,vuota,LIMITE_ERRORI_SERVER} from '../frontend/ishtar-lab/catalogo/collegamento.mjs';
 
 test('tentativi senza limite, con attesa crescente fino a 30 secondi',()=>{
   assert.deepEqual([0,1,2,3,4,5,6,50].map(attesaRiprova),[1000,2000,4000,8000,16000,30000,30000,30000]);
@@ -100,7 +100,7 @@ test('valore cambiato altrove (412): modifica scartata e segnalata come conflitt
   registraModifica(coda,'p1',rapidi(),rapidi({price:430}),id);registraModifica(coda,'p2',rapidi(),rapidi({stock:5}),id);
   const esito=await svuotaCoda({coda,prodotto:trova,invia:async c=>{if(c.modifica.id==='p1')throw errore(412,{conflitti:[{campo:'price',attuale:450}]});inviati.push(c.modifica.id);return {product:trova('p2')};}});
   assert.deepEqual(inviati,['p2']);assert.equal(coda.size,0);
-  assert.deepEqual(esito.scartati,[{id:'p1',nome:'Borsa',motivo:'motivo 412',conflitto:true}]);
+  assert.deepEqual(esito.scartati,[{id:'p1',nome:'Borsa',motivo:'motivo 412',conflitto:true,parte:{campi:{price:{prima:[420,430],dopo:430}},movimenti:[]},attuali:{price:450}}]);
 });
 test('412 sul prezzo: esce solo il prezzo, la variazione di scorte della stessa modifica riparte subito con lo stesso id',async()=>{
   const coda=new Map(),id=contatore(),corpi=[];
@@ -132,12 +132,23 @@ test('rifiuto senza indicazioni (400): esce ciò che era partito; quello che si 
 test('dato rifiutato (400): scartata solo quella modifica, senza conflitto',async()=>{
   const coda=new Map();registraModifica(coda,'p1',rapidi(),rapidi({price:430}),contatore());
   const esito=await svuotaCoda({coda,prodotto:trova,invia:async()=>{throw errore(400);}});
-  assert.deepEqual(esito.scartati,[{id:'p1',nome:'Borsa',motivo:'motivo 400',conflitto:false}]);assert.equal(esito.sospeso,null);
+  assert.deepEqual(esito.scartati,[{id:'p1',nome:'Borsa',motivo:'motivo 400',conflitto:false,parte:{campi:{price:{prima:[420,430],dopo:430}},movimenti:[]}}]);assert.equal(esito.sospeso,null);
 });
-test('prodotto non più nel catalogo: tolto dalla coda senza invio',async()=>{
-  const coda=new Map();registraModifica(coda,'p7',rapidi(),rapidi({stock:5}),contatore());let chiamate=0;
-  await svuotaCoda({coda,prodotto:trova,invia:async()=>{chiamate++;}});
+test('prodotto non più nel catalogo: tolto dalla coda senza invio, e consegnato a chi lo conserva (S02 dei salvataggi)',async()=>{
+  const coda=new Map(),scarti=[];registraModifica(coda,'p7',rapidi(),rapidi({stock:5}),contatore());let chiamate=0;
+  const esito=await svuotaCoda({coda,prodotto:trova,invia:async()=>{chiamate++;},scarta:s=>scarti.push([s.id,s.mancante,s.parte.movimenti.map(m=>m.differenza),coda.size])});
   assert.equal(chiamate,0);assert.equal(coda.size,0);
+  assert.deepEqual(scarti,[['p7',true,[1],0]],'nel momento in cui esce dalla coda');assert.equal(esito.scartati.length,1);
+});
+test('rifiuto che prende una variazione e altro: si rimanda un pezzo alla volta e si scarta solo ciò che è rifiutato da solo',async()=>{
+  const coda=new Map(),id=contatore(),corpi=[];
+  registraModifica(coda,'p1',rapidi(),rapidi({stock:7}),id);coda.get('p1').movimenti[0].inviato=true;
+  registraModifica(coda,'p1',rapidi({stock:7}),rapidi({stock:6,price:430}),id);
+  const esito=await svuotaCoda({coda,prodotto:trova,invia:async c=>{corpi.push([Object.keys(c.modifica.campi),c.modifica.movimenti.map(m=>m.differenza)]);
+    if(c.modifica.movimenti.some(m=>m.differenza<0))throw errore(400);return {product:trova('p1')};}});
+  assert.deepEqual(corpi,[[['price'],[3,-1]],[['price'],[]],[[],[3]],[[],[-1]]]);
+  assert.deepEqual(esito.scartati.map(s=>[Object.keys(s.parte.campi),s.parte.movimenti.map(m=>m.differenza)]),[[[],[-1]]]);
+  assert.equal(coda.size,0);assert.equal(esito.salvati.length,2);
 });
 test('errore interno ripetuto oltre il limite: scartato, prima no; il conteggio non si azzera se il server era spento',async()=>{
   const fallisce=stato=>async()=>{throw errore(stato);};
@@ -164,4 +175,32 @@ test('scheda e CSV: soli campi cambiati con il valore di partenza, campi persona
 test('scheda salvata senza cambiare nulla: modifica vuota (nessun conteggio, vuoto e assente sono uguali)',()=>{
   const prima={id:'p1',sku:'SKU-1',name:'Borsa',stock:4,custom:{}};
   assert.deepEqual(modificaDaScheda(prima,{...prima,custom:{fodera:''}},contatore()),{id:'p1',sku:'SKU-1',campi:{},movimenti:[]});
+});
+
+// Riverifica del 30/12/2026: una voce ripresa da una finestra chiusa e quella fatta dopo, sullo stesso prodotto.
+test('due voci dello stesso prodotto si uniscono solo se la seconda parte dalla prima', () => {
+  const m = (id, differenza, in_arrivo = 0, x = {}) => ({ id, differenza, in_arrivo, motivo: 'rettifica', ...x });
+  const sotto = { campi: { price: { prima: [10], dopo: 15 }, status: { prima: ['draft'], dopo: 'active' } }, movimenti: [m('a', 5, 0, { inviato: true })] };
+  const copia = structuredClone(sotto);
+  assert.deepEqual(sovrapponi(sotto, { campi: { price: { prima: [15], dopo: 16 }, cost: { prima: [4], dopo: 5 } }, movimenti: [m('b', -3)] }), {
+    campi: { price: { prima: [10], dopo: 16 }, status: { prima: ['draft'], dopo: 'active' }, cost: { prima: [4], dopo: 5 } }, movimenti: [m('a', 5, 0, { inviato: true }), m('b', -3)] });
+  assert.deepEqual(sotto, copia, 'le voci di partenza non cambiano');
+  // Partita senza risposta: il database può avere 10 o 15, e va inviata comunque.
+  const partita = { campi: { price: { prima: [10, 15], dopo: 15, inviato: true } }, movimenti: [] };
+  assert.deepEqual(sovrapponi(partita, { campi: { price: { prima: [15], dopo: 10 } }, movimenti: [] }).campi.price, { prima: [10, 15], dopo: 10, inviato: true });
+  assert.deepEqual(sovrapponi(partita, { campi: { price: { prima: [15, 16], dopo: 17, inviato: true } }, movimenti: [] }).campi.price, { prima: [10, 15, 16], dopo: 17, inviato: true });
+  // Mai partita e tornata al valore di partenza: niente da salvare.
+  assert.equal(vuota(sovrapponi({ campi: { price: { prima: [10], dopo: 15 } }, movimenti: [] }, { campi: { price: { prima: [15], dopo: 10 } }, movimenti: [] })), true);
+  // Due scelte alternative dello stesso campo.
+  assert.equal(sovrapponi(sotto, { campi: { price: { prima: [10], dopo: 16 } }, movimenti: [] }), null);
+});
+
+test('molti ritocchi a server spento: al server vanno al massimo 20 valori di partenza, col primo e gli ultimi', async () => {
+  const coda = new Map(); let v = 10, partita = null;
+  for (let i = 0; i < 30; i++) {
+    registraModifica(coda, 'p1', { price: v }, { price: v + 1 }, () => 'm'); v++;
+    await svuotaCoda({ coda, prodotto: () => ({ sku: 'A' }), invia: async corpo => { partita = corpo; throw Object.assign(Error('spento'), { stato: 502 }); } });
+  }
+  const { prima, dopo } = partita.modifica.campi.price;
+  assert.equal(prima.length, 20); assert.equal(prima[0], 10); assert.deepEqual([prima.at(-1), dopo], [39, 40]);
 });

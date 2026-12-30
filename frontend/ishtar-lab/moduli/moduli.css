@@ -8,6 +8,27 @@
 .il-modalita[data-modo="demo"] i { background: var(--muted, #a1a1aa); }
 .il-modalita[data-modo="parziale"] i { background: var(--warn, #fbbf24); }
 .il-modalita-dialog ul { margin: 8px 0; padding-left: 18px; }
+/* S02 dei salvataggi (UX-10): conteggio delle modifiche in attesa nel chip e loro elenco nella finestra «Origine dei dati». */
+.il-modalita[data-attese] i { background: var(--warn, #fbbf24); }
+.il-attese { margin: 12px 0 16px; }
+.il-attese h3 { margin: 0 0 4px; font-size: var(--fs-md); font-weight: 700; }
+/* Esito di «Invia» e «Scarta»: una riga sempre presente, che da vuota non occupa spazio. */
+.il-attese .il-attese__esito { margin: 0 0 10px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; line-height: 1.45; }
+.il-attese .il-attese__esito:empty { margin: 0; }
+.il-attese .il-attese__nota { margin: 0 0 10px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
+.il-modalita-dialog ul.il-attese__elenco { display: grid; gap: 10px; margin: 0 0 10px; padding: 0; list-style: none; }
+.il-attese__voce { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-md); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
+.il-attese__voce[data-conflitto] { box-shadow: inset 0 0 0 1px var(--warn, #fbbf24); }
+.il-attese__testa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.il-attese__testa b { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.il-attese__testa small { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.il-attese__campi { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); table-layout: fixed; }
+.il-attese__campi th, .il-attese__campi td { padding: 4px 8px 4px 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.il-attese__campi thead th { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; border-bottom: 1px solid var(--line); }
+.il-attese__campi tbody th { color: var(--ink-2); font-weight: 600; }
+.il-attese .il-attese__stato { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
+.il-attese__stato a { color: var(--accent-text); font-weight: 600; }
+.il-attese__azioni { display: flex; flex-wrap: wrap; gap: 8px; }
 /* La classe `.modal` del foglio originale mette display:flex: su un <dialog> vale anche da chiuso, e una finestra chiusa con
    Esc restava disegnata sopra il pannello (connettori, origine dei dati, rivenditore; 23/12/2026). */
 dialog.modal:not([open]) { display: none; }

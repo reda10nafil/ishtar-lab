@@ -118,6 +118,7 @@ export const sconti = {
   chiave: 'discounts',
   gruppo: 'sconti',
   etichetta: t('codici sconto'),
+  derivati: SCONTO_DERIVATI,
   async carica(api) {
     return (await leggiTutte(api, '/api/m/sconti/codici', 'codici')).map(scontoDaServer);
   },
@@ -184,6 +185,8 @@ export const carteRegalo = {
   chiave: 'giftcards',
   gruppo: 'commercio',
   etichetta: t('carte regalo'),
+  // Il server la emette attiva e col saldo pieno: spenta o corretta prima che la richiesta parta, il resto segue come modifica.
+  nasce: x => ({ ...(x.balance !== x.initial ? { balance: x.initial } : {}), ...(x.active === false ? { active: true } : {}) }),
   async carica(api) {
     const [carte, clienti] = await Promise.all([
       leggiTutte(api, '/api/m/carte-regalo', 'carte'),
@@ -197,7 +200,14 @@ export const carteRegalo = {
   async crea(x, { api, stato, idServer }) {
     const gia = idServer?.(x.id);
     if (gia && String(gia) !== String(x.id)) return gia;
-    return (await api('/api/m/carte-regalo', 'POST', nuovaCarta(x, stato?.customers))).carta.id;
+    // Il destinatario non si può aggiungere dopo. Un cliente che la pagina non ha (in attesa anche lui) si chiede al server: se non c'è
+    // nemmeno lì la carta aspetta. Prima nasceva senza destinatario, e nessuno lo diceva (controllo del 30/12/2026).
+    let clienti = stato?.customers || [];
+    if (x.customer && !clienti.some(c => String(c.id) === String(x.customer))) {
+      const { cliente } = await api(`/api/m/clienti/${percorsoId(x.customer)}`);
+      clienti = [{ id: x.customer, name: [cliente?.nome, cliente?.cognome].filter(Boolean).join(' '), email: cliente?.email }];
+    }
+    return (await api('/api/m/carte-regalo', 'POST', nuovaCarta(x, clienti))).carta.id;
   },
   async aggiorna(prima, dopo, { api, avviso }) {
     const cambiati = campiCambiati(prima, dopo);
