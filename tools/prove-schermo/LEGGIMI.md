@@ -252,6 +252,11 @@ Dopo le prove: browser chiuso, `.playwright-mcp/` vuota.
   circa 3 secondi; undici insieme passano dalle 6 connessioni che il browser apre verso il pannello (HTTP/1.0, una richiesta per connessione)
   e, col PC occupato da altri programmi, ci mettono 17-35 secondi, oltre i 20 dell'attesa della prova. Col PC libero passa da sola (70 s).
   Il rimedio è il server del pannello in HTTP/1.1 (piani, ticket 07), non un'attesa più lunga nella prova.
+- Piani, ticket 10a (31/12-2/1), consensi alle email (CRM-02). `prova-consensi.js` (`consensi`, in `reale` con un server dei clienti finto che ha
+  memoria e le regole di quello vero): iscrivere con fonte e finalità obbligatorie e la frase solo dopo la risposta, cambiare le finalità,
+  togliere (con «Esc» niente cambia), riaccendere dopo la revoca, chi si è tolto dal link mentre la scheda era aperta, server spento e
+  modifica in attesa, cliente nuovo con un indirizzo escluso, elenco degli esclusi, «Scrivi al gruppo», telefono, inglese, demo. In `contrasto` ci sono le due
+  viste nuove (`consenso-scheda`, `consenso`). Le scritture vere, su una copia del database: `node backend/infra/prova-resi.mjs consensi`.
 - Piani, ticket 07 (25-26/12), solidità, accessibilità, avvisi, versioni e stato dei servizi. Nel lancio unico:
   - `rete-assente` (`prova-rete-assente.js`, in `reale`, clienti finti): salvataggi senza rete, successo parziale, server che torna o
     spento all'apertura, cambio di pagina e chiusura con un salvataggio in attesa, ora dei dati nei riquadri (UX-03, ANA-05).

@@ -165,7 +165,10 @@ async (page) => {
       await premi(bottone(p, 'Aggiungi trattativa')); } },
     { id: 'trattativa-sposta', pagina: '#/channels/wholesale', chiave: 'deals', finti: ['stockists', 'deals'], azione: async p => {
       await bottone(p, 'Sposta Kiln House').click(); await p.waitForTimeout(400); await premi(p.getByRole('menuitem', { name: 'Campioni inviati', exact: true })); } },
-    { id: 'newsletter', pagina: '#/customers/people/c100', chiave: 'customers', finti: ['customers'], azione: p => premi(interruttore(p, 'Newsletter')) },
+    { id: 'newsletter', pagina: '#/customers/people/c100', chiave: 'customers', finti: ['customers'], azione: async p => { // dal ticket 10a l'interruttore apre una finestra: si scrive confermandola
+      await interruttore(p, 'Newsletter').click(); const f = p.locator('dialog.il-azioni-dialog[open]'); await f.waitFor();
+      if (await f.locator('[name=fonte]').count()) await f.locator('[name=fonte]').selectOption('negozio');
+      await premi(f.locator('[type=submit]')); } },
     { id: 'codice-attivo', pagina: '#/discounts/codes', chiave: 'discounts', finti: ['discounts'], azione: p => premi(interruttore(p, 'SALTWATER10 attivo')) },
     { id: 'carta-emessa', pagina: '#/discounts/gift', chiave: 'giftcards', finti: ['giftcards', 'customers'], azione: async p => {
       await bottone(p, 'Emetti carta regalo').click(); await p.waitForTimeout(500); await premi(bottone(p, /^Emetti \d/)); } },

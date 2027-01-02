@@ -7,7 +7,7 @@ import { destinatariDi, leggiIscritti } from "../../../lib/pubblico"
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const campagna = await campagnaDi(req)
   soloDaInviare(campagna.stato)
-  const destinatari = destinatariDi(await leggiIscritti(req.scope), campagna.pubblico).length
+  const destinatari = destinatariDi(await leggiIscritti(req.scope, "campagne"), campagna.pubblico).length
   if (!destinatari) throw invalido("Nobody in this audience has agreed to marketing emails")
   const aggiornata = await servizioMarketing(req).updateCampagnas({ id: campagna.id, stato: "in_invio", programmata_il: null, avviata_il: new Date(), destinatari })
   await accoda(req.scope, campagna.id)

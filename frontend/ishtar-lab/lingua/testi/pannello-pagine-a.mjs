@@ -424,6 +424,7 @@ export const REGOLE = [
   // Clienti
   [/^([\d.,]+) shoppers? and ([\d.,]+) stockists?\.$/, m => `${m[1]} ${m[1] === '1' ? 'cliente' : 'clienti'} e ${m[2]} ${m[2] === '1' ? 'rivenditore' : 'rivenditori'}.`],
   [/^(.+) · customer since (.+)$/, '$1 · cliente da $2'],
+  [/^\s*· customer since (.+)$/, 'Cliente dal $1'], // senza città
   [/^([^\s\d]+) subscribed$/, '$1: iscrizione attivata'],
   [/^([^\s\d]+) unsubscribed$/, '$1: iscrizione annullata'],
   [/^Remove tag (.+)$/, 'Togli l’etichetta $1'],

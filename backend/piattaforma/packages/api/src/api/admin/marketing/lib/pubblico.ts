@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { puoScrivere, type Finalita } from "../../../../modules/marketing/consensi"
 import { leggiClienti, type Scheda } from "../../clienti/lib/clienti"
 import { CAMPO_SEGMENTO, SEGMENTI, REGOLE, type Segmento } from "../../clienti/lib/segmenti"
 
@@ -13,10 +14,8 @@ const SEGMENTI_INGLESE: Record<Segmento, { nome: string; regola: string }> = {
   inattivi: { nome: "Lapsed", regola: `No order in the last ${REGOLE.giorni_inattivo} days` },
 }
 
-/** Il consenso è quello scritto nella scheda del cliente: senza, nessun invio. */
-export const iscritti = (clienti: Scheda[]) => clienti.filter((c) => c.newsletter && c.email)
-
-export const leggiIscritti = async (scope: MedusaContainer) => iscritti(await leggiClienti(comeRichiesta(scope)))
+/** Chi può ricevere questo tipo di messaggio adesso: senza consenso, o tolto, o per un'altra finalità, nessun invio. */
+export const leggiIscritti = async (scope: MedusaContainer, finalita: Finalita) => (await leggiClienti(comeRichiesta(scope))).filter((c) => puoScrivere(c, finalita))
 
 export function appartiene(cliente: Scheda, pubblico: string) {
   if (pubblico === "tutti") return true

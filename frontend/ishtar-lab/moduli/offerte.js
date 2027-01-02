@@ -9,6 +9,7 @@ import {
   TESTI as T, DURATE, usoCodici, usoDi, statoCodice, codiceFinito, offertaDi, faseCampagna, conteggiCampagne, resaCampagna,
   venditeCampagne, corsaCampagna, senzaData, extraCodice, extraCampagna, copiaOfferta, codiciScelta, leggiImporto, leggiValore, faseCodice,
 } from './offerte.mjs';
+import { riceveCampagne } from './consensi.mjs';
 import { numero } from '../lingua/lingua.mjs';
 
 const reale = () => globalThis.IshtarModuli?.modalita === 'reale';
@@ -112,7 +113,7 @@ export function creaOfferte(k) {
     ? j('button', { type: 'button', className: 'btn btn--sm', onClick: () => termina(c), children: T.termina }) : null);
 
   // Indicatori di Marketing: nella demo i valori di partenza, nei dati reali solo ciò che si sa davvero.
-  const iscritti = demo => (reale() ? k.stato().customers.filter(c => c.consent).length : demo);
+  const iscritti = demo => (reale() ? k.stato().customers.filter(riceveCampagne).length : demo);
   const reso = c => resa(c)?.vendite ?? 0;
 
   return {

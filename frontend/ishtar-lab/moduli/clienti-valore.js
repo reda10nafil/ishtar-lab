@@ -19,6 +19,7 @@ import {
   destinatari, collegamentoBozza, avvisoCarico,
 } from './clienti-valore.mjs';
 import { caricoClienti } from './clienti.mjs';
+import { mostraEsclusi } from './consensi.js';
 import { tieniTasti } from './finestre.js';
 import { t, tr, soldi as importo } from '../lingua/lingua.mjs';
 
@@ -189,7 +190,31 @@ export function installaClientiValore() {
       return;
     }
     if (e.target.closest('[data-altri]')) { quanti += PASSO; disegna(); return; }
-    if (e.target.closest('[data-scrivi]') && quadro) scriviAlGruppo(quadro.segmenti.find(s => s.id === scelto));
+    if (e.target.closest('[data-esclusi]')) { mostraEsclusi(); return; }
+    const pulsante = e.target.closest('[data-scrivi]');
+    if (pulsante && quadro) preparaBozza(pulsante);
+  }
+
+  // Chi si è tolto dal link un minuto fa risulta ancora iscritto nell'elenco letto prima: coi dati reali si rilegge, e senza rilettura
+  // non si prepara nessun indirizzo.
+  let rileggo = false;
+  async function preparaBozza(pulsante) {
+    const moduli = window.IshtarModuli, gruppo = scelto;
+    if (rileggo) return;
+    if (moduli?.modalita === 'reale') {
+      // aria-busy e non disabled: un pulsante spento perde il fuoco, e la finestra chiusa non saprebbe a chi ridarlo.
+      rileggo = true;
+      pulsante.setAttribute('aria-busy', 'true');
+      const letti = await moduli.rileggi(moduli.adattatori.filter(a => a.chiave === 'customers')).catch(() => null);
+      pulsante.removeAttribute('aria-busy');
+      rileggo = false;
+      if (!radice?.isConnected) return;   // intanto si è passati a un’altra pagina
+      if (!letti?.has('customers')) { moduli.avviso(t('Bozza non preparata: non riesco a rileggere chi vuole ancora le email. Riprova quando il server risponde.'), true); return; }
+      disegna();
+      if (!pulsante.isConnected) radice.querySelector('[data-scrivi]')?.focus();
+    }
+    const scritto = quadro?.segmenti.find(s => s.id === gruppo);
+    if (scritto) scriviAlGruppo(scritto);
   }
 
   function disegna(animato = false, gruppo = false) {
@@ -205,7 +230,7 @@ export function installaClientiValore() {
     const avviso = avvisoClienti();
     radice.innerHTML = `<div class="il-seg__barra">
         <p class="muted">${h(t('Ogni cliente in un gruppo solo; contano tutti gli ordini registrati, anche non pagati o rimborsati.'))}</p>
-        <div class="il-valore__soglie">${selettore('vip', t('VIP da'), OPZIONI_VIP, soglie.vip, v => importo(v, { decimali: 0 }))}${selettore('giorni', t('A rischio dopo'), OPZIONI_GIORNI, soglie.giorni, v => t('{n} g', { n: v }))}</div>
+        <div class="il-valore__soglie">${selettore('vip', t('VIP da'), OPZIONI_VIP, soglie.vip, v => importo(v, { decimali: 0 }))}${selettore('giorni', t('A rischio dopo'), OPZIONI_GIORNI, soglie.giorni, v => t('{n} g', { n: v }))}${window.IshtarModuli?.modalita === 'reale' ? `<button type="button" class="btn btn--sm" data-esclusi>${h(t('Esclusi dalle email'))}</button>` : ''}</div>
       </div>
       ${avviso ? `<p class="il-seg__avviso" role="status">${h(avviso)}</p>` : ''}
       <div class="segs il-segs" role="group" aria-label="${h(t('Gruppi di clienti'))}">${htmlSchede(q, s.id)}</div>

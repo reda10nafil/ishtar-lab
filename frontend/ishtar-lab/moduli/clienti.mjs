@@ -1,11 +1,13 @@
 // Clienti del pannello (stato.customers) ↔ API /admin/clienti.
-// Forma del pannello: {id, name, email, phone, city, since, priorOrders, priorSpent, consent, note, tags}.
+// Forma del pannello: {id, name, email, phone, city, since, priorOrders, priorSpent, consent, note, tags} e, per il consenso alle
+// email, consentFrom, consentFor, consentOver, consentAt, consentOff (che cosa vogliono dire: consensi.mjs).
 // Ordini e spesa del pannello si contano dagli ordini reali (stato.orders): priorOrders/priorSpent restano 0.
 // Fase 4 (21/12): telefono e nota privata dal database (la nota si salva); `caricoClienti()` dice quanti clienti ha il
 // database e quanti ne sono stati letti, per l'avviso di People e Segments (con `tutte=1` il server li manda tutti).
 // Testi con t() (fase 2, lingue): inglese in lingua/testi/moduli-clienti.mjs. Il tag 'Stockist' e i valori per il
 // server non si traducono.
 import { divisoNome, unitoNome, ms, campiCambiati, uguali, NonSupportato } from './motore.mjs';
+import { consensoVerso } from './consensi.mjs';
 import { t } from '../lingua/lingua.mjs';
 
 export const daServer = c => ({
@@ -18,6 +20,11 @@ export const daServer = c => ({
   priorOrders: 0,
   priorSpent: 0,
   consent: !!c.newsletter,
+  consentFrom: c.consenso?.fonte ?? '',
+  consentFor: c.consenso?.finalita ?? [],
+  consentOver: ms(c.consenso?.dopo_revoca),
+  consentAt: ms(c.consenso?.dal),
+  consentOff: ms(c.consenso?.revocato_il),
   note: c.note || '',
   tags: [...(c.rivenditore ? ['Stockist'] : []), ...(c.gruppi || []).map(g => g.nome)],
 });
@@ -30,6 +37,8 @@ const libere = x => (x?.tags || []).filter(tag => !eRivenditore(tag)).map(String
 const scritteAMano = x => libere(x).filter(tag => tag !== 'New');
 const NIENTE_ETICHETTE = () => t('Le etichette non si cambiano da qui: il database tiene quella dei rivenditori e i gruppi del cliente.');
 
+const CONSENSO = ['consent', 'consentFrom', 'consentFor', 'consentOver'];
+
 export function versoServer(x) {
   const { nome, cognome } = divisoNome(x.name);
   return {
@@ -37,6 +46,7 @@ export function versoServer(x) {
     nome: nome || String(x.email ?? '').split('@')[0] || 'Cliente',
     cognome,
     newsletter: !!x.consent,
+    ...(x.consent ? { consenso: consensoVerso(x) } : {}),
     rivenditore: (x.tags || []).some(eRivenditore),
   };
 }
@@ -48,7 +58,7 @@ export default {
   chiave: 'customers',
   gruppo: 'commercio',
   etichetta: t('clienti'),
-  derivati: ['priorOrders', 'priorSpent', 'since'],
+  derivati: ['priorOrders', 'priorSpent', 'since', 'consentAt', 'consentOff'],
   // Le carte regalo legano il destinatario per email: si rileggono quando cambiano i clienti.
   rileggi: ['giftcards'],
   async carica(api) {
@@ -61,7 +71,15 @@ export default {
     // La nota si può scrivere sulla scheda prima che la creazione parta (un altro salvataggio in corso, «Invia» di una creazione
     // in attesa): viaggia con lei, altrimenti la rilettura la cancellava.
     const note = String(x.note ?? '').slice(0, 2000);
-    const id = (await api('/api/m/clienti', 'POST', { ...versoServer(x), ...(note.trim() ? { note } : {}) })).id;
+    const corpo = { ...versoServer(x), ...(note.trim() ? { note } : {}) };
+    let id;
+    try { id = (await api('/api/m/clienti', 'POST', corpo)).id; } catch (e) {
+      // Un indirizzo che aveva detto basta non rientra da una scheda nuova: il cliente si aggiunge lo stesso, senza email.
+      if (e?.dati?.code !== 'consenso_tolto') throw e;
+      const { consenso, ...senza } = corpo;
+      id = (await api('/api/m/clienti', 'POST', { ...senza, newsletter: false })).id;
+      avviso?.(t('Cliente aggiunto senza newsletter: questo indirizzo aveva chiesto di non ricevere più email. Se adesso le vuole, accendile dalla sua scheda.'));
+    }
     // S01b dei salvataggi (27/12/2026): l'avviso dice «Cliente aggiunto», quindi parte solo dopo la risposta del server.
     if (String(x.city ?? '').trim()) avviso?.(t('Cliente aggiunto senza la città: nel database si salva con un indirizzo completo.'));
     if (scritteAMano(x).length) avviso?.(NIENTE_ETICHETTE());
@@ -73,6 +91,8 @@ export default {
     if (cambiati.includes('name')) { corpo.nome = s.nome; corpo.cognome = s.cognome; }
     if (cambiati.includes('email')) corpo.email = s.email;
     if (cambiati.includes('consent')) corpo.newsletter = s.newsletter;
+    // Fonte e finalità viaggiano insieme al sì; da sole cambiano quelle di chi è già iscritto (il server rifiuta se nel frattempo si è tolto).
+    if (dopo.consent && cambiati.some(k => CONSENSO.includes(k))) corpo.consenso = s.consenso;
     if (cambiati.includes('tags')) {
       if (s.rivenditore !== versoServer(prima).rivenditore) corpo.rivenditore = s.rivenditore;
       // Anche un secondo nome dell'etichetta dei rivenditori («wholesale» a chi è già «Stockist») non cambia niente.
@@ -80,7 +100,7 @@ export default {
     }
     if (cambiati.includes('note')) corpo.note = String(dopo.note ?? '').slice(0, 2000);
     if (cambiati.includes('city')) avviso(t('La città si salva aggiungendo un indirizzo al cliente: non è stata modificata.'));
-    const ignorati = cambiati.filter(k => !['name', 'email', 'consent', 'tags', 'note', 'city', 'priorOrders', 'priorSpent', 'since'].includes(k));
+    const ignorati = cambiati.filter(k => !['name', 'email', ...CONSENSO, 'consentAt', 'consentOff', 'tags', 'note', 'city', 'priorOrders', 'priorSpent', 'since'].includes(k));
     if (!Object.keys(corpo).length) {
       if (ignorati.length) throw new NonSupportato(t('Questa modifica del cliente non si può salvare nei dati reali.'));
       return;

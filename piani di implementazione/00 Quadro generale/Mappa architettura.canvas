@@ -90,11 +90,11 @@
     {
       "id": "api",
       "type": "text",
-      "text": "## Server dei dati del negozio\nAPI Medusa 2.22.3 / Mercur 2.4.1 · `127.0.0.1:9273`, avviata da `backend/infra/runtime.mjs`\n- 30 gruppi di rotte `/admin` (144 `route.ts`): ordini, cassa, magazzino, clienti, sconti, spese, fatture, Chat, connettori, `ishtar/catalogo`, `ishtar/lotti`, `ishtar/foto`…\n- 14 moduli propri con tabelle: importazioni e lotti, archivio scorte, conversazioni, fatture, spese, recensioni, marketing…\n- ogni salvataggio del catalogo confronta il valore di partenza: se intanto è cambiato risponde 412 e non scrive nulla\n- ruoli e permessi; ogni modifica finisce nel Registro, quelle non riuscite col riferimento e il rimedio\n- stato dei servizi in `admin/impostazioni/salute`: database, archivio, code e spazio su disco, con soglie e avviso nella campanella\n- 5 lavori pianificati: email, sito e Telegram ogni minuto (fermi finché manca l'account), riserve e rinnovo dei connettori ogni ora\n- espone anche `/vendor` (portale aziende, solo su invito) e `/store`: oggi nessun traffico",
+      "text": "## Server dei dati del negozio\nAPI Medusa 2.22.3 / Mercur 2.4.1 · `127.0.0.1:9273`, avviata da `backend/infra/runtime.mjs`\n- 30 gruppi di rotte `/admin` (145 `route.ts`): ordini, cassa, magazzino, clienti, sconti, spese, fatture, Chat, connettori, `ishtar/catalogo`, `ishtar/lotti`, `ishtar/foto`…\n- 14 moduli propri con tabelle: importazioni e lotti, archivio scorte, conversazioni, fatture, spese, recensioni, marketing…\n- ogni salvataggio del catalogo confronta il valore di partenza: se intanto è cambiato risponde 412 e non scrive nulla\n- ruoli e permessi; ogni modifica finisce nel Registro, quelle non riuscite col riferimento e il rimedio\n- stato dei servizi in `admin/impostazioni/salute`: database, archivio, code e spazio su disco, con soglie e avviso nella campanella\n- 5 lavori pianificati: email, sito e Telegram ogni minuto (fermi finché manca l'account), riserve e rinnovo dei connettori ogni ora\n- espone anche `/vendor` (portale aziende, solo su invito) e `/store`: oggi nessun traffico\n- consenso alle email: una regola sola chiesta prima di ogni invio; esclusi in `admin/clienti/esclusioni`",
       "x": -100,
       "y": 830,
       "width": 520,
-      "height": 530,
+      "height": 580,
       "color": "4"
     },
     {
@@ -120,11 +120,11 @@
     {
       "id": "db",
       "type": "text",
-      "text": "## Database Postgres 17.12\n`127.0.0.1:55730` · database `ishtar_lab_redx` (contenitore Docker)\n- immagine `postgres:17.12-alpine3.24` fissata per impronta dal 26/12; si cambia solo dopo una prova separata e un backup (`backend/infra/AGGIORNARE-I-SERVIZI.md`)\n- prodotti, varianti, offerte con prezzi e conferme, scorte, ordini, clienti\n- tabelle dei moduli: lotti CSV e in blocco con le righe, profili dei fornitori, registro delle foto, conversazioni, fatture, spese, ruoli e Registro\n- al 25/12: 82 prodotti, tutti dimostrativi con il prezzo da confermare; 5 vendite di cassa di prova, annullate e rimborsate",
+      "text": "## Database Postgres 17.12\n`127.0.0.1:55730` · database `ishtar_lab_redx` (contenitore Docker)\n- immagine `postgres:17.12-alpine3.24` fissata per impronta dal 26/12; si cambia solo dopo una prova separata e un backup (`backend/infra/AGGIORNARE-I-SERVIZI.md`)\n- prodotti, varianti, offerte con prezzi e conferme, scorte, ordini, clienti\n- tabelle dei moduli: lotti CSV e in blocco con le righe, profili dei fornitori, registro delle foto, conversazioni, fatture, spese, ruoli e Registro\n- al 25/12: 82 prodotti, tutti dimostrativi con il prezzo da confermare; 5 vendite di cassa di prova, annullate e rimborsate\n- consensi alle email: storia delle scelte (`scelta_contatto`) e indirizzi esclusi, solo impronta (`esclusione_contatto`)",
       "x": -100,
       "y": 1460,
       "width": 520,
-      "height": 360,
+      "height": 410,
       "color": "4"
     },
     {

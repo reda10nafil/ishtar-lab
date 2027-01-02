@@ -14,6 +14,7 @@ class PonteModuli(unittest.TestCase):
         self.assertEqual(ponte.destinazione_modulo("/api/m/ordini/bozze", "GET", {}), "/admin/ordini/bozze")
         self.assertEqual(ponte.destinazione_modulo("/api/m/clienti/cus_01ABC", "POST", {}), "/admin/clienti/cus_01ABC")
         self.assertEqual(ponte.destinazione_modulo("/api/m/clienti", "GET", {"q": "anna", "limit": "5"}), "/admin/clienti?q=anna&limit=5")
+        self.assertEqual(ponte.destinazione_modulo("/api/m/clienti/esclusioni", "GET", {}), "/admin/clienti/esclusioni")
 
     def test_recensioni(self):
         self.assertEqual(ponte.destinazione_modulo("/api/m/recensioni", "GET", {}), "/admin/recensioni")

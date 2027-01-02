@@ -1,6 +1,10 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { updateCustomersWorkflow } from "@medusajs/medusa/core-flows"
-import { interroga } from "../../../utili"
+import { MARKETING_MODULE } from "../../../../modules/marketing"
+import type MarketingModuleService from "../../../../modules/marketing/service"
+import { inFila } from "../../carte-regalo/comune"
+import { clienteAdesso, escludi, filaDi, scriviScelta } from "../../clienti/lib/consensi"
 import { firmaValida } from "../lib/invio"
 
 /** Il link arriva nelle email: chi lo apre non ha un account. Lo protegge la firma nel link. */
@@ -24,14 +28,30 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.type("html").send(pagina("Stop marketing emails?", `<p>You'll stop getting campaigns from this shop.</p><form method="post" action="${azione}"><button type="submit">Unsubscribe</button></form>`))
 }
 
+/**
+ * Chi apre il link non vuole più email. Fra gli esclusi entrano l'indirizzo di adesso e quelli a cui gli si è scritto, anche se non
+ * risultava iscritto, se ha cambiato indirizzo o se non è più cliente. Falso se non si trova nessun indirizzo.
+ */
+async function togli(scope: MedusaContainer, id: string) {
+  const fonte = "link_email"
+  const cliente = await clienteAdesso(scope, id)
+  const consegne = await scope.resolve<MarketingModuleService>(MARKETING_MODULE).listConsegnas({ cliente_id: id })
+  const indirizzi = [cliente?.email, ...consegne.map((c) => c.email)].filter(Boolean)
+  await escludi(scope, indirizzi, { fonte, cliente_id: id, quando: new Date() })
+  if (cliente?.consenso.stato === "attivo") {
+    const passo = { azione: "tolto" as const, fonte, finalita: cliente.consenso.finalita, dopo_revoca: null }
+    await scriviScelta(scope, { passo, cliente_id: id, email: cliente.email ?? "", chi: null }, (consenso) =>
+      updateCustomersWorkflow(scope).run({ input: { selector: { id }, update: { metadata: { ...cliente.metadata, ...consenso } } } })
+    )
+  }
+  return indirizzi.length > 0
+}
+
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const id = valido(req)
   if (!id) return res.status(400).type("html").send(pagina("This link isn't valid", "<p>Ask the shop to take you off the list.</p>"))
-  const { data } = await interroga(req as never).graph({ entity: "customer", fields: ["id", "metadata"], filters: { id } })
-  const cliente = data[0] as { id: string; metadata?: Record<string, unknown> | null } | undefined
-  if (cliente) {
-    const metadata = { ...cliente.metadata, newsletter: false, newsletter_data: new Date().toISOString() }
-    await updateCustomersWorkflow(req.scope).run({ input: { selector: { id }, update: { metadata } } })
-  }
+  const tolto = await inFila(req as never, filaDi(id), () => togli(req.scope, id))
+  // Cliente e consegne eliminati: non si sa più a chi si scriveva, e dire «fatto» sarebbe falso.
+  if (!tolto) return res.status(404).type("html").send(pagina("We couldn't find your address", "<p>Ask the shop to take you off the list.</p>"))
   res.type("html").send(pagina("You're unsubscribed", "<p>You won't get any more campaigns from this shop.</p>"))
 }

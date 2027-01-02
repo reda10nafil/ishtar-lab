@@ -12,6 +12,7 @@
 // Ordini e spesa vengono dalla funzione del pannello (ot del kit) che usa la tabella People, così chip, colonna e
 // schede non si contraddicono. L'ultimo ordine è la data più alta tra gli ordini del cliente.
 // Testi con t() (fase 2, lingue): italiano nel codice, inglese in lingua/testi/moduli-clienti.mjs; importi con soldi().
+import { riceveCampagne } from './consensi.mjs';
 import { t, soldi } from '../lingua/lingua.mjs';
 
 export const CHIAVE_SOGLIE = 'ishtar:soglie-clienti';
@@ -78,7 +79,7 @@ export function righeClienti(clienti = [], ordini = [], statistiche) {
       id: c.id,
       nome: c.name || c.email || t('Cliente senza nome'),
       email: c.email || '',
-      consenso: !!c.consent,
+      consenso: riceveCampagne(c),
       rivenditore: èRivenditore(c),
       ordini: Number(s.orders) || 0,
       speso: Math.round((Number(s.spent) || 0) * 100) / 100,

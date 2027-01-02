@@ -35,7 +35,7 @@ const dimostrativa = (c: CampagnaDemo, i: number) => {
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   await riprendiSospese(req.scope)
   const servizio = servizioMarketing(req)
-  const [vere, clienti, demo] = await Promise.all([servizio.listCampagnas({}, { order: { created_at: "DESC" } }), leggiIscritti(req.scope), leggiDemo(req.scope)])
+  const [vere, clienti, demo] = await Promise.all([servizio.listCampagnas({}, { order: { created_at: "DESC" } }), leggiIscritti(req.scope, "campagne"), leggiDemo(req.scope)])
   const demoPerNome = new Map((demo?.campagne ?? []).map((c) => [c.nome, c]))
   const nomi = new Set(vere.map((c) => c.nome))
   const campagne = [
