@@ -76,6 +76,15 @@ const FINESTRE = {
   'menu-nuovo': { via: 'home', strato: '[role=menu]', apri: async p => { await p.locator('.top button', { hasText: /Nuovo/ }).first().click(); await p.waitForSelector('[role=menu]', { timeout: 5000 }); } },
   'salta-al-contenuto': { via: 'home', strato: 'a.skip', apri: async p => { await p.keyboard.press('Tab'); await p.waitForFunction(() => document.activeElement?.matches('a.skip'), null, { timeout: 5000 }); await p.waitForTimeout(300); } },
   licenza: { via: 'home', strato: 'dialog[open]', apri: async p => { await p.locator('.side__foot .ishtar-license-link').click(); await p.waitForSelector('dialog[open]', { timeout: 5000 }); } },
+  // Consenso alle email (ticket 10a): la riga della scheda, poi la finestra con l'avviso della revoca, la domanda e la storia.
+  'consenso-scheda': { via: 'customers/people/c100', strato: '.drawer', apri: async p => { await p.waitForSelector('.drawer .row-set [role=switch]', { timeout: 15000 }); } },
+  consenso: { via: 'customers/people/c100', strato: 'dialog[open]', apri: async p => {
+    const riga = p.locator('.drawer .row-set', { hasText: 'Newsletter' }).first(), acceso = async () => (await riga.getByRole('switch').getAttribute('aria-checked')) === 'true';
+    await riga.waitFor({ timeout: 15000 });
+    if (await acceso()) { await riga.getByRole('switch').click(); await p.locator('dialog[open] [type=submit]').click(); await p.waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 }); await p.waitForTimeout(400); }
+    await riga.getByRole('switch').click(); await p.waitForSelector('dialog[open] .il-cons', { timeout: 5000 });
+    await p.locator('dialog[open] [type=submit]').click(); await p.waitForTimeout(300);
+  } },
   attese: { via: 'home', strato: '.il-modalita-dialog', reale: true, prima: clientiFinti, apri: treAttese },
 };
 // Testi finti per --prova: uno troppo chiaro (colore calcolato), uno ritagliato su uno sfondo sfumato scuro (dai punti),

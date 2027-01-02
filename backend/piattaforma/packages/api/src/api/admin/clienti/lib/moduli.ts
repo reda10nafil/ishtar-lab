@@ -1,6 +1,17 @@
 import { z } from "@medusajs/framework/zod"
+import { FINALITA, FONTI } from "../../../../modules/marketing/consensi"
 
 const facoltativo = (massimo: number) => z.string().trim().max(massimo, `No more than ${massimo} characters`).optional()
+
+/**
+ * Da dove viene il consenso e per che cosa vale. Il pannello lo manda sempre; la console, che ha solo un interruttore, resta con la fonte
+ * «non indicata». `riattiva_dopo` è la data della revoca che chi conferma ha davanti.
+ */
+const DettagliConsenso = z.object({
+  fonte: z.enum(FONTI, { message: "Choose where the customer agreed" }).optional(),
+  finalita: z.array(z.enum(FINALITA, { message: "Unknown kind of email" })).min(1, "Choose at least one kind of email").optional(),
+  riattiva_dopo: z.string().max(40).nullish(),
+})
 
 export const DatiCliente = z.object({
   email: z.string({ message: "Enter an email address" }).trim().toLowerCase().email("Enter a valid email address"),
@@ -9,6 +20,7 @@ export const DatiCliente = z.object({
   azienda: facoltativo(150),
   telefono: facoltativo(40),
   newsletter: z.boolean().optional(),
+  consenso: DettagliConsenso.optional(),
   rivenditore: z.boolean().optional(),
   note: facoltativo(2000),
 })

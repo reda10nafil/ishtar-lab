@@ -11,10 +11,11 @@
 // variante (piani, ticket 05); `blocco`, modifiche in blocco del catalogo con storico e annullamento, compresa la conferma
 // in blocco dei prezzi dimostrativi (piani, ticket 06); `salute`, stato dei servizi, soglie e campanella, con il Redis della prova
 // messo in pausa per qualche secondo (piani, ticket 07); `fuso`, incasso di oggi della cassa, «rimborsato questo mese» dei resi e
-// date delle tabelle esportate con il negozio su un fuso lontano (piani, ticket 07: UX-06). Girano su una COPIA temporanea del
+// date delle tabelle esportate con il negozio su un fuso lontano (piani, ticket 07: UX-06); `consensi`, fonte, finalità, revoca ed
+// esclusioni delle email, con il controllo prima di ogni invio (piani, ticket 10a: CRM-02). Girano su una COPIA temporanea del
 // database e con un Redis temporaneo: un reso ricevuto non si annulla e gli ordini non si cancellano, quindi nel database
 // vero resterebbero per sempre. Alla fine copia e Redis spariscono; il database vero si legge soltanto (pg_dump).
-// Uso, dalla radice: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta|blocco|salute|fuso]. Servono i servizi accesi. Da rifare dopo un aggiornamento di Medusa.
+// Uso, dalla radice: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta|blocco|salute|fuso|consensi]. Servono i servizi accesi. Da rifare dopo un aggiornamento di Medusa.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -47,7 +48,7 @@ async function togliFileDiProva(env, prefisso) {
 }
 
 const quale = process.argv[2] ?? 'resi';
-if (!['resi', 'bozze-chat', 'quadratura', 'concorrenza', 'magazzino', 'dimostrativi', 'importa-console', 'lotti', 'foto', 'esporta', 'blocco', 'salute', 'fuso'].includes(quale)) throw new Error('Uso: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta|blocco|salute|fuso]');
+if (!['resi', 'bozze-chat', 'quadratura', 'concorrenza', 'magazzino', 'dimostrativi', 'importa-console', 'lotti', 'foto', 'esporta', 'blocco', 'salute', 'fuso', 'consensi'].includes(quale)) throw new Error('Uso: node backend/infra/prova-resi.mjs [bozze-chat|quadratura|concorrenza|magazzino|dimostrativi|importa-console|lotti|foto|esporta|blocco|salute|fuso|consensi]');
 const cartella = mkdtempSync(path.join(tmpdir(), 'ishtar-prova-')), uscita = path.join(cartella, 'dati.json');
 const env = verificaIsolamento();
 let esito = 1;
@@ -61,7 +62,7 @@ try {
   const api = path.join(RADICE, 'piattaforma', 'packages', 'api');
   const medusa = path.join(api, 'node_modules', '@medusajs', 'cli', 'cli.js');
   // Il fuso crea vendite, resi e un cliente: con il computer carico supera i 110 secondi delle prove brevi.
-  const limite = ['importa-console', 'lotti', 'foto', 'esporta', 'blocco', 'fuso'].includes(quale) ? 300_000 : 110_000;
+  const limite = ['importa-console', 'lotti', 'foto', 'esporta', 'blocco', 'fuso', 'consensi'].includes(quale) ? 300_000 : 110_000;
   const lancia = (...args) => spawnSync(process.execPath, [medusa, ...args], {
     cwd: api, encoding: 'utf8', windowsHide: true, timeout: limite,
     // SMTP su una porta chiusa: da qui non parte nessuna email, nemmeno verso la casella di prova.

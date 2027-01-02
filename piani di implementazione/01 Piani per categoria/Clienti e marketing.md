@@ -18,12 +18,12 @@ Evidenze: assets/customers-CqnBilLb.js; assets/marketing-DwyfNzxb.js; API admin/
 La tabella con stato e prova è generata dal backlog; più sotto restano i criteri di accettazione. La priorità non equivale a un'autorizzazione a pubblicare, inviare messaggi, acquistare servizi o cambiare il design.
 
 <!-- backlog: inizio, scritto da tools/backlog.py -->
-11 voci: 0 fatte, 8 parziali, 3 da fare. Delle 11 aperte dipendono da: questo PC 5, account esterno 4, titolare 2.
+11 voci: 1 fatte, 7 parziali, 3 da fare. Delle 10 aperte dipendono da: questo PC 4, account esterno 4, titolare 2.
 
 | ID | Priorità | Intervento | Stato | Prova e cosa manca |
 |---|---|---|---|---|
 | CRM-01 | P1 | Anagrafica clienti e storico reale | Parziale | Clienti, note, telefono ed etichette nel database, collegati agli ordini (T09). **Manca (titolare):** I clienti veri: il database ne ha zero (INT-05). |
-| CRM-02 | P1 | Preferenze di contatto e consensi | Parziale | Newsletter solo con il sì del cliente, con data; disiscrizione firmata; gli invii prendono solo gli iscritti. Dal T24 il modulo non parte già spuntato. **Manca (questo PC):** Fonte e finalità del consenso. |
+| CRM-02 | P1 | Preferenze di contatto e consensi | Fatto | Fonte, finalità, data e revoca di ogni consenso, con la storia nella scheda del cliente; chi si toglie entra in una lista di esclusione legata all'indirizzo (solo impronta), che vale anche se il cliente viene eliminato, ricreato, reimportato o cambia indirizzo; campagne e benvenuto chiedono la stessa regola per ogni destinatario subito prima di scrivergli (piani, ticket 10a, 2/1). Prove: `prova-resi.mjs consensi` su una copia del database (38 controlli: campagna, benvenuto, link firmato, import, consenso riscritto a mano, indirizzo cambiato, chi si toglie a campagna in corso, scritture insieme e interrotte, 120 esclusi), 17 test delle regole nel server, `moduli-consensi` e `bundle-p10a` in Node, prova a schermo `consensi`. |
 | CRM-03 | P2 | Segmenti dinamici spiegabili | Parziale | Gruppi esclusivi con regole scritte e soglie regolabili, conteggi uguali fra elenco, schede e gruppi (T09). **Manca (questo PC):** Filtri liberi su acquisti e interessi. |
 | CRM-04 | P2 | Campagne con bozza, anteprima e invio di prova | Parziale | Bozze, duplica, durata, codice e budget; nessun invio dal pannello. **Manca (account esterno):** Anteprima e invio di prova: serve un servizio email. |
 | CRM-05 | P2 | Automazioni con controllo e cronologia | Parziale | Interruttori delle automazioni, tutte spente; il benvenuto parte una volta sola e solo col consenso. **Manca (account esterno):** Anteprima dei destinatari, limiti e cronologia. |

@@ -286,6 +286,10 @@ export const PROVE = [
         'nessuna scrittura arrivata al server': fermate.length === 0,
       };
     } },
+  // Ticket 10a (CRM-02): il consenso alle email si dà e si toglie da finestre che chiedono da dove viene; un server dei clienti finto con
+  // le regole di quello vero. 400 e 502 sono i rifiuti e il server spento della prova.
+  { nome: 'consensi', modo: 'reale', file: ['prova-consensi.js'], minuti: 5, ammessi: /status of (400|502)/, cosa: 'consenso alle email: iscrivere, cambiare, togliere, riaccendere, esclusi, server spento, telefono, inglese, demo',
+    attesi: e => ({ ...almeno(35)(e), 'nove scritture dei clienti, nessun’altra': e.scritture === 9 && vuoto(e.fermate) }) },
   // Ticket 07 (UX-06): giorni e ore nel fuso del negozio. Due browser lontani (Kiritimati, Los Angeles) con lo stesso orologio
   // dicono le stesse cose, con il negozio a New York e con il negozio a Roma; ordini a cavallo delle due mezzanotti. Fuso e
   // ordini esistono solo nelle risposte GET servite dalla prova; le richieste non GET sono fermate.
@@ -324,12 +328,12 @@ export const PROVE = [
   { nome: 'tastiera', modo: 'demo', file: ['prova-tastiera.js'], minuti: 15, cosa: 'flussi principali senza mouse: Tab nelle finestre, fuoco che torna, errori legati ai campi, board con le frecce',
     attesi: e => ({ 'ventisei controlli su ventisei': e.superati === 26 && e.su === 26, 'anelli del fuoco misurati nelle finestre e nelle pagine': (e.anelli?.misurati ?? 0) >= 300,
       'nessuna scrittura tentata': vuoto(e.fermate) }) },
-  // Ticket 07 (UX-05): contrasto misurato sui punti dello schermo (AA: 4,5 e 3 per il testo grande) in 36 pagine e 9 finestre,
+  // Ticket 07 (UX-05): contrasto misurato sui punti dello schermo (AA: 4,5 e 3 per il testo grande) in 36 pagine e 11 finestre,
   // nei due temi, testi trasparenti compresi; albero di accessibilità di Chromium senza controlli senza nome. Le regole
   // originali sotto soglia mostrate al titolare stanno in accessibilita-noti.mjs: una nuova fa fallire la prova, una sparita
   // finisce in «risolti» e va tolta dall'elenco.
-  { nome: 'contrasto', pesante: true, comando: ['contrasto.mjs'], minuti: 15, cosa: 'contrasto AA nei due temi su 45 viste, modifiche in attesa comprese; controlli tutti con un nome',
-    attesi: e => ({ 'novanta viste': e.viste === 90, 'almeno diecimila testi misurati': (e.misurati ?? 0) >= 10000, 'nessun controllo senza nome': vuoto(e.senzaNome),
+  { nome: 'contrasto', pesante: true, comando: ['contrasto.mjs'], minuti: 15, cosa: 'contrasto AA nei due temi su 47 viste, modifiche in attesa e consensi compresi; controlli tutti con un nome',
+    attesi: e => ({ 'novantaquattro viste': e.viste === 94, 'almeno diecimila testi misurati': (e.misurati ?? 0) >= 10000, 'nessun controllo senza nome': vuoto(e.senzaNome),
       'pagine in italiano': e.lingua === 'it', 'nessuna regola nota sparita senza aggiornare l’elenco': vuoto(e.risolti) }) },
   { nome: 'prodotti-reale', modo: 'reale', file: ['prova-prodotti-reali.js'], cosa: 'catalogo vero in IT e EN, poi vendite e recensioni finte',
     attesi: e => ({ 'nove viste senza scorrere di lato': Object.values(e.altre).length === 9 && Object.values(e.altre).every(x => x[0] === 0), 'tre venduti e copertura': / 3 \d+ giorni /.test(e.rigaFinta), 'cinque pezzi e una sola recensione': /Pezzi venduti 5 /.test(e.schedaFinta) && /1 recensione /.test(e.schedaFinta), 'nessuna scrittura': vuoto(e.scritture) }) },

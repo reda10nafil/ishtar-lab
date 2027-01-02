@@ -145,6 +145,14 @@ html[data-il-avvia-reso] .il-avvia-reso { display: inline-flex; }
   .view .board { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) transparent; }
 }
 
+/* Consenso alle email (consensi.js): finestre della scheda cliente e di Segmenti. */
+.il-cons { display: grid; gap: 14px; }
+.il-cons fieldset { margin: 0; padding: 0; border: 0; }
+.il-cons legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.il-cons__spunta { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: var(--fs-md); }
+.il-cons .il-form-error, .il-cons > footer { margin: 0; }
+.il-cons__storia { margin-top: 18px; }
+
 /* Clienti › Segments (clienti-valore.js), come nel riferimento: soglie, cinque schede seg-card glass del pannello
    (una scelta, con l'anello), il gruppo scelto in section.card con i clienti in tre colonne, poi le fasce dei giorni. */
 .il-segmenti { display: grid; gap: var(--gap); }

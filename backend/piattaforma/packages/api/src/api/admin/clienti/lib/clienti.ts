@@ -1,7 +1,9 @@
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { z } from "@medusajs/framework/zod"
+import { leggiConsenso, type Consenso } from "../../../../modules/marketing/consensi"
 import { interroga } from "../../../utili"
 import { assente } from "../../magazzino/lib/assente"
+import { leggiEsclusioni } from "./consensi"
 import { ordiniRecenti } from "./ordini"
 import { SEGMENTI, CAMPO_SEGMENTO, appartenenze, statistiche, type OrdineCliente } from "./segmenti"
 
@@ -85,7 +87,7 @@ export const indirizzoPubblico = (a: IndirizzoGrezzo) => ({
   predefinito_fatturazione: Boolean(a.is_default_billing),
 })
 
-function schedaDi(cliente: ClienteGrezzo, ordini: OrdineCliente[]) {
+function schedaDi(cliente: ClienteGrezzo, ordini: OrdineCliente[], consenso: Consenso) {
   const metadata = cliente.metadata ?? {}
   const indirizzi = cliente.addresses ?? []
   const principale = indirizzi.find((a) => a.is_default_shipping) ?? indirizzi[0]
@@ -98,8 +100,10 @@ function schedaDi(cliente: ClienteGrezzo, ordini: OrdineCliente[]) {
     azienda: cliente.company_name,
     telefono: cliente.phone,
     registrato: Boolean(cliente.has_account),
-    newsletter: metadata.newsletter === true,
+    // Il consenso che vale davvero: un indirizzo fra gli esclusi non è iscritto, qualunque cosa dica la scheda.
+    newsletter: consenso.stato === "attivo",
     newsletter_data: typeof metadata.newsletter_data === "string" ? metadata.newsletter_data : null,
+    consenso,
     rivenditore: metadata.rivenditore === true,
     note: typeof metadata.note === "string" ? metadata.note : null,
     creato_il: cliente.created_at,
@@ -146,18 +150,19 @@ const perCliente = (ordini: OrdineCliente[]) => {
 
 export async function leggiClienti(req: AuthenticatedMedusaRequest): Promise<Scheda[]> {
   const grezzi = await leggiGrezzi(req)
-  const ordini = perCliente(await leggiOrdini(req, grezzi.map((c) => c.id)))
-  return grezzi.map((c) => schedaDi(c, ordini.get(c.id) ?? []))
+  const [ordiniTutti, esclusione] = await Promise.all([leggiOrdini(req, grezzi.map((c) => c.id)), leggiEsclusioni(req.scope)])
+  const ordini = perCliente(ordiniTutti)
+  return grezzi.map((c) => schedaDi(c, ordini.get(c.id) ?? [], leggiConsenso(c.metadata, esclusione(c.email))))
 }
 
 export async function leggiCliente(req: AuthenticatedMedusaRequest, id: string) {
   const { data } = await interroga(req).graph({ entity: "customer", fields: CAMPI_CLIENTE, filters: { id } })
   const cliente = data[0] as unknown as ClienteGrezzo | undefined
   if (!cliente) throw assente("Customer")
-  const ordini = await leggiOrdini(req, [id])
+  const [ordini, esclusione] = await Promise.all([leggiOrdini(req, [id]), leggiEsclusioni(req.scope)])
   return {
     grezzo: cliente,
-    scheda: schedaDi(cliente, ordini),
+    scheda: schedaDi(cliente, ordini, leggiConsenso(cliente.metadata, esclusione(cliente.email))),
     indirizzi: (cliente.addresses ?? []).map(indirizzoPubblico),
     ordini: ordiniRecenti(ordini),
   }

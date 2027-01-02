@@ -562,6 +562,7 @@ export type Routes = {
                     $indirizzo: typeof import("../src/api/admin/clienti/[id]/indirizzi/[indirizzo]/route");
                 };
             };
+            esclusioni: typeof import("../src/api/admin/clienti/esclusioni/route");
             gruppi: typeof import("../src/api/admin/clienti/gruppi/route") & {
                 $id: typeof import("../src/api/admin/clienti/gruppi/[id]/route") & {
                     clienti: typeof import("../src/api/admin/clienti/gruppi/[id]/clienti/route");

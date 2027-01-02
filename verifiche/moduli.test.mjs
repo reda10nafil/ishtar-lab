@@ -40,7 +40,7 @@ test('nomi, date e campi cambiati', () => {
 });
 
 test('cliente del database → forma del pannello e ritorno', () => {
-  const c = daServer({ id: 'cus_1', nome: 'Anna', cognome: 'Verdi', email: 'anna@example.invalid', telefono: '+39 333 0000000', note: 'Allergica al lattice', citta: 'Roma', creato_il: '2026-01-01T00:00:00Z', newsletter: true, rivenditore: true, gruppi: [{ nome: 'VIP' }] });
+  const c = daServer({ id: 'cus_1', nome: 'Anna', cognome: 'Verdi', email: 'anna@example.invalid', telefono: '+39 333 0000000', note: 'Allergica al lattice', citta: 'Roma', creato_il: '2026-01-01T00:00:00Z', newsletter: true, consenso: { stato: 'attivo', dal: '2026-12-01T09:00:00.000Z', fonte: 'negozio', finalita: ['campagne'], revocato_il: null, dopo_revoca: null }, rivenditore: true, gruppi: [{ nome: 'VIP' }] });
   assert.equal(c.name, 'Anna Verdi');
   assert.equal(c.phone, '+39 333 0000000');
   assert.equal(c.note, 'Allergica al lattice');
@@ -48,15 +48,15 @@ test('cliente del database → forma del pannello e ritorno', () => {
   assert.equal(c.priorOrders, 0);
   assert.deepEqual(c.tags, ['Stockist', 'VIP']);
   const s = versoServer({ ...c, email: ' ANNA@example.invalid ' });
-  assert.deepEqual(s, { email: 'anna@example.invalid', nome: 'Anna', cognome: 'Verdi', newsletter: true, rivenditore: true });
+  assert.deepEqual(s, { email: 'anna@example.invalid', nome: 'Anna', cognome: 'Verdi', newsletter: true, consenso: { fonte: 'negozio', finalita: ['campagne'] }, rivenditore: true });
 });
 
 test('modifica cliente: solo i campi cambiati, la città non si salva senza indirizzo', async () => {
   const chiamate = [], avvisi = [];
   const api = async (...a) => { chiamate.push(a); return {}; };
   const prima = { id: 'cus_1', name: 'Anna Verdi', email: 'a@example.invalid', city: '', consent: false, tags: [] };
-  await clienti.aggiorna(prima, { ...prima, consent: true, city: 'Roma' }, { api, avviso: t => avvisi.push(t) });
-  assert.deepEqual(chiamate, [['/api/m/clienti/cus_1', 'POST', { newsletter: true }]]);
+  await clienti.aggiorna(prima, { ...prima, consent: true, consentFrom: 'telefono', consentFor: ['automatici'], city: 'Roma' }, { api, avviso: t => avvisi.push(t) });
+  assert.deepEqual(chiamate, [['/api/m/clienti/cus_1', 'POST', { newsletter: true, consenso: { fonte: 'telefono', finalita: ['automatici'] } }]]);
   assert.equal(avvisi.length, 1);
   await assert.rejects(clienti.aggiorna(prima, { ...prima, altro: 1 }, { api, avviso: () => {} }), NonSupportato);
 });

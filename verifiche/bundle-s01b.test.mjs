@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MODIFICHE_S01B } from '../tools/bundle-s01b.mjs';
+import { MODIFICHE_P10A } from '../tools/bundle-p10a.mjs';
+import { superata } from './aiuto-bundle.mjs';
 import ADATTATORI from '../frontend/ishtar-lab/moduli/elenco.mjs';
 
 const ASSETS = new URL('../frontend/ishtar-lab/assets/', import.meta.url);
@@ -20,7 +22,7 @@ test('ogni coppia è applicata una volta e la chiamata di prima non resta', () =
   for (const [file, coppie] of Object.entries(MODIFICHE_S01B)) {
     const testo = leggi(file);
     for (const [prima, dopo] of coppie) {
-      assert.equal(conta(testo, dopo), 1, `${file}: ${dopo.slice(0, 80)}`);
+      if (!superata(file, dopo, MODIFICHE_P10A)) assert.equal(conta(testo, dopo), 1, `${file}: ${dopo.slice(0, 80)}`);
       if (!dopo.includes(prima)) assert.equal(conta(testo, prima), 0, `${file}: resta ${prima.slice(0, 80)}`);
     }
   }

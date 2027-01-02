@@ -8,6 +8,7 @@ import { uguali } from './motore.mjs';
 import { t, tr, data, ora, giorno, numero, soldi } from '../lingua/lingua.mjs';
 import { nomeStato } from '../catalogo/blocco.mjs';
 import { nomeCategoria } from './spese.mjs';
+import { FONTI, FINALITA, REVOCHE } from './consensi.mjs';
 
 /* ───────────── Nomi dei campi e parole ───────────── */
 
@@ -15,7 +16,8 @@ import { nomeCategoria } from './spese.mjs';
 // campo o una parola che manca si mostra com'è.
 export const CAMPI = {
   name: 'nome', title: 'titolo', email: 'email', phone: 'telefono', city: 'città', town: 'città', address: 'indirizzo', contact: 'contatto',
-  note: 'nota', tags: 'etichette', consent: 'newsletter', customer: 'cliente', lines: 'articoli', discount: 'sconto', shipping: 'spedizione',
+  note: 'nota', tags: 'etichette', consent: 'newsletter', consentFrom: 'dove ha detto sì', consentFor: 'che cosa vuole ricevere',
+  consentOver: 'riacceso dopo la disiscrizione del', customer: 'cliente', lines: 'articoli', discount: 'sconto', shipping: 'spedizione',
   pay: 'pagamento', fulfil: 'evasione', method: 'modalità', channel: 'canale', step: 'fase', stage: 'fase', reason: 'motivo', refund: 'rimborso',
   qty: 'quantità', units: 'pezzi', value: 'valore', code: 'codice', kind: 'tipo', uses: 'utilizzi', starts: 'inizio', ends: 'scadenza',
   limit: 'limite', min: 'minimo', active: 'attivo', on: 'attiva', status: 'stato', balance: 'saldo', initial: 'importo', terms: 'condizioni', date: 'data',
@@ -33,10 +35,11 @@ export const PAROLE = {
   delivered: 'consegnato', collected: 'ritirato', draft: 'bozza', scheduled: 'in programma', sent: 'inviata', live: 'pubblicata', hidden: 'nascosta',
   published: 'pubblicata', open: 'aperta', answered: 'con risposta', closed: 'chiusa', percent: 'percentuale', amount: 'importo fisso',
   shipping: 'spedizione gratuita', online: 'online', shop: 'cassa', wholesale: 'ingrosso', Wholesale: 'ingrosso', rimetti: 'di nuovo in vendita', scarta: 'da scartare',
+  ...FONTI, ...FINALITA, ...REVOCHE, non_indicata: 'fonte non registrata',
 };
 // La stessa parola vuol dire altro in un altro elenco: una campagna «live» si sta inviando, una recensione «pending» aspetta un sì.
 export const PAROLE_DI = { campaigns: { live: 'in invio' }, reviews: { pending: 'da approvare' } };
-const CON_PAROLE = new Set(['pay', 'fulfil', 'status', 'kind', 'tags', 'channel', 'dest']);
+const CON_PAROLE = new Set(['pay', 'fulfil', 'status', 'kind', 'tags', 'channel', 'dest', 'consentFrom', 'consentFor']);
 // Parole che le pagine mostrano già tradotte (lingua/testi/pannello-*.mjs): modalità, ruoli, argomenti.
 const DEL_KIT = new Set(['method', 'access', 'role', 'topic']);
 const FASI = { returns: ['richiesto', 'in viaggio', 'ricevuto', 'rimborsato'], deals: ['richiesta', 'campioni inviati', 'ordinato', 'spedito'] };
@@ -116,7 +119,7 @@ const totaleDi = o => (o.lines || []).reduce((s, l) => s + (Number(l.qty) || 0) 
 
 // I campi che bastano a riconoscere ciò che nasce o si elimina, nell'ordine in cui si leggono. Un campo vuoto si salta.
 const PRINCIPALI = {
-  customers: ['name', 'email', 'phone', 'city', 'note'],
+  customers: ['name', 'email', 'phone', 'city', 'consentFrom', 'note'],
   orders: ['channel', 'customer', 'lines', 'totale', 'pay', 'method'],
   drafts: ['customer', 'lines', 'totale'],
   returns: ['order', 'pid', 'qty', 'reason', 'refund'],

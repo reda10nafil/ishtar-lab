@@ -2,6 +2,8 @@ import { MedusaService } from "@medusajs/framework/utils"
 import { Automazione } from "./models/automazione"
 import { Campagna } from "./models/campagna"
 import { Consegna } from "./models/consegna"
+import { Esclusione } from "./models/esclusione"
+import { Scelta } from "./models/scelta"
 
 export type ChiaveAutomazione = "carrello" | "benvenuto" | "riacquisto" | "recensione" | "recupero"
 
@@ -20,7 +22,7 @@ const BASE: Record<ChiaveAutomazione, { attiva: boolean; oggetto: string; testo:
 export const CHIAVI_AUTOMAZIONE = Object.keys(BASE) as ChiaveAutomazione[]
 
 // Le chiavi non finiscono in «o»: i metodi hanno lo stesso plurale a compilazione e a runtime.
-export default class MarketingModuleService extends MedusaService({ Campagna, Automazione, Consegna }) {
+export default class MarketingModuleService extends MedusaService({ Campagna, Automazione, Consegna, Scelta, Esclusione }) {
   /** Le regole esistono da subito: al primo accesso si crea la riga che ne conserva lo stato. */
   async assicuraAutomazioni() {
     const presenti = await this.listAutomaziones({})

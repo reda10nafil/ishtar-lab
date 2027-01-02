@@ -114,6 +114,11 @@ class ServerPannello(unittest.TestCase):
             s.risposta = lambda richiesta: HTTPError(richiesta.full_url, 412, "cambiato", {}, io.BytesIO(b'{"message":"cambiato altrove"}'))
             r, dati = chiedi(conn, "POST", "/api/catalogo", corpo=b'{"modifica":{}}', intestazioni={"Content-Type": "application/json"})
             self.assertEqual((r.status, json.loads(dati), int(r.getheader("Content-Length"))), (412, {"message": "cambiato altrove"}, len(dati)))
+            # Ticket 10a dei piani: il pannello riconosce «chi si è tolto» dal codice del rifiuto, che deve arrivare com'è.
+            rifiuto = b'{"code":"consenso_tolto","type":"not_allowed","message":"This address asked to stop marketing emails"}'
+            s.risposta = lambda richiesta: HTTPError(richiesta.full_url, 400, "rifiutato", {}, io.BytesIO(rifiuto))
+            r, dati = chiedi(conn, "POST", "/api/m/clienti/cus_1", corpo=b'{"newsletter":true}', intestazioni={"Content-Type": "application/json"})
+            self.assertEqual((r.status, json.loads(dati)), (400, json.loads(rifiuto)))
             s.risposta = lambda richiesta: URLError("spento")
             r, dati = chiedi(conn, "GET", "/api/m/ordini")
             self.assertEqual(r.status, 503)

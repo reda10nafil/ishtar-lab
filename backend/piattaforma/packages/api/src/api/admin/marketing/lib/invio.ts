@@ -2,7 +2,9 @@ import crypto from "node:crypto"
 import type { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { MARKETING_MODULE } from "../../../../modules/marketing"
+import { puoScrivere } from "../../../../modules/marketing/consensi"
 import type MarketingModuleService from "../../../../modules/marketing/service"
+import { clienteAdesso } from "../../clienti/lib/consensi"
 import { leggiStore } from "../../impostazioni/lettura"
 import { destinatariDi, leggiIscritti } from "./pubblico"
 
@@ -82,23 +84,30 @@ export async function inviaCampagna(scope: MedusaContainer, id: string) {
   if (campagna.stato === "programmata" && campagna.programmata_il && new Date(campagna.programmata_il) > new Date()) return
 
   await servizio.updateCampagnas({ id, stato: "in_invio", avviata_il: campagna.avviata_il ?? new Date() })
-  const destinatari = destinatariDi(await leggiIscritti(scope), campagna.pubblico)
+  const destinatari = destinatariDi(await leggiIscritti(scope, "campagne"), campagna.pubblico)
   const gia = new Set((await servizio.listConsegnas({ origine: `campagna:${id}` })).map((c) => c.cliente_id))
   const { name: negozio } = await leggiStore(scope)
   await servizio.updateCampagnas({ id, destinatari: Math.max(destinatari.length, gia.size) })
 
-  for (const cliente of destinatari.filter((c) => !gia.has(c.id))) {
+  let usciti = 0
+  for (const { id: cliente_id } of destinatari.filter((c) => !gia.has(c.id))) {
+    // Un invio a molti dura minuti: chi si toglie nel frattempo, o viene eliminato, non riceve il suo.
+    const cliente = await clienteAdesso(scope, cliente_id)
+    if (!cliente || !puoScrivere(cliente, "campagne")) {
+      usciti += 1
+      continue
+    }
     await consegna(scope, negozio, {
       origine: `campagna:${id}`,
-      cliente_id: cliente.id,
+      cliente_id,
       email: cliente.email as string,
       oggetto: campagna.oggetto,
       testo: campagna.testo,
       modello: "marketing-campagna",
     })
-    await ricontaCampagna(scope, id, Math.max(destinatari.length, gia.size))
+    await ricontaCampagna(scope, id, Math.max(destinatari.length - usciti, gia.size))
   }
-  const { inviati } = await ricontaCampagna(scope, id, Math.max(destinatari.length, gia.size))
+  const { inviati } = await ricontaCampagna(scope, id, Math.max(destinatari.length - usciti, gia.size))
   await servizio.updateCampagnas({ id, stato: inviati ? "inviata" : "fallita", conclusa_il: new Date() })
 }
 
@@ -119,8 +128,8 @@ export async function inviaBenvenuto(scope: MedusaContainer, clienteId: string) 
   const servizio = servizioDi(scope)
   const regola = await servizio.automazione("benvenuto")
   if (!regola?.attiva) return
-  const cliente = (await leggiIscritti(scope)).find((c) => c.id === clienteId)
-  if (!cliente) return
+  const cliente = await clienteAdesso(scope, clienteId)
+  if (!cliente || !puoScrivere(cliente, "automatici")) return
   const origine = "automazione:benvenuto"
   const [gia] = await servizio.listConsegnas({ origine, cliente_id: clienteId }, { take: 1 })
   if (gia) return
